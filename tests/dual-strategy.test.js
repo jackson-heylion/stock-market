@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialState,validateState} from '../engine.js';
-import {limitStreak,evidenceFor,planStrategy,applyShort,applyWave,analyzeSymbol,marketRegime} from '../dual-strategy.js';
+import {limitStreak,evidenceFor,planStrategy,applyShort,applyWave,analyzeSymbol,marketRegime,collectStrategy,priorShock} from '../dual-strategy.js';
 const now=Date.parse('2026-11-26T14:31:00+08:00'),code='300502',name='新易盛',s={code,name,sector:'通信设备',sectorPct:2,sectorTime:now-1000,peerRank:1,peerCount:20};
 const bars=Array.from({length:130},(_,i)=>{const date=new Date(Date.UTC(2026,6,19+i)).toISOString().slice(0,10);return {date,open:10,close:10,high:10.1,low:9.9,volume:1000};});
 const cut=bars.at(-1).date;
@@ -15,7 +15,7 @@ test('limit streak uses completed bars not intraday price',()=>{const b=bars.sli
 test('unselected symbols and stale quote do not trade',()=>{const a=empty();assert.equal(applyShort(a,snap,[],now).state.trades.length,0);assert.equal(applyShort(a,{...snap,quotes:{[code]:{...q,time:now-16000}}},[code+':OPEN'],now).state.trades.length,0);});
 
 test('v3 short relative strength, normalized growth cap and same-day version compatibility',()=>{
- const p=planStrategy(empty(),snap,'short',now);assert.equal(p.version,'SHORT-v3');assert.equal(p.regime.cap,.70);assert.equal(p.rows[0].checkScore.score,100);
+ const p=planStrategy(empty(),snap,'short',now);assert.equal(p.version,'SHORT-v4');assert.equal(p.regime.cap,.70);assert.equal(p.rows[0].checkScore.score,100);
  const weak={...snap,stocks:[{...s,sectorPct:9}]};assert.ok(!planStrategy(empty(),weak,'short',now).rows[0].passed.includes('S1'));
  const mode=analyzeSymbol(s,{...snap,quotes:{[code]:{...q,price:11.2}},ranks:{[code]:{...snap.ranks[code],price:11.2,high:11.25}}},'short',now).modes.find(x=>x.id==='S3');assert.equal(mode.checks.find(x=>x.name.includes('涨停幅度')).pass,true);
 });
@@ -47,4 +47,35 @@ test('v3 W4 is not just any stock above MA20',()=>{
  const rising=bars.map((b,i)=>({...b,close:8+i*.015,open:8+i*.015,high:8+i*.015+.1,low:8+i*.015-.1}));
  const x={...snap,daily:{[code]:rising},evidence:{[code]:{growth:evidence,valuation:evidence}}};
  assert.ok(!analyzeSymbol(s,x,'wave',now).passed.includes('W4'));
+});
+
+test('v4 extreme prior rally limits exposure, blocks chasing, and keeps ordinary sessions unchanged',()=>{
+ const benchmark=bars.map(b=>({...b}));benchmark.at(-1).close=10.4;
+ const x={...snap,benchmark};
+ assert.equal(priorShock(x).active,true);
+ assert.equal(marketRegime(x,'short',now).cap,.60);
+ assert.equal(marketRegime(x,'wave',now).cap,.20);
+ const row=planStrategy(empty(),x,'short',now).rows[0];
+ assert.equal(row.executable,false);assert.ok(row.gates.some(g=>g.includes('不追涨')));
+ const mixed={...x,indices:x.indices.map((q,i)=>({...q,pct:i===2?-1:1}))};
+ assert.equal(marketRegime(mixed,'wave',now).cap,.10);
+ assert.equal(marketRegime(snap,'short',now).cap,.70);
+});
+test('v4 same-day recovery uses actual low/open and never treats missing low as evidence',()=>{
+ const benchmark=bars.map(b=>({...b}));benchmark.at(-1).close=10.4;
+ const x={...snap,benchmark,ranks:{[code]:{...snap.ranks[code],low:10,open:10.3}}};
+ const check=y=>analyzeSymbol(s,y,'short',now).modes.find(m=>m.id==='S4').checks.find(c=>c.name.includes('分歧'));
+ assert.equal(check(x).pass,true);
+ assert.equal(check({...x,ranks:{[code]:snap.ranks[code]}}).pass,false);
+});
+test('v4 refresh reuses completed daily history but not live data; cutoff invalidates cache',async()=>{
+ let n=now,cutoff=cut,requests=0,live=0;
+ const loader=async(c)=>{requests++;return c==='sh000001'?bars.filter(b=>b.date<=cutoff):bars;};
+ const opts={now:()=>n,dailyLoader:loader,sectorLoader:async()=>[],rankingLoader:async()=>({rows:[]}),quoteLoader:async()=>{live++;return {quotes:[]};},rankLoader:async()=>[],indexLoader:async()=>[]};
+ const first=await collectStrategy(empty(),'short',opts),count=requests;
+ const second=await collectStrategy(empty(),'short',opts);
+ assert.equal(requests,count+1);assert.equal(live,2);assert.match(second.warning,/日K缓存命中 7／7/);
+ cutoff=bars.at(-2).date;
+ const third=await collectStrategy(empty(),'short',opts);
+ assert.ok(requests>count+2);assert.notEqual(third.completedDate,first.completedDate);
 });
