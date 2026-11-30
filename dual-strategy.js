@@ -118,12 +118,12 @@ function holdingAction(h,a,type,now,account,regime){
  const heldBars=a.bars.filter(b=>b.date>=first),days=heldBars.length,peak=Math.max(price,...heldBars.map(b=>b.high)),fall=pct(price,peak);
  if(pnl<=-p.stop*100)return ['CLEAR','亏损达到'+p.stop*100+'%止损',1];
  if(type==='short'){
-  if(regime.shock?.active&&a.rankFresh&&pnl>=8&&a.openGap>=3&&a.belowOpen&&a.draw<=-(/^(30|68)/.test(a.code)?2.5:1.5))return ['REDUCE','极端上涨后高开回落，保护浮盈',.5];
   if(a.streak>=2&&Number.isFinite(a.day)&&a.day<=-3)return ['CLEAR','连板龙头断板转弱',1];
   if(a.streak>=1&&Number.isFinite(a.day)&&a.day<0&&valid(a.m5)&&price<a.m5)return ['REDUCE','断板跌破MA5',.5];
   if(fall<=-p.trail*100&&pnl>0)return ['CLEAR','持仓区间高点回撤5%',1];
   if(days>=3&&pnl<=0)return ['CLEAR','三日未盈利，时间止损',1];
   if(days>=5)return ['CLEAR','达到短线持有上限5日',1];
+  if(regime.shock?.active&&a.rankFresh&&pnl>=8&&a.openGap>=3&&a.belowOpen&&a.draw<=-(/^(30|68)/.test(a.code)?2.5:1.5))return ['REDUCE','极端上涨后高开回落，保护浮盈',.5];
   for(const threshold of [15,8])if(pnl>=threshold&&!list.some(t=>t.side==='SELL'&&t.date>=first&&t.reason?.includes('止盈'+threshold+'%')))return ['REDUCE','分批止盈'+threshold+'%',1/3];
  }else{
   if(['cycle','growth','leader'].some(k=>a.evidence[k]?.pass===false))return ['CLEAR','产业景气／成长／龙头证据转坏',1];
