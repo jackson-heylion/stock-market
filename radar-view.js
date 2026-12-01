@@ -4,7 +4,9 @@ import {getMarketBreadth,getMarketIndices} from './market-center.js';
 import {calculateFearGreed} from './fear-greed.js';
 import {getCommunity,communityReport} from './community.js';
 import {getRadarSnapshot,withRadarFallback,MARKET_KEYS} from './radar-snapshot.js';
+import {getLadderWithFallback,ladderStats} from './limit-up.js';
 let serverFearGreed=null;
+const ladder={data:null,date:null,loading:false,error:'',checkedAt:0,filter:'all',seq:0};
 const RADAR_CACHE='stock-market-radar-cache-v2';
 let cacheLoaded=false;
 function restoreRadarCache(){if(cacheLoaded)return;cacheLoaded=true;try{const x=JSON.parse(localStorage.getItem(RADAR_CACHE));for(const key of ['breadth','indices','sectors','news','changes','community']){const f=x?.[key];if(f&&Array.isArray(f.rows)&&Number.isFinite(f.updatedAt)&&f.updatedAt<=Date.now()&&Date.now()-f.updatedAt<96*3600000&&!radarState[key].updatedAt)Object.assign(radarState[key],f,{warning:'浏览器上次成功快照，正在核验',historical:true,checkedAt:0,loading:false,error:''});}}catch{}}
@@ -152,6 +154,28 @@ export function communityHtml(){
 
 const FG_KEY='stock-market-fg-last-v1';
 function displayedFearGreed(){const current=calculateFearGreed(radarState);if(current.score!==null){try{localStorage.setItem(FG_KEY,JSON.stringify(current));}catch{}return current;}let old=null;try{old=JSON.parse(localStorage.getItem(FG_KEY));}catch{}const valid=[old,serverFearGreed].filter(x=>x?.version===current.version&&Number.isInteger(x.score)&&x.score>=0&&x.score<=100&&Number.isFinite(x.asOf)&&x.asOf<=Date.now()&&Date.now()-x.asOf<=96*3600000&&Array.isArray(x.factors)).sort((a,b)=>b.asOf-a.asOf)[0];return valid?{...valid,session:'历史有效快照 · '+new Date(valid.asOf).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+' · 非实时'}:current;}
+async function refreshLadder({force=false,onUpdate=()=>{}}={}){
+ if(!force&&(ladder.loading||Date.now()-ladder.checkedAt<60000))return;
+ const seq=++ladder.seq;ladder.loading=true;ladder.error='';onUpdate();
+ try{const result=await getLadderWithFallback({date:ladder.date});if(seq!==ladder.seq)return;ladder.data=result;}
+ catch(err){if(seq===ladder.seq)ladder.error=String(err.message||err);}
+ finally{if(seq===ladder.seq){ladder.loading=false;ladder.checkedAt=Date.now();onUpdate();}}
+}
+function renderLadder(){
+ const d=ladder.data,selected=ladder.date||d?.dates[0],s=d&&ladderStats(d.rows,d.broken,d.previous);
+ const pct=n=>Number.isFinite(n)?n.toFixed(2)+'%':'--';
+ const stockButton=x=>'<button class="section-action" data-action="radar-stock" data-code="'+h(x.code)+'" data-name="'+h(x.name)+'">'+h(x.name)+'</button><small>'+h(x.code)+'</small>';
+ const nav='<button class="btn mini '+(!ladder.date?'primary':'subtle')+'" data-action="radar-ladder-date" data-value="">最新交易日</button>'+((d?.dates||[]).map(v=>'<button class="btn mini '+(ladder.date===v?'primary':'subtle')+'" data-action="radar-ladder-date" data-value="'+h(v)+'">'+h(v.slice(5))+'</button>').join(''));
+ const head='<section class="panel radar-panel"><div class="panel-head"><div><h2>连板梯队</h2><p>东方财富涨停池 · '+h(d?.date||'交易日待核验')+'</p></div><button class="btn mini subtle" data-action="radar-refresh" data-source="ladder">刷新梯队</button></div><div class="action-row" style="flex-wrap:wrap">'+nav+'</div>';
+ const status='<p class="hint">'+(ladder.loading?'正在获取涨停池…':ladder.error?'数据源异常：'+h(ladder.error):d?h(d.historical?'同域历史快照 · 非实时':'公开行情 · 采集 '+radarClock(d.receivedAt)): '尚未加载')+'</p>';
+ if(!s||ladder.date&&d.date!==ladder.date)return head+status+'<div class="radar-empty">暂无所选交易日的有效涨停池</div></section>';
+ const summary='<div class="radar-summary">'+[['涨停',s.total+'家'],['首板',s.first+'家'],['连板',s.continuous+'家'],['最高连板',s.height+'板'],['昨日连板晋级',s.prior===null?'--':s.promoted+'/'+s.prior+' · '+pct(s.promotionRate)],['炸板',s.broken===null?'--':s.broken+'家 · '+pct(s.breakRate)]].map(([label,v])=>'<div><span>'+label+'</span><strong>'+v+'</strong></div>').join('')+'</div>';
+ const tabs='<div class="radar-filters">'+[['all','全部梯队'],['continuous','仅连板'],['broken','炸板池'],['failed','昨日连板未晋级']].map(([k,v])=>'<button data-action="radar-ladder-filter" data-value="'+k+'" class="'+(ladder.filter===k?'active':'')+'">'+v+'</button>').join('')+'</div>';
+ const groups=ladder.filter==='broken'?[{label:'炸板池',stocks:d.broken}]:ladder.filter==='failed'?[{label:'昨日连板未封板',stocks:s.failed}]:s.tiers.filter(t=>ladder.filter!=='continuous'||t.streak>=2).map(t=>({label:t.streak===1?'首板':t.streak+'连板',stocks:t.stocks}));
+ const table=groups.map(g=>'<div style="margin-top:12px"><h3>'+g.label+' · '+(g.stocks===null?'--':g.stocks.length+'家')+'</h3>'+(g.stocks===null?'<p class="hint">数据未取得</p>':!g.stocks.length?'<p class="hint">无记录</p>':'<div class="table-wrap"><table class="data-table"><thead><tr><th>证券</th><th>行业</th><th>涨幅</th><th>首封</th><th>末封</th><th>封单金额</th><th>开板次数</th></tr></thead><tbody>'+g.stocks.map(x=>'<tr><td>'+stockButton(x)+'</td><td>'+h(x.industry||'--')+'</td><td class="'+(x.pct>=0?'up':'down')+'">'+pct(x.pct)+'</td><td>'+h(x.first||'--')+'</td><td>'+h(x.last||'--')+'</td><td>'+radarShort(x.fund)+'</td><td>'+h(x.opens??'--')+'</td></tr>').join('')+'</tbody></table></div>')+'</div>').join('');
+ return head+status+summary+tabs+(table||'<div class="radar-empty">当前涨停池没有匹配股票</div>')+'<p class="hint">晋级率＝上一交易日连板股中今天连板数增加1的数量／昨日连板股数；炸板率＝炸板池／（涨停池＋炸板池）。盘中随行情变化；昨日未封板列表显示昨日数据。仅限数据源覆盖证券。</p></section>';
+}
+
 export function renderRadar(){
  const sectors=radarState.sectors.rows,news=radarState.news.rows,changes=radarState.changes.rows;
  const positive=sectors.filter(x=>x.pct>0).length,negative=sectors.filter(x=>x.pct<0).length;
@@ -169,6 +193,7 @@ export function renderRadar(){
     <p class="subheading">实时行业板块热度、财经快讯高频词与盘口异动监控</p></div>
     <div class="action-row"><button class="btn primary" data-action="radar-refresh" data-source="all">刷新所有数据</button><button class="btn subtle" data-page="quotes">行情中心 ↗</button></div>
   </div>
+  ${renderLadder()}
   ${stats}
   ${fearGreedHtml(displayedFearGreed())}
   <section class="panel radar-panel">
@@ -202,6 +227,8 @@ export function renderRadar(){
 
 export async function refreshRadar({force=false,source='all',onUpdate=()=>{}}={}){
  restoreRadarCache();
+ if(source==='all'||source==='ladder')void refreshLadder({force,onUpdate});
+ if(source==='ladder')return;
  const config=[
   {key:'breadth',ttl:45000,fn:async()=>{const b=await getMarketBreadth();if(!b)throw Error('涨跌家数不可用');return {rows:[b],source:b.source,receivedAt:Date.now()};}},
   {key:'indices',ttl:45000,fn:async()=>({rows:await getMarketIndices(),source:'腾讯财经主要指数',receivedAt:Date.now()})},
@@ -230,6 +257,8 @@ export async function refreshRadar({force=false,source='all',onUpdate=()=>{}}={}
 
 export function handleRadarClick(btn,{onUpdate=()=>{},openStock=()=>{},openSector=()=>{}}={}){
  const action=btn.dataset.action,source=btn.dataset.source;
+ if(action==='radar-ladder-date'){const v=btn.dataset.value||null;if(v&&!ladder.data?.dates.includes(v))return true;ladder.date=v;void refreshLadder({force:true,onUpdate});return true;}
+ if(action==='radar-ladder-filter'&&['all','continuous','broken','failed'].includes(btn.dataset.value)){ladder.filter=btn.dataset.value;onUpdate();return true;}
  if(action==='radar-refresh'){refreshRadar({force:true,source,onUpdate});return true;}
  if(action==='radar-filter'&&['all','up','down','flow'].includes(btn.dataset.value)){
   radarState.filter=btn.dataset.value;onUpdate();return true;
