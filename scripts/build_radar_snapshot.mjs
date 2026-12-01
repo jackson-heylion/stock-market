@@ -4,11 +4,12 @@ import {getLiveSectors,getLiveChanges,parseNewsSnapshot} from '../market-radar.j
 import {calculateFearGreed} from '../fear-greed.js';
 import {getLimitUpLadder,validLadderSnapshot} from '../limit-up.js';
 import {getHotRank,validHotSnapshot} from '../hot-rank.js';
+import {collectMarketStyles} from '../market-styles.js';
 const path='data/radar-market.json';
 const prior=(()=>{try{return JSON.parse(readFileSync(path,'utf8'));}catch{return {};}})();
 const keys=['breadth','indices','sectors','changes'];
 const loaders=[async()=>{const b=await getMarketBreadth();if(!b)throw Error('涨跌家数未获取');return {rows:[b],source:b.source,receivedAt:Date.now()};},async()=>({rows:await getMarketIndices(),source:'腾讯财经主要指数',receivedAt:Date.now()}),getLiveSectors,getLiveChanges];
-const [results,limitUpResult,hotResult]=await Promise.all([Promise.allSettled(loaders.map(fn=>fn())),getLimitUpLadder().then(value=>({value})).catch(error=>({error:String(error.message||error)})),getHotRank().then(value=>({value})).catch(error=>({error:String(error.message||error)}))]);
+const [results,limitUpResult,hotResult,styleResult]=await Promise.all([Promise.allSettled(loaders.map(fn=>fn())),getLimitUpLadder().then(value=>({value})).catch(error=>({error:String(error.message||error)})),getHotRank().then(value=>({value})).catch(error=>({error:String(error.message||error)})),collectMarketStyles().then(value=>({value})).catch(error=>({error:String(error.message||error)}))]);
 const checkedAt=Date.now(),dateAt=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
 const indices=results[1].status==='fulfilled'?results[1].value.rows:[],main=['sh000001','sz399001','sz399006'].map(key=>indices.find(x=>x.key===key));
 const aligned=main.every(x=>Number.isFinite(x?.time)&&x.time<=checkedAt&&checkedAt-x.time<=96*3600000)&&new Set(main.map(x=>dateAt(x.time))).size===1;
@@ -33,5 +34,7 @@ const limitUp=limitUpResult.value|| (validLadderSnapshot(prior.limitUp,checkedAt
 console.log(JSON.stringify({limitUp:limitUp?.date??null,count:limitUp?.rows.length??null,error:limitUpResult.error??null}));
 const hotRank=hotResult.value||(validHotSnapshot(prior.hotRank,checkedAt)?prior.hotRank:null);
 console.log(JSON.stringify({hotRank:hotRank?.rows.length??null,error:hotResult.error??null}));
-writeFileSync(path+'.tmp',JSON.stringify({schema:1,checkedAt,feeds,lastFearGreed,limitUp,hotRank}));renameSync(path+'.tmp',path);
+const marketStyles=styleResult.value|| (prior.marketStyles&&checkedAt-prior.marketStyles.receivedAt<96*3600000?{...prior.marketStyles,historical:true}:null);
+console.log(JSON.stringify({marketStyles:marketStyles?.date??null,error:styleResult.error??null}));
+writeFileSync(path+'.tmp',JSON.stringify({schema:1,checkedAt,feeds,lastFearGreed,limitUp,hotRank,marketStyles}));renameSync(path+'.tmp',path);
 console.log(JSON.stringify({fearGreed:fg.score,lastFearGreed:lastFearGreed?.score??null}));

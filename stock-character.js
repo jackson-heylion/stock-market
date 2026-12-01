@@ -26,7 +26,7 @@ export function stockCharacter(raw,benchmark,{code='',cutoff,type='short'}={}){
  const weights=type==='short'?{burst:25,continuation:30,activity:15,acceptance:20,trend:10}:{burst:10,continuation:15,activity:5,acceptance:25,trend:45};
  const known=Object.keys(weights).filter(k=>metrics[k]!==null),coverage=known.reduce((s,k)=>s+weights[k],0);
  const score=coverage>=60?Math.round(known.reduce((s,k)=>s+metrics[k]*weights[k],0)/coverage):null;
- return {score,coverage,label:score===null?'证据不足':score>=70?'活跃且有延续':score>=50?'中性股性':'历史延续偏弱',days,strongDays:strong.length,nextSamples:next.length,nextMean:avg(next),nextPositive:next.length?100*next.filter(x=>x>0).length/next.length:null,amplitude,upperDraw:avg(upper),persistence,rs,support,metrics,threshold};
+ return {score,coverage,weights,label:score===null?'证据不足':score>=70?'活跃且有延续':score>=50?'中性股性':'历史延续偏弱',days,strongDays:strong.length,nextSamples:next.length,nextMean:avg(next),nextPositive:next.length?100*next.filter(x=>x>0).length/next.length:null,amplitude,upperDraw:avg(upper),persistence,rs,support,metrics,threshold};
 }
 // Current strength uses distinct groups rather than treating missing facts as weak.
 export function holdingStrength(a,snapshot,now){
