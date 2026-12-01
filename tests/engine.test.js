@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SECURITIES,INITIAL_CASH,BUDGET_PER_STOCK,SNAPSHOT_DATE} from '../seed.js';
-import {initialState,fees,feeTotal,positions,portfolio,budgetQuantity,executeTrade,markPrice,validateState,cloneState,modelEvidence,migrateCapital} from '../engine.js';
+import {initialState,fees,feeTotal,positions,portfolio,budgetQuantity,executeTrade,markPrice,validateState,cloneState,modelEvidence,migrateCapital,sellableQuantity} from '../engine.js';
 test('seed has 8 watchlist symbols and 7 real-quote mock trades, suspended symbol unfilled',()=>{
  const s=initialState();assert.equal(s.watchlist.length,8);assert.equal(s.trades.length,7);assert.equal(s.trades.some(t=>t.code==='000635'),false);assert.ok(s.cash>=BUDGET_PER_STOCK);assert.equal(s.trades.every(t=>t.date===SNAPSHOT_DATE),true);assert.equal(validateState(s),true);
 });
@@ -51,4 +51,25 @@ test('manual browser capital migration adds 200k cash and preserves all old trad
  assert.equal(migrateCapital(upgraded),upgraded);
  const invalid=cloneState(legacy);invalid.cash-=4000;
  assert.equal(migrateCapital(invalid),null);
+});
+
+test('T+1 locks only newly bought shares; older shares can be sold repeatedly up to the remaining allowance',()=>{
+ const s=initialState(),code='601133',date='2026-11-20';
+ const old=positions(s).find(p=>p.code===code).quantity;
+ assert.equal(sellableQuantity(s,code,date),old);
+ assert.equal(executeTrade(s,{code,side:'BUY',quantity:100,price:18,date}).ok,true);
+ assert.equal(sellableQuantity(s,code,date),old);
+ assert.equal(executeTrade(s,{code,side:'SELL',quantity:100,price:18,date}).ok,true);
+ assert.equal(sellableQuantity(s,code,date),old-100);
+ const before=JSON.stringify(s);
+ assert.equal(executeTrade(s,{code,side:'SELL',quantity:old,price:18,date}).ok,false);
+ assert.equal(JSON.stringify(s),before);
+ assert.equal(executeTrade(s,{code,side:'SELL',quantity:old-100,price:18,date}).ok,true);
+ assert.equal(positions(s).find(p=>p.code===code).quantity,100);
+ assert.equal(sellableQuantity(s,code,date),0);
+ assert.equal(executeTrade(s,{code,side:'SELL',quantity:100,price:18,date}).ok,false);
+ assert.equal(validateState(s),true);
+ assert.equal(sellableQuantity(s,code,'2026-11-23'),100);
+ assert.equal(executeTrade(s,{code,side:'SELL',quantity:100,price:18,date:'2026-11-23'}).ok,true);
+ assert.equal(validateState(s),true);
 });
