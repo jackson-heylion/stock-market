@@ -25,3 +25,14 @@ test('search and chart UI route into shared manual execution path',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8'),html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(html,/id="trade-search"/);assert.match(html,/id="trade-submit"/);assert.match(app,/searchDirectoryStocks\(term/);assert.match(app,/data-side="BUY"/);assert.match(app,/data-side="SELL"/);assert.match(app,/applyManualOrder\(next/);assert.match(app,/token!==tradeEpoch/);
 });
+
+test('manual same-day top-up does not freeze settled shares',()=>{
+ const first=applyManualOrder(initialState(),order({quantity:200}));
+ assert.ok(first.ok);
+ const tomorrow=Date.parse('2026-11-30T10:33:00+08:00'),q={...quote,time:tomorrow-1000};
+ const topup=applyManualOrder(first.state,order({now:tomorrow,quote:q}));assert.ok(topup.ok);
+ const sale=applyManualOrder(topup.state,order({side:'SELL',quantity:200,now:tomorrow,quote:q}));assert.ok(sale.ok);
+ assert.equal(positions(sale.state).find(x=>x.code===security.code).quantity,100);
+ assert.equal(applyManualOrder(sale.state,order({side:'SELL',now:tomorrow,quote:q})).ok,false);
+ assert.ok(validateState(sale.state));
+});
