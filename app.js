@@ -522,16 +522,18 @@ async function tradeFetchQuote(security){
 }
 async function selectTrade(code,{preserveQuantity=false}={}){
  const savedQuantity=preserveQuantity&&tradeSecurity?.code===code?$('#trade-qty').value:null;
- const token=++tradeEpoch;tradeSecurity=tradeRows.get(code)||null;tradeQuote=null;$('#trade-price').value='';$('#trade-qty').value='';tradeBusy=false;updateOrderPreview();
+ const priorQuote=savedQuantity!==null?tradeQuote:null,priorPrice=savedQuantity!==null?$('#trade-price').value:'';
+ const token=++tradeEpoch;tradeSecurity=tradeRows.get(code)||null;tradeQuote=priorQuote;$('#trade-price').value=priorPrice;$('#trade-qty').value=savedQuantity??'';tradeBusy=false;updateOrderPreview();
  if(!tradeSecurity){tradeStatus('搜索或选择证券后核验报价。');return;}
  const security=tradeSecurity;tradeBusy=true;tradeStatus('正在核验 '+security.name+' '+security.code+' 的报价…');tradeSubmitEnabled();
  try{
   const quote=await tradeFetchQuote(security);
   if(token!==tradeEpoch||!$('#trade-dialog').open)return;
+  if(!quote)throw Error('未取得报价');
   tradeQuote=quote;const result=manualQuoteCheck(state,security,quote);
   if(quote&&Number.isFinite(quote.price)&&quote.price>0)$('#trade-price').value=quote.price.toFixed(2);
   if(savedQuantity!==null)$('#trade-qty').value=savedQuantity;else tradeDefaultQuantity();tradeStatus((result.ok?'报价可用于模拟核验':result.error)+(quote?.source?' · '+quote.source:'')+(quote?.time?' · '+new Date(quote.time).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):''));
- }catch{if(token===tradeEpoch)tradeStatus('报价获取失败，禁止模拟成交；可重新核验。');}
+ }catch{if(token===tradeEpoch)tradeStatus(priorQuote?'新报价获取失败，保留原参考价和输入股数；确认时仍须重新核验。':'报价获取失败，禁止模拟成交；可重新核验。');}
  finally{if(token===tradeEpoch){tradeBusy=false;updateOrderPreview();}}
 }
 function openTrade(code,side='BUY',name){
