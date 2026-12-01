@@ -108,10 +108,9 @@ test('short v6 does not force liquidation of a strong position held longer than 
  assert.ok(first.ok);const held=first.state;
  held.trades[0].date=bars.at(-10).date;
  held.trades[0].reason='fixture';
- const rising=bars.map((x,i)=>({...x,close:9.2+i*.006,open:9.2+i*.006,high:9.2+i*.006+.03,low:9.2+i*.006-.03}));
+ const rising=bars.map((x,i)=>({...x,close:10.2+i*.006,open:10.2+i*.006,high:10.2+i*.006+.03,low:10.2+i*.006-.03}));
  const last=rising.at(-1).close;
  const quote={...q,price:last*1.02,prevClose:last},rank={...snap.ranks[code],price:quote.price,open:last,high:quote.price*1.001};
  const p=planStrategy(held,{...snap,daily:{[code]:rising},quotes:{[code]:quote},ranks:{[code]:rank},stocks:[{...s,sectorPct:0}]},'short',now);
- // Cost stop remains independent. For this fixture adjust cost basis by entering at the earlier price.
- assert.ok(!p.rows[0].reason.includes('5日')&&!p.rows[0].reason.includes('三日'));
+ assert.equal(p.rows[0].holdingStrength.state,'持续强势');assert.equal(p.rows[0].action,'HOLD');assert.match(p.rows[0].reason,/继续持有/);
 });
