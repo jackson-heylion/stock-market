@@ -4,11 +4,12 @@ import {getMarketBreadth,getMarketIndices} from './market-center.js';
 import {calculateFearGreed} from './fear-greed.js';
 import {getCommunity,communityReport} from './community.js';
 import {getRadarSnapshot,withRadarFallback,MARKET_KEYS} from './radar-snapshot.js';
+import {getMarketStyles,analyzeStyles} from './market-styles.js';
 import {sentimentCompass} from './sentiment-compass.js';
 import {getLadderWithFallback,ladderStats} from './limit-up.js';
 let serverFearGreed=null;
 let radarTab='overview',communityTab='compass',communityPage=1;
-const radarTabs=[['overview','市场总览'],['ladder','连板梯队'],['sectors','行业热点'],['community','舆情风向'],['news','财经快讯'],['changes','盘口异动']];
+const radarTabs=[['overview','市场总览'],['styles','赚钱效应'],['ladder','连板梯队'],['sectors','行业热点'],['community','舆情风向'],['news','财经快讯'],['changes','盘口异动']];
 const radarNav=(action,items,selected)=>'<nav class="workspace-tabs" aria-label="内容分区">'+items.map(([id,label])=>'<button class="'+(selected===id?'active':'')+'" aria-pressed="'+(selected===id)+'" data-action="'+action+'" data-value="'+id+'">'+label+'</button>').join('')+'</nav>';
 const ladder={data:null,date:null,loading:false,error:'',checkedAt:0,filter:'all',seq:0};
 const RADAR_CACHE='stock-market-radar-cache-v2';
@@ -189,6 +190,29 @@ function renderLadder(){
  return head+status+summary+tabs+'<div class="action-row" style="flex-wrap:wrap">'+tierChoices+'</div>'+(table||'<div class="radar-empty">当前涨停池没有匹配股票</div>')+'<p class="hint">晋级率＝上一交易日连板股中今天连板数增加1的数量／昨日连板股数；炸板率＝炸板池／（涨停池＋炸板池）。盘中随行情变化；昨日未封板列表显示昨日数据。仅限数据源覆盖证券。</p></section>';
 }
 
+const styleState={data:null,loading:false,error:'',checkedAt:0,window:5};
+async function refreshStyles(force,onUpdate){
+ if(styleState.loading||!force&&Date.now()-styleState.checkedAt<120000)return;
+ styleState.loading=true;styleState.error='';
+ try{styleState.data=await getMarketStyles();}catch(err){styleState.error=String(err.message||err);}
+ finally{styleState.loading=false;styleState.checkedAt=Date.now();onUpdate();}
+}
+function styleHtml(compact=false){
+ const d=styleState.data,m=d?analyzeStyles(d,{window:styleState.window}):null;
+ const p=x=>Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'--',n=x=>Number.isFinite(x)?x:'--';
+ const head='<section class="panel radar-panel"><div class="panel-head"><div><h2>近期赚钱效应</h2><p>'+h(d?.date||'交易日待核')+(d?.historical?' · 历史快照':'')+' · '+(d?radarClock(d.receivedAt):'')+'</p></div><button class="btn mini subtle" data-action="'+(compact?'radar-tab':'radar-refresh')+'" '+(compact?'data-value="styles"':'data-source="styles"')+'>'+(compact?'查看专题':'刷新风格')+'</button></div>';
+ const nav=compact?'':radarNav('radar-style-window',[[1,'当日'],[5,'近5日'],[10,'近10日']],styleState.window);
+ if(!m)return head+nav+'<p class="hint">'+h(styleState.loading?'采集榜单与板块样本…':styleState.error||'暂无有效风格样本')+'</p></section>';
+ const forms=m.forms.filter(x=>x.count!==null&&x.count>0).sort((a,b)=>b.count-a.count),themes=m.themes.filter(x=>x.count>0).sort((a,b)=>b.mean-a.mean);
+ const summary='<div class="radar-summary">'+[['观察窗口',m.window+'交易日'],['有效强势样本',m.sample+'只'],['形态最多',forms[0]?.label||'待核'],['行业偏好',themes[0]?.label||'待核']].map(([k,v])=>'<div><span>'+k+'</span><strong>'+h(v)+'</strong></div>').join('')+'</div>';
+ if(compact)return head+summary+'<p class="hint">同一股票可同时属于多种风格，基于强势样本而非市场整体。</p></section>';
+ const evidence=x=>(x.examples||[]).map(a=>'<button class="section-action" data-action="radar-stock" data-code="'+h(a.code)+'" data-name="'+h(a.name)+'">'+h(a.name)+'</button>').join(' · ');
+ const table='<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>交易形态</th><th>样本数量</th><th>强势榜占比</th><th>窗口平均涨幅</th><th>代表个股</th></tr></thead><tbody>'+m.forms.map(x=>'<tr><td>'+h(x.label)+'</td><td>'+n(x.count)+'</td><td>'+p(x.share)+'</td><td>'+p(x.mean)+'</td><td>'+evidence(x)+'</td></tr>').join('')+'</tbody></table></div>';
+ const industry='<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>产业 / 资产风格</th><th>板块样本</th><th>窗口平均涨幅</th><th>上涨板块比例</th><th>相对样本均值</th></tr></thead><tbody>'+m.themes.map(x=>'<tr><td>'+h(x.label)+'</td><td>'+n(x.count)+'</td><td class="'+(x.mean>0?'up':'down')+'">'+p(x.mean)+'</td><td>'+p(x.positive)+'</td><td>'+p(x.relative)+'</td></tr>').join('')+'</tbody></table></div>';
+ const boardTable=(rows,title)=>'<h3>'+title+'</h3><div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>板块</th><th>当日</th><th>5日</th><th>10日</th><th>上涨 / 下跌</th></tr></thead><tbody>'+(rows.map(x=>'<tr><td>'+h(x.name)+'</td><td>'+p(x.pct)+'</td><td>'+p(x.fiveDayPct)+'</td><td>'+p(x.tenDayPct)+'</td><td>'+n(x.up)+' / '+n(x.down)+'</td></tr>').join('')||'<tr><td colspan="5">缺少有效板块行情</td></tr>')+'</tbody></table></div>';
+ return head+nav+summary+'<h3>资金偏好的上涨形态</h3>'+table+'<h3>产业及资产偏好</h3>'+industry+boardTable(m.topConcepts,'热点题材 Top12')+boardTable(m.topIndustries,'领涨行业 Top10')+'<details><summary>数据覆盖与口径</summary><p>'+h(m.warning)+'</p><p>人气榜 '+m.coverage.hot+'只 · 成交额榜 '+m.coverage.turnover+'只 · 行业 '+m.coverage.industries+' · 概念 '+m.coverage.concepts+' · 连板 '+(m.coverage.ladder?'已取得':'待核')+'</p><p>'+h((d.errors||[]).join('、'))+'</p><p>连板是当前涨停池与区间上涨榜交集；人气抱团是当前人气前30交集；容量是当前成交额前30交集；小市值定义为总市值低于100亿元。主题由真实板块排名和名称匹配获得，非历史资金流向或真实抱团持仓证明。</p></details></section>';
+}
+
 export function renderRadar(){
  const sectors=radarState.sectors.rows,news=radarState.news.rows,changes=radarState.changes.rows;
  const positive=sectors.filter(x=>x.pct>0).length,negative=sectors.filter(x=>x.pct<0).length;
@@ -202,8 +226,8 @@ export function renderRadar(){
   <div><span>异动记录</span><strong>${changes.length||'--'}</strong><small>接口最近一页 · 非全日合计</small></div>
  </div>`;
  const fg=displayedFearGreed(),ld=ladder.data?ladderStats(ladder.data.rows,ladder.data.broken,ladder.data.previous):null;
- const overview=()=>'<div class="radar-summary">'+[['市场风险偏好',fg.score===null?'--':fg.score+' · '+fg.label],['最高连板',ld?ld.height+'板':'--'],['涨停家数',ld?ld.total+'家':'--'],['领涨行业',strongest?strongest.name+' '+strongest.pct.toFixed(2)+'%':'--']].map(([label,value])=>'<div><span>'+label+'</span><strong>'+h(value)+'</strong></div>').join('')+'</div><div class="workspace-overview-grid"><section class="panel radar-panel"><div class="panel-head"><h2>市场重点</h2><button class="btn mini subtle" data-action="radar-tab" data-value="sectors">行业热点</button></div>'+stats+'<div class="compass-brief"><strong>最新快讯</strong><p>'+h(headline?.title||'暂无有效快讯')+'</p><button class="btn mini subtle" data-action="radar-tab" data-value="news">查看快讯</button></div><div class="compass-brief"><strong>连板结构</strong><p>'+h(ld?ld.continuous+'家连板 · '+(ladder.data?.date||''):'暂无可核验涨停池')+'</p><button class="btn mini subtle" data-action="radar-tab" data-value="ladder">查看梯队</button></div></section>'+compassHtml(true)+'</div><details class="panel" data-detail-key="risk-factors"><summary>风险偏好指数 · 因子明细</summary>'+fearGreedHtml(fg)+'</details>';
- const views={overview,ladder:()=>renderLadder(),sectors:()=>`  <section class="panel radar-panel">
+ const overview=()=>'<div class="radar-summary">'+[['市场风险偏好',fg.score===null?'--':fg.score+' · '+fg.label],['最高连板',ld?ld.height+'板':'--'],['涨停家数',ld?ld.total+'家':'--'],['领涨行业',strongest?strongest.name+' '+strongest.pct.toFixed(2)+'%':'--']].map(([label,value])=>'<div><span>'+label+'</span><strong>'+h(value)+'</strong></div>').join('')+'</div><div class="workspace-overview-grid"><section class="panel radar-panel"><div class="panel-head"><h2>市场重点</h2><button class="btn mini subtle" data-action="radar-tab" data-value="sectors">行业热点</button></div>'+stats+'<div class="compass-brief"><strong>最新快讯</strong><p>'+h(headline?.title||'暂无有效快讯')+'</p><button class="btn mini subtle" data-action="radar-tab" data-value="news">查看快讯</button></div><div class="compass-brief"><strong>连板结构</strong><p>'+h(ld?ld.continuous+'家连板 · '+(ladder.data?.date||''):'暂无可核验涨停池')+'</p><button class="btn mini subtle" data-action="radar-tab" data-value="ladder">查看梯队</button></div></section>'+compassHtml(true)+'</div>'+styleHtml(true)+'<details class="panel" data-detail-key="risk-factors"><summary>风险偏好指数 · 因子明细</summary>'+fearGreedHtml(fg)+'</details>';
+ const views={overview,styles:()=>styleHtml(),ladder:()=>renderLadder(),sectors:()=>`  <section class="panel radar-panel">
    <div class="panel-head"><div><h2>行业板块热度图</h2><p>按成交额与涨跌幅呈现行业热度</p></div>
    <div class="radar-panel-actions"><span class="radar-status">${radarSourceStatus('sectors')}</span>${press('sectors','刷新板块')}</div></div>
    <div class="radar-legend"><span class="radar-legend-up">上涨板块 ${sectors.length?positive:'--'}</span><span class="radar-legend-down">下跌板块 ${sectors.length?negative:'--'}</span><span>东方财富行业板块 · 成交额排序</span></div>
@@ -232,6 +256,8 @@ export function renderRadar(){
 
 export async function refreshRadar({force=false,source='all',onUpdate=()=>{}}={}){
  restoreRadarCache();
+ if(source==='all'||source==='styles')void refreshStyles(force,onUpdate);
+ if(source==='styles')return;
  if(source==='all'||source==='ladder')void refreshLadder({force,onUpdate});
  if(source==='ladder')return;
  const config=[
@@ -262,7 +288,8 @@ export async function refreshRadar({force=false,source='all',onUpdate=()=>{}}={}
 
 export function handleRadarClick(btn,{onUpdate=()=>{},openStock=()=>{},openSector=()=>{}}={}){
  const action=btn.dataset.action,source=btn.dataset.source;
- if(action==='radar-tab'&&radarTabs.some(([id])=>id===btn.dataset.value)){radarTab=btn.dataset.value;onUpdate();return true;}
+ if(action==='radar-style-window'&&[1,5,10].includes(Number(btn.dataset.value))){styleState.window=Number(btn.dataset.value);onUpdate();return true;}
+ if(action==='radar-tab'&&radarTabs.some(([id])=>id===btn.dataset.value)){radarTab=btn.dataset.value;if(radarTab==='styles')void refreshStyles(false,onUpdate);onUpdate();return true;}
  if(action==='radar-community-page'){communityPage+=btn.dataset.value==='prev'?-1:1;onUpdate();return true;}
  if(action==='radar-compass-stock'&&/^\d{6}$/.test(btn.dataset.value)){radarState.communityBoard=btn.dataset.value;radarState.communityWord='';radarState.communityHours=6;radarState.communitySource='all';radarState.communityTone='all';communityPage=1;communityTab='posts';onUpdate();return true;}
  if(action==='radar-compass-topic'){communityPage=1;radarState.communityWord=String(btn.dataset.value||'');radarState.communityHours=6;radarState.communityBoard='all';radarState.communitySource='all';radarState.communityTone='all';communityTab='posts';onUpdate();return true;}
