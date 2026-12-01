@@ -2,7 +2,7 @@ import {searchDirectoryStocks} from './stock-directory.js';
 import {manualQuoteCheck,applyManualOrder} from './manual-order.js';
 import {benchmarksFor} from './model-benchmarks.js';
 import {STRATEGIES,MODES,collectStrategy,planStrategy,applyShort} from './dual-strategy.js';
-import {registeredStock,validSymbol} from './engine.js';
+import {registeredStock,validSymbol,sellableQuantity} from './engine.js';
 import {SECURITIES, MODEL_DEFINITIONS, SNAPSHOT_DATE, BUDGET_PER_STOCK} from './seed.js';
 import {STORAGE_KEY, initialState, cloneState, portfolio, positions, executeTrade, markPrice, budgetQuantity, fees, feeTotal, modelEvidence, validateState, shDate, migrateCapital} from './engine.js';
 import {getQuotes,getHistory,quoteState,session,POLL_MS} from './market.js';
@@ -505,7 +505,7 @@ function renderTrades(){if(accountView==='robot')return heading('LEDGER','成交
 ${accountTabs()}<section class="panel"><div class="panel-head"><div><h2>交易流水</h2><p>按成交时间排序 · T+1交割约束</p></div><span class="count">${state.trades.length} 笔</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>单号 / 日期</th><th>证券</th><th>方向</th><th>数量</th><th>成交价</th><th>成交金额</th><th>费用</th><th>说明</th></tr></thead><tbody>${[...state.trades].reverse().map(t=>`<tr><td>${e(t.id)}<small>${e(t.date)}</small></td><td class="name">${e(stock(t.code).name)}<small>${e(t.code)}</small></td><td class="${t.side==='BUY'?'up':'down'}">${t.side==='BUY'?'买入':'卖出'}</td><td>${num(t.quantity)}</td><td>¥${t.price.toFixed(2)}</td><td>${money(t.gross)}</td><td>${money(t.fee)}</td><td>${t.seed?'<span class="tag">历史快照初始化</span>':[manualVersion('opening'),MANUAL_VERSION].includes(t.strategyVersion)?'<span class="tag">'+(t.strategyVersion===manualVersion('opening')?'09:35':'14:30')+'手动策略</span><small>'+e(t.reason)+'</small>':/^SHORT-v\d+$/.test(t.strategyVersion||'')?'<span class="tag">短线策略</span><small>'+e(t.reason)+'</small>':t.strategyVersion===HOLD_POLICY.version?'<span class="tag">开盘自动风控</span><small>'+e(t.reason)+'</small>':'<span class="tag">手动模拟成交</span>'}</td></tr>`).join('')}</tbody></table></div><div class="hint">模拟费率：佣金 0.025%（最低5元），过户费 0.001%，卖出印花税 0.05%。仅供参考测算。</div></section>`;}
 let tradeEpoch=0,tradeRows=new Map(),tradeSecurity=null,tradeQuote=null,tradeBusy=false;
 function tradeStatus(message){$('#trade-status').textContent=message;}
-function tradeSubmitEnabled(){const side=$('input[name="side"]:checked')?.value,held=tradeSecurity&&positions(state).find(p=>p.code===tradeSecurity.code);$('#trade-submit').disabled=tradeBusy||!tradeSecurity||!manualQuoteCheck(state,tradeSecurity,tradeQuote).ok||side==='SELL'&&(!held||held.lastBuyDate>=shDate());}
+function tradeSubmitEnabled(){const side=$('input[name="side"]:checked')?.value,held=tradeSecurity&&positions(state).find(p=>p.code===tradeSecurity.code);$('#trade-submit').disabled=tradeBusy||!tradeSecurity||!manualQuoteCheck(state,tradeSecurity,tradeQuote).ok||side==='SELL'&&(!held||Number($('#trade-qty').value)<=0||Number($('#trade-qty').value)>sellableQuantity(state,tradeSecurity.code));}
 function tradeOptions(rows,selected=''){
  tradeRows=new Map(rows.filter(s=>validSymbol(s.code)&&typeof s.name==='string'&&s.name.trim()).map(s=>[s.code,s]));
  $('#trade-code').innerHTML='<option value="">请选择证券</option>'+[...tradeRows.values()].map(s=>'<option value="'+e(s.code)+'">'+e(s.name)+' '+e(s.code)+'</option>').join('');
@@ -513,7 +513,7 @@ function tradeOptions(rows,selected=''){
 }
 function tradeDefaultQuantity(){
  const side=$('input[name="side"]:checked')?.value,p=Number($('#trade-price').value),h=tradeSecurity&&positions(state).find(p=>p.code===tradeSecurity.code);
- $('#trade-qty').value=side==='SELL'?(h?.quantity||''):(budgetQuantity(Math.min(uiPrefs.defaultBudget,state.cash),p)||'');
+ $('#trade-qty').value=side==='SELL'?(tradeSecurity&&sellableQuantity(state,tradeSecurity.code)||''):(budgetQuantity(Math.min(uiPrefs.defaultBudget,state.cash),p)||'');
 }
 async function tradeFetchQuote(security){
  const result=await getQuotes([security.code],{proxy:new URLSearchParams(location.search).get('proxy')||''});
@@ -558,8 +558,9 @@ async function searchTrade(){
 }
 function updateOrderPreview(){
  const p=Number($('#trade-price').value),q=Number($('#trade-qty').value),side=$('input[name="side"]:checked')?.value??'BUY',h=tradeSecurity&&positions(state).find(p=>p.code===tradeSecurity.code);
- const available=h&&h.lastBuyDate<shDate()?h.quantity:0;
- $('#trade-position').textContent='短线可用资金 '+money(state.cash)+' · 当前持仓 '+num(h?.quantity||0)+'股 · 可卖 '+num(available)+'股';
+ const available=h?sellableQuantity(state,h.code):0;
+ $('#trade-position').textContent='短线可用资金 '+money(state.cash)+' · 当前持仓 '+num(h?.quantity||0)+'股 · 可卖 '+num(available)+'股 · 今日锁定 '+num((h?.quantity||0)-available)+'股';
+ if(side==='SELL'&&q>available){$('#order-preview').textContent='超出T+1可卖数量（'+num(available)+'股）';tradeSubmitEnabled();return;}
  if(!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<=0){$('#order-preview').textContent='核验报价并输入股数以预览';tradeSubmitEnabled();return;}
  const gross=p*q,fee=feeTotal(fees(side,gross));$('#order-preview').textContent='参考金额 '+money(gross)+' · 费用约 '+money(fee)+' · '+(side==='BUY'?'所需资金':'预计到账')+' '+money(side==='BUY'?gross+fee:gross-fee);tradeSubmitEnabled();
 }
