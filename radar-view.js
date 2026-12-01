@@ -14,7 +14,7 @@ const ladder={data:null,date:null,loading:false,error:'',checkedAt:0,filter:'all
 const RADAR_CACHE='stock-market-radar-cache-v2';
 let cacheLoaded=false;
 function restoreRadarCache(){if(cacheLoaded)return;cacheLoaded=true;try{const x=JSON.parse(localStorage.getItem(RADAR_CACHE));for(const key of ['breadth','indices','sectors','news','changes','community']){const f=x?.[key];if(f&&Array.isArray(f.rows)&&Number.isFinite(f.updatedAt)&&f.updatedAt<=Date.now()&&Date.now()-f.updatedAt<96*3600000&&!radarState[key].updatedAt)Object.assign(radarState[key],f,{warning:'浏览器上次成功快照，正在核验',historical:true,checkedAt:0,loading:false,error:''});}}catch{}}
-function persistRadarCache(){try{const out={};for(const key of ['breadth','indices','sectors','news','changes','community']){const f=radarState[key];if(f.rows.length&&f.updatedAt)out[key]={rows:f.rows,boards:f.boards,source:f.source,updatedAt:f.updatedAt,marketDate:f.marketDate,warning:f.warning,historical:true};}localStorage.setItem(RADAR_CACHE,JSON.stringify(out));}catch{}}
+function persistRadarCache(){try{const out={};for(const key of ['breadth','indices','sectors','news','changes','community']){const f=radarState[key];if(f.rows.length&&f.updatedAt)out[key]={rows:f.rows,boards:f.boards,truncated:f.truncated,source:f.source,updatedAt:f.updatedAt,marketDate:f.marketDate,warning:f.warning,historical:true};}localStorage.setItem(RADAR_CACHE,JSON.stringify(out));}catch{}}
 export const radarState={
  community:{rows:[],boards:[],updatedAt:0,checkedAt:0,source:'',warning:'',error:'',loading:false},
  communityHours:6,communityTone:'all',communityWord:'',communityBoard:'all',communitySource:'all',
@@ -134,18 +134,19 @@ export function fearGreedHtml(report){
 
 function compassReport(){
  const s=radarState.community;
- return sentimentCompass({rows:s.rows,boards:s.boards,receivedAt:s.updatedAt,historical:s.historical},{hours:6});
+ return sentimentCompass({rows:s.rows,boards:s.boards,receivedAt:s.updatedAt,historical:s.historical,truncated:s.truncated},{hours:6});
 }
 function compassHtml(compact=false){
  const m=compassReport(),pct=x=>Number.isFinite(x)?(x>0?'+':'')+Math.round(x)+'%':'--';
  const direction=x=>Number.isFinite(x)?(x>0?'+':'')+Math.round(x):'--';
- const tiles='<div class="radar-summary compass-summary">'+[['社区方向',m.state],['方向指数',direction(m.score)],['讨论量变化',pct(m.attentionChange)],['样本可信度',m.confidence],['近6小时样本',String(m.total)],['有效平台',String(m.sources.filter(x=>x.ok&&x.score!==null).length)]].map(([k,v])=>'<div><span>'+k+'</span><strong>'+h(v)+'</strong></div>').join('')+'</div>';
+ const tiles='<div class="radar-summary compass-summary">'+[['社区方向',m.state],['方向指数',direction(m.score)],['方向变化',Number.isFinite(m.directionChange)?direction(m.directionChange)+'点':'--'],['讨论量变化',pct(m.attentionChange)],['样本可信度',m.confidence],['近6小时样本',String(m.total)],['有效平台',String(m.sources.filter(x=>x.ok&&x.score!==null).length)]].map(([k,v])=>'<div><span>'+k+'</span><strong>'+h(v)+'</strong></div>').join('')+'</div>';
  const label=m.confidence==='不足'?'等待有效社区样本，策略不使用舆情。':m.state==='跨平台分歧'?'平台方向不一致，观察价格与量能是否确认。':m.state==='偏多'?'关注讨论升温与实际承接是否一致，警惕过热。':m.state==='偏空'?'关注负面讨论与价格是否背离，不直接抄底。':'关注方向变化与个股分化，不用中性分数替代行情。';
  const strategy='<div class="compass-brief"><strong>策略观察</strong><p>'+h(label)+'</p><small>'+h(m.reason)+' · '+(m.asOf?new Date(m.asOf).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'尚无采集时点')+'</small><button class="btn mini subtle" data-page="models">进入策略中心</button></div>';
  if(compact)return '<section class="panel radar-panel"><div class="panel-head"><h2>社区风向</h2><button class="btn mini subtle" data-action="radar-tab" data-value="community">查看专题</button></div>'+tiles+strategy+'</section>';
  const sources='<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>平台</th><th>采集覆盖</th><th>近6h样本</th><th>方向指数</th><th>方向覆盖</th><th>讨论量变化</th></tr></thead><tbody>'+m.sources.map(x=>'<tr><td>'+h(x.source)+'</td><td>'+x.ok+'/'+x.boards+'</td><td>'+x.total+'</td><td>'+direction(x.score)+'</td><td>'+Math.round(x.coverage*100)+'%</td><td>'+pct(x.attentionChange)+'</td></tr>').join('')+'</tbody></table></div>';
  const stocks='<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>个股讨论区</th><th>帖子样本</th><th>多 / 空</th><th>方向指数</th><th>讨论量变化</th></tr></thead><tbody>'+m.stocks.slice(0,20).map(x=>'<tr><td><button class="section-action" data-action="radar-stock" data-code="'+h(x.code)+'" data-name="'+h(x.name)+'">'+h(x.name)+'</button><small>'+h(x.code)+'</small></td><td>'+x.total+'</td><td>'+x.counts.positive+' / '+x.counts.negative+'</td><td>'+direction(x.score)+'</td><td>'+pct(x.attentionChange)+'</td></tr>').join('')+'</tbody></table></div>';
- return tiles+strategy+'<h3>平台方向与覆盖</h3>'+sources+'<h3>个股讨论热度 TOP20</h3>'+stocks+'<details><summary>指标口径</summary><p>方向指数按有效平台等权，范围 -100 至 +100；注意力变化比较最近6小时与之前6小时同讨论区样本，采样不等于全站发帖量。活动时间帖不参与发帖量及方向指数。至少10帖且5帖方向明确才生成平台分数；单股至少8帖及5帖方向明确。样本不足、过期、来源失败不生成新的策略依据。仅为观察线索，不构成买卖信号。</p></details>';
+ const topics='<div class="radar-filters">'+(m.topics||[]).map(t=>'<button data-action="radar-compass-topic" data-value="'+h(t.word)+'">'+h(t.word)+' · '+t.count+'</button>').join('')+'</div>';
+ return tiles+strategy+'<h3>讨论主题 · 点击查看证据</h3>'+topics+'<h3>平台方向与覆盖</h3>'+sources+'<h3>个股讨论热度 TOP20</h3>'+stocks+'<details><summary>指标口径</summary><p>方向指数按有效平台等权，范围 -100 至 +100；注意力变化比较最近6小时与之前6小时同讨论区样本，采样不等于全站发帖量。活动时间帖不参与发帖量及方向指数。至少10帖且5帖方向明确、覆盖率至少15%才生成平台分数；单股至少8帖及5帖方向明确、覆盖率至少15%。样本截断影响比较窗口时不计算热度或方向变化。样本不足、过期、来源失败不生成新的策略依据。仅为观察线索，不构成买卖信号。</p></details>';
 }
 export function communityHtml(){
  const s=radarState.community,now=Date.now(),fresh=s.updatedAt&&now-s.updatedAt<=24*3600000&&s.rows.length>0;
@@ -179,7 +180,7 @@ function renderLadder(){
  const summary='<div class="radar-summary">'+[['涨停',s.total+'家'],['首板',s.first+'家'],['连板',s.continuous+'家'],['最高连板',s.height+'板'],['昨日连板晋级',s.prior===null?'--':s.promoted+'/'+s.prior+' · '+pct(s.promotionRate)],['炸板',s.broken===null?'--':s.broken+'家 · '+pct(s.breakRate)]].map(([label,v])=>'<div><span>'+label+'</span><strong>'+v+'</strong></div>').join('')+'</div>';
  const tabs='<div class="radar-filters">'+[['all','全部梯队'],['continuous','仅连板'],['broken','炸板池'],['failed','昨日连板未晋级']].map(([k,v])=>'<button data-action="radar-ladder-filter" data-value="'+k+'" class="'+(ladder.filter===k?'active':'')+'">'+v+'</button>').join('')+'</div>';
  const groups=ladder.filter==='broken'?[{label:'炸板池',stocks:d.broken}]:ladder.filter==='failed'?[{label:'昨日连板未封板',stocks:s.failed}]:s.tiers.filter(t=>ladder.filter!=='continuous'||t.streak>=2).map(t=>({label:t.streak===1?'首板':t.streak+'连板',stocks:t.stocks}));
- const tierChoices=groups.map((g,i)=>'<button class="btn mini '+(ladder.tier===String(i)?'primary':'subtle')+'" data-action="radar-ladder-tier" data-value="'+i+'">'+h(g.label)+' '+(g.stocks?.length??'--')+'</button>').join('');
+ const tierChoices=groups.map((g,i)=>'<button class="btn mini '+((ladder.tier||'0')===String(i)?'primary':'subtle')+'" data-action="radar-ladder-tier" data-value="'+i+'">'+h(g.label)+' '+(g.stocks?.length??'--')+'</button>').join('');
  const tier=Number.isInteger(Number(ladder.tier))&&groups[Number(ladder.tier)]?Number(ladder.tier):0;
  const visible=groups.length?[groups[tier]]:[];
  const table=visible.map(g=>'<div style="margin-top:12px"><h3>'+g.label+' · '+(g.stocks===null?'--':g.stocks.length+'家')+'</h3>'+(g.stocks===null?'<p class="hint">数据未取得</p>':!g.stocks.length?'<p class="hint">无记录</p>':'<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>证券</th><th>行业</th><th>涨幅</th><th>首封</th><th>末封</th><th>封单金额</th><th>开板次数</th></tr></thead><tbody>'+g.stocks.map(x=>'<tr><td>'+stockButton(x)+'</td><td>'+h(x.industry||'--')+'</td><td class="'+(x.pct>=0?'up':'down')+'">'+pct(x.pct)+'</td><td>'+h(x.first||'--')+'</td><td>'+h(x.last||'--')+'</td><td>'+radarShort(x.fund)+'</td><td>'+h(x.opens??'--')+'</td></tr>').join('')+'</tbody></table></div>')+'</div>').join('');
@@ -249,7 +250,7 @@ export async function refreshRadar({force=false,source='all',onUpdate=()=>{}}={}
    const result=await (MARKET_KEYS.includes(c.key)?withRadarFallback(c.key,c.fn):c.fn());
    if(result.lastFearGreed)serverFearGreed=result.lastFearGreed;
    if(result.rows.length||!s.rows.length){s.rows=result.rows;s.source=result.source;s.updatedAt=result.receivedAt||0;s.marketDate=result.marketDate||null;s.historical=Boolean(result.historical||result.via==='snapshot');}else{s.historical=true;}
-   if(c.key==='community')s.boards=result.boards||[];s.warning=result.warning||'';s.error='';
+   if(c.key==='community'){s.boards=result.boards||[];s.truncated=Boolean(result.truncated);}s.warning=result.warning||'';s.error='';
   }catch(err){s.error=String(err.message||err);s.historical=Boolean(s.rows.length);}
   finally{s.checkedAt=Date.now();s.loading=false;}
  });
@@ -260,8 +261,9 @@ export async function refreshRadar({force=false,source='all',onUpdate=()=>{}}={}
 export function handleRadarClick(btn,{onUpdate=()=>{},openStock=()=>{},openSector=()=>{}}={}){
  const action=btn.dataset.action,source=btn.dataset.source;
  if(action==='radar-tab'&&radarTabs.some(([id])=>id===btn.dataset.value)){radarTab=btn.dataset.value;onUpdate();return true;}
+ if(action==='radar-compass-topic'){radarState.communityWord=String(btn.dataset.value||'');radarState.communityHours=6;radarState.communityBoard='all';radarState.communitySource='all';radarState.communityTone='all';communityTab='posts';onUpdate();return true;}
  if(action==='radar-community-tab'&&['compass','posts','health'].includes(btn.dataset.value)){communityTab=btn.dataset.value;onUpdate();return true;}
- if(action==='radar-ladder-date'){const v=btn.dataset.value||null;if(v&&!ladder.data?.dates.includes(v))return true;ladder.date=v;void refreshLadder({force:true,onUpdate});return true;}
+ if(action==='radar-ladder-date'){const v=btn.dataset.value||null;if(v&&!ladder.data?.dates.includes(v))return true;ladder.date=v;ladder.tier='0';void refreshLadder({force:true,onUpdate});return true;}
  if(action==='radar-ladder-tier'&&/^\d+$/.test(btn.dataset.value)){ladder.tier=btn.dataset.value;onUpdate();return true;}
  if(action==='radar-ladder-filter'&&['all','continuous','broken','failed'].includes(btn.dataset.value)){ladder.filter=btn.dataset.value;ladder.tier='0';onUpdate();return true;}
  if(action==='radar-refresh'){refreshRadar({force:true,source,onUpdate});return true;}
