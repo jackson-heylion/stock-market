@@ -15,7 +15,7 @@ test('limit streak uses completed bars not intraday price',()=>{const b=bars.sli
 test('unselected symbols and stale quote do not trade',()=>{const a=empty();assert.equal(applyShort(a,snap,[],now).state.trades.length,0);assert.equal(applyShort(a,{...snap,quotes:{[code]:{...q,time:now-16000}}},[code+':OPEN'],now).state.trades.length,0);});
 
 test('v3 short relative strength, normalized growth cap and same-day version compatibility',()=>{
- const p=planStrategy(empty(),snap,'short',now);assert.equal(p.version,'SHORT-v5');assert.equal(p.regime.cap,.70);assert.equal(p.rows[0].checkScore.score,100);
+ const p=planStrategy(empty(),snap,'short',now);assert.equal(p.version,'SHORT-v6');assert.equal(p.regime.cap,.70);assert.equal(p.rows[0].checkScore.score,100);
  const weak={...snap,stocks:[{...s,sectorPct:9}]};assert.ok(!planStrategy(empty(),weak,'short',now).rows[0].passed.includes('S1'));
  const mode=analyzeSymbol(s,{...snap,quotes:{[code]:{...q,price:11.2}},ranks:{[code]:{...snap.ranks[code],price:11.2,high:11.25}}},'short',now).modes.find(x=>x.id==='S3');assert.equal(mode.checks.find(x=>x.name.includes('涨停幅度')).pass,true);
 });
