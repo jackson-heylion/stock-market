@@ -194,7 +194,7 @@ const styleState={data:null,loading:false,error:'',checkedAt:0,window:5};
 async function refreshStyles(force,onUpdate){
  if(styleState.loading||!force&&Date.now()-styleState.checkedAt<120000)return;
  styleState.loading=true;styleState.error='';
- try{styleState.data=await getMarketStyles();}catch(err){styleState.error=String(err.message||err);}
+ try{styleState.data=await getMarketStyles();}catch(err){styleState.error=String(err.message||err);if(styleState.data)styleState.data={...styleState.data,historical:true};}
  finally{styleState.loading=false;styleState.checkedAt=Date.now();onUpdate();}
 }
 function styleHtml(compact=false){
@@ -210,7 +210,7 @@ function styleHtml(compact=false){
  const table='<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>交易形态</th><th>样本数量</th><th>强势榜占比</th><th>窗口平均涨幅</th><th>代表个股</th></tr></thead><tbody>'+m.forms.map(x=>'<tr><td>'+h(x.label)+'</td><td>'+n(x.count)+'</td><td>'+p(x.share)+'</td><td>'+p(x.mean)+'</td><td>'+evidence(x)+'</td></tr>').join('')+'</tbody></table></div>';
  const industry='<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>产业 / 资产风格</th><th>板块样本</th><th>窗口平均涨幅</th><th>上涨板块比例</th><th>相对样本均值</th></tr></thead><tbody>'+m.themes.map(x=>'<tr><td>'+h(x.label)+'</td><td>'+n(x.count)+'</td><td class="'+(x.mean>0?'up':'down')+'">'+p(x.mean)+'</td><td>'+p(x.positive)+'</td><td>'+p(x.relative)+'</td></tr>').join('')+'</tbody></table></div>';
  const boardTable=(rows,title)=>'<h3>'+title+'</h3><div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>板块</th><th>当日</th><th>5日</th><th>10日</th><th>上涨 / 下跌</th></tr></thead><tbody>'+(rows.map(x=>'<tr><td>'+h(x.name)+'</td><td>'+p(x.pct)+'</td><td>'+p(x.fiveDayPct)+'</td><td>'+p(x.tenDayPct)+'</td><td>'+n(x.up)+' / '+n(x.down)+'</td></tr>').join('')||'<tr><td colspan="5">缺少有效板块行情</td></tr>')+'</tbody></table></div>';
- return head+nav+summary+'<h3>资金偏好的上涨形态</h3>'+table+'<h3>产业及资产偏好</h3>'+industry+boardTable(m.topConcepts,'热点题材 Top12')+boardTable(m.topIndustries,'领涨行业 Top10')+'<details><summary>数据覆盖与口径</summary><p>'+h(m.warning)+'</p><p>人气榜 '+m.coverage.hot+'只 · 成交额榜 '+m.coverage.turnover+'只 · 行业 '+m.coverage.industries+' · 概念 '+m.coverage.concepts+' · 连板 '+(m.coverage.ladder?'已取得':'待核')+'</p><p>'+h((d.errors||[]).join('、'))+'</p><p>连板是当前涨停池与区间上涨榜交集；人气抱团是当前人气前30交集；容量是当前成交额前30交集；小市值定义为总市值低于100亿元。主题由真实板块排名和名称匹配获得，非历史资金流向或真实抱团持仓证明。</p></details></section>';
+ return head+nav+summary+'<h3>资金偏好的上涨形态</h3>'+table+'<h3>产业及资产偏好</h3>'+industry+boardTable(m.topConcepts,'热点题材 Top12')+boardTable(m.topIndustries,'领涨行业 Top10')+'<details><summary>数据覆盖与口径</summary><p>'+h(m.warning)+'</p><p>人气榜 '+m.coverage.hot+'只 · 成交额榜 '+m.coverage.turnover+'只 · 行业 '+m.coverage.industries+' · 概念 '+m.coverage.concepts+' · 连板 '+(m.coverage.ladder?'已取得':'待核')+'</p><p>'+h([styleState.error,...(d.errors||[])].filter(Boolean).join('、'))+'</p><p>连板是当前涨停池与区间上涨榜交集；人气抱团是当前人气前30交集；容量是当前成交额前30交集；小市值定义为总市值低于100亿元。主题由真实板块排名和名称匹配获得，非历史资金流向或真实抱团持仓证明。</p></details></section>';
 }
 
 export function renderRadar(){
