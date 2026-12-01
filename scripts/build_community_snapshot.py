@@ -94,15 +94,30 @@ def build():
                 raise
         # Respect declared crawl delay; bounded sequential requests, no circumvention.
         delay=max(2,robots.crawl_delay(UA) or robots.crawl_delay('*') or 0)
-        boards=dict(BASE)
+        boards={k:v for k,v in BASE.items() if k.startswith('zs')}
         try:
             bot=json.loads((ROOT/'data'/'bot.json').read_text())
             for c in list(bot.get('holdings',{}).values())+bot.get('openFive',{}).get('candidates',[]):
                 if isinstance(c,dict) and re.fullmatch(r'\d{6}',str(c.get('code',''))):
                     boards[str(c['code'])]=str(c.get('name') or c['code'])[:30]
         except Exception: pass
+        # Prioritize real wave holdings and the independently collected popularity list.
+        # Rotate the remaining public sample rather than permanently pinning seed stocks.
+        try:
+            radar=json.loads((ROOT/'data'/'radar-market.json').read_text())
+            hot=radar.get('hotRank') or {}
+            if 0 <= NOW.timestamp()*1000-hot.get('receivedAt',0) <= 24*3600000:
+                for row in sorted(hot.get('rows',[]),key=lambda x:x.get('hotRank',999))[:12]:
+                    code=str(row.get('code',''))
+                    if re.fullmatch(r'\d{6}',code):
+                        boards.setdefault(code,str(row.get('name') or code)[:30])
+        except Exception: pass
+        rotating=list(BASE.items())[2:]
+        offset=int(NOW.timestamp()//600)%len(rotating)
+        for code,board in rotating[offset:]+rotating[:offset]:
+            boards.setdefault(code,board)
         posts=[];statuses=[]
-        for i,(code,board) in enumerate(list(boards.items())[:16]):
+        for i,(code,board) in enumerate(list(boards.items())[:20]):
             if i: time.sleep(delay)
             rows,status=collect(code,board,robots);posts.extend(rows);statuses.append(status)
     except Exception as e:
@@ -119,7 +134,7 @@ def build():
         previous=[p for p in prior.get('posts',[]) if (t:=post_time(p.get('publishedAt'))) and t<=NOW and NOW-t<=timedelta(hours=24)]
     except Exception:
         prior={};previous=[]
-    posts=sorted({(p['source'],p['id']):p for p in previous+posts}.values(),key=lambda p:datetime.fromisoformat(p['publishedAt']),reverse=True)[:700]
+    posts=sorted({(p['source'],p['id']):p for p in previous+posts}.values(),key=lambda p:datetime.fromisoformat(p['publishedAt']),reverse=True)[:2000]
     collected_at=datetime.now(timezone.utc).isoformat()
     payload={'schema':1,'fetchedAt':collected_at if fresh_count else prior.get('fetchedAt') or collected_at,'checkedAt':collected_at,'source':'公开财经社区讨论样本（股吧、虎扑、淘股吧）',
              'state':'fresh' if fresh_count else 'stale' if posts else 'unavailable','boards':statuses,'posts':posts}
