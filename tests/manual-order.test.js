@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {initialState,validateState,positions} from '../engine.js';
-import {manualQuoteCheck,applyManualOrder} from '../manual-order.js';
+import {manualQuoteCheck,applyManualOrder,manualPreviewCheck} from '../manual-order.js';
 const now=Date.parse('2026-11-27T10:33:00+08:00'),security={code:'600519',name:'贵州茅台'},quote={...security,price:100,prevClose:99,time:now-1000,source:'fixture'};
 const order=(overrides={})=>({security,quote,side:'BUY',quantity:100,previewPrice:100,now,...overrides});
 test('new symbol enters only successful short paper ledger with real quote metadata and replay',()=>{
@@ -35,4 +35,23 @@ test('manual same-day top-up does not freeze settled shares',()=>{
  assert.equal(positions(sale.state).find(x=>x.code===security.code).quantity,100);
  assert.equal(applyManualOrder(sale.state,order({side:'SELL',now:tomorrow,quote:q})).ok,false);
  assert.ok(validateState(sale.state));
+});
+
+test('editing after preview expires stays actionable, actual stale fill is rejected',()=>{
+ const a=initialState(),first=applyManualOrder(a,order({quantity:300}));assert.ok(first.ok);
+ const nextDay=Date.parse('2026-11-30T10:33:00+08:00'),q={...quote,time:nextDay-30000};
+ const args={security,quote:q,side:'SELL',quantity:100,previewPrice:100,now:nextDay};
+ const preview=manualPreviewCheck(first.state,args);assert.equal(preview.ok,true);assert.equal(preview.stale,true);
+ assert.equal(manualQuoteCheck(first.state,security,q,nextDay).ok,false);
+ assert.equal(applyManualOrder(first.state,args).ok,false);
+ const fresh={...q,time:nextDay-1000};assert.ok(applyManualOrder(first.state,{...args,quote:fresh}).ok);
+ assert.equal(manualPreviewCheck(first.state,{...args,quantity:400}).ok,false);
+ assert.equal(manualPreviewCheck(first.state,{...args,quantity:150}).ok,false);
+ assert.equal(manualPreviewCheck(first.state,{...args,now:Date.parse('2026-11-30T15:01:00+08:00')}).ok,false);
+});
+test('order UI shares preview eligibility and preserves quantity on manual refresh',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ assert.match(app,/const checked=tradePreviewResult\(\)/);
+ assert.match(app,/preserveQuantity:true/);
+ assert.match(app,/const check=manualQuoteCheck\(state,security,quote\)/);
 });
