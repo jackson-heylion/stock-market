@@ -134,10 +134,18 @@ def build():
         previous=[p for p in prior.get('posts',[]) if (t:=post_time(p.get('publishedAt'))) and t<=NOW and NOW-t<=timedelta(hours=24)]
     except Exception:
         prior={};previous=[]
-    posts=sorted({(p['source'],p['id']):p for p in previous+posts}.values(),key=lambda p:datetime.fromisoformat(p['publishedAt']),reverse=True)[:2000]
+    ordered=sorted({(p['source'],p['id']):p for p in previous+posts}.values(),key=lambda p:datetime.fromisoformat(p['publishedAt']),reverse=True)
+    limit=4000
+    posts=ordered[:limit]
+    # Track the latest discarded timestamp; comparison is unsafe while it intersects its window.
+    prior_cut=post_time(prior.get('droppedThrough'))
+    if not prior_cut and len(prior.get('posts',[]))>=700 and 'sampleLimit' not in prior:
+        prior_cut=post_time(prior['posts'][-1].get('publishedAt'))
+    cuts=[t for t in (prior_cut,post_time(ordered[limit]['publishedAt']) if len(ordered)>limit else None) if t and NOW-t<=timedelta(hours=24)]
+    dropped=max(cuts).isoformat() if cuts else None
     collected_at=datetime.now(timezone.utc).isoformat()
     payload={'schema':1,'fetchedAt':collected_at if fresh_count else prior.get('fetchedAt') or collected_at,'checkedAt':collected_at,'source':'公开财经社区讨论样本（股吧、虎扑、淘股吧）',
-             'state':'fresh' if fresh_count else 'stale' if posts else 'unavailable','boards':statuses,'posts':posts}
+             'state':'fresh' if fresh_count else 'stale' if posts else 'unavailable','boards':statuses,'posts':posts,'sampleLimit':limit,'droppedThrough':dropped}
     DEST.parent.mkdir(parents=True,exist_ok=True)
     DEST.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     print('community posts:',len(posts),'boards:',len(statuses))
