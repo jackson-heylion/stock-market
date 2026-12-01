@@ -1,5 +1,5 @@
 
-import {SCOPES,SORT_COLUMNS,getRankings,getSectors,getWatchQuotes,searchStocks} from './market-center.js';
+import {SCOPES,SORT_COLUMNS,getRankings,getSectors,getWatchQuotes,searchStocks,enrichIntervalReturns} from './market-center.js';
 import {getHotRankWithFallback} from './hot-rank.js';
 import {SECURITIES} from './seed.js';
 import {searchDirectoryStocks} from './stock-directory.js';
@@ -88,8 +88,8 @@ export function renderTerminalRows(){
    <td class="${terminalColor(x.change)} mt-number">${terminalSigned(x.change)}</td>
    <td class="${terminalColor(x.pct)} mt-number">${terminalPercent(x.pct)}</td>
    <td class="${terminalColor(x.speed)} mt-number">${terminalPercent(x.speed)}</td>
-   <td class="${terminalColor(x.fiveDayPct)} mt-number">${terminalPercent(x.fiveDayPct)}</td>
-   <td class="${terminalColor(x.tenDayPct)} mt-number">${terminalPercent(x.tenDayPct)}</td>
+   <td title="${terminalEsc(x.intervalSource||x.source||'公开行情')}" class="${terminalColor(x.fiveDayPct)} mt-number">${terminalPercent(x.fiveDayPct)}</td>
+   <td title="${terminalEsc(x.intervalSource||x.source||'公开行情')}" class="${terminalColor(x.tenDayPct)} mt-number">${terminalPercent(x.tenDayPct)}</td>
    <td class="${terminalColor(x.ytdPct)} mt-number">${terminalPercent(x.ytdPct)}</td>
    <td class="mt-number">${terminalUnit(Number.isFinite(x.volume)?x.volume*100:null)}</td>
    <td class="mt-number">${terminalMoney(x.turnover)}</td>
@@ -160,7 +160,7 @@ export function renderMarketTerminal(){
       <button data-action="mt-page" data-value="next" ${(maxPage!==null&&mt.page>=maxPage)?'disabled':''}>下一页</button>
     </div>
    </div>
-   <div class="mt-note">成交量按股显示（每手100股），成交额与市值按元换算；排序由服务端完成，搜索优先使用同域沪深证券目录，按名称、代码及已有拼音别名匹配；在线接口仅补充新股或别名。目录可能滞后；无法获取报价时保留证券名称、缺失指标显示--。每次最多100项匹配。</div>
+   <div class="mt-note">成交量按股显示（每手100股），成交额与市值按元换算；市场区间排行由服务端排序；普通列表缺失区间涨幅时尝试按同日匹配的前复权日K补算（仅当前页），人气榜为东财TOP100。搜索优先使用同域沪深证券目录，按名称、代码及已有拼音别名匹配；在线接口仅补充新股或别名。目录可能滞后；无法获取报价时保留证券名称、缺失指标显示--。每次最多100项匹配。</div>
   </div>
  </div>`;
 }
@@ -217,6 +217,17 @@ export function refreshTerminal(force=false,rerender=()=>{}){
   for(const row of mt.rows)mt.knownRows.set(row.code,row);
   mt.sourceLabel=result.source||(view==='search'?(mt.searchSource||'东财/腾讯'):mt.rows[0]?.source||'东财/新浪/腾讯');
   mt.error=result.warning||'';mt.updatedAt=Date.now();
+  const visible=mt.rows.slice();
+  // Keep globally sorted interval lists in server order; only enrich ordinary visible pages.
+  if(!(view==='rank'||view==='sector')||!['fiveDayPct','tenDayPct'].includes(sortKey)){
+   void (async()=>{let rows=visible;
+    const missing=rows.filter(x=>Number.isFinite(x.price)&&!Number.isFinite(x.quoteTime)&&(!Number.isFinite(x.fiveDayPct)||!Number.isFinite(x.tenDayPct)));
+    if(missing.length){try{const batch=await getWatchQuotes(missing.map(x=>x.code)),by=new Map(batch.map(x=>[x.code,x]));rows=rows.map(x=>{const q=by.get(x.code);return q&&Math.abs(q.price/x.price-1)<=.005?{...x,quoteTime:q.quoteTime,fiveDayPct:x.fiveDayPct??q.fiveDayPct,tenDayPct:x.tenDayPct??q.tenDayPct}:x;});}catch{}}
+    if(seq!==mt.seq)return;
+    const enriched=await enrichIntervalReturns(rows);if(seq!==mt.seq)return;
+    mt.rows=enriched;for(const row of enriched)mt.knownRows.set(row.code,row);rerender();
+   })().catch(()=>{});
+  }
  }).catch(err=>{
   if(seq===mt.seq){mt.error=String(err.message);mt.updatedAt=Date.now();}
  }).finally(()=>{
