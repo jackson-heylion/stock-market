@@ -26,7 +26,7 @@ export const RANK_MODES=Object.freeze({
 export const SORT_COLUMNS=Object.freeze({
  code:{label:'股票代码',fid:'f12'},name:{label:'股票名称',fid:'f14'},price:{label:'当前价',fid:'f2'},
  change:{label:'涨跌额',fid:'f4'},pct:{label:'涨跌幅',fid:'f3'},speed:{label:'涨速',fid:'f22'},
- ytdPct:{label:'年初至今',fid:'f25'},volume:{label:'成交量',fid:'f5'},
+ fiveDayPct:{label:'5日涨幅',fid:'f117'},tenDayPct:{label:'10日涨幅',fid:'f118'},ytdPct:{label:'年初至今',fid:'f25'},volume:{label:'成交量',fid:'f5'},
  turnover:{label:'成交额',fid:'f6'},turnoverRate:{label:'换手率',fid:'f8'},
  peTtm:{label:'市盈率(TTM)',fid:'f9'},pb:{label:'市净率',fid:'f23'},
  marketCap:{label:'总市值',fid:'f20'}
@@ -35,7 +35,7 @@ const num=x=>(x===null||x===undefined||x===''||x==='-'||x==='--')?NaN:typeof x==
 const validPct=x=>Number.isFinite(x)&&x>=-100&&x<=100;
 const rankUrl=(fs,fid,po,page,size)=>{
  const q=new URLSearchParams({pn:String(page),pz:String(size),po:String(po),np:'1',fltt:'2',invt:'2',fid,fs,
- fields:'f2,f3,f4,f5,f6,f7,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f25,f124'});
+ fields:'f2,f3,f4,f5,f6,f7,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f25,f117,f118,f124'});
  return 'https://push2.eastmoney.com/api/qt/clist/get?'+q;
 };
 export function parseIndices(raw,receivedAt=Date.now()){
@@ -66,7 +66,7 @@ export function parseRanking(data,{board=false}={}){
   return {code,name,price,pct,exchange:board?'BOARD':Number(x.f13)===1?'SH':'SZ',
    volume:n('f5'),turnover:n('f6'),high:priceOrNull('f15'),low:priceOrNull('f16'),
    open:priceOrNull('f17'),prevClose:priceOrNull('f18'),marketCap:n('f20'),
-   change:signedNumber('f4'),speed:ratio('f22'),ytdPct:ratio('f25'),turnoverRate:ratio('f8'),
+   change:signedNumber('f4'),speed:ratio('f22'),fiveDayPct:ratio('f117'),tenDayPct:ratio('f118'),ytdPct:ratio('f25'),turnoverRate:ratio('f8'),
    peTtm:signedNumber('f9'),pb:ratio('f23'),
    quoteTime:chinaTimestamp(x.f124),source:'东方财富'};
  }).filter(Boolean);
@@ -280,7 +280,7 @@ export async function getWatchQuotes(codes,fetchImpl=fetch){
  if(!cleaned.length)return [];
  const secids=cleaned.map(code=>(code.startsWith('6')?'1.':'0.')+code);
  const q=new URLSearchParams({fltt:'2',secids:secids.join(','),
-  fields:'f2,f3,f4,f5,f6,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f23,f25,f124'});
+  fields:'f2,f3,f4,f5,f6,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f23,f25,f117,f118,f124'});
  let rows=[];
  try{
   const raw=await fetchEastmoneyJson('https://push2.eastmoney.com/api/qt/ulist.np/get?'+q,fetchImpl,6500,{retries:2});
