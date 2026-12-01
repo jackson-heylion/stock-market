@@ -138,6 +138,7 @@ function holdingAction(h,a,type,now,account,regime){
   const strength=a.holdingStrength||{state:'证据不足',weak:0,strong:0};
   if(a.streak>=2&&Number.isFinite(a.day)&&a.day<=-3)return ['CLEAR','连板龙头断板转弱',1];
   if(a.streak>=1&&Number.isFinite(a.day)&&a.day<0&&valid(a.m5)&&price<a.m5)return ['REDUCE','断板跌破MA5',.5];
+  if(fall<=-10&&pnl>0)return ['CLEAR','浮盈高点回撤≥10%，硬保护',1];
   if(fall<=-p.trail*100&&pnl>0&&strength.weak>=2)return ['CLEAR','浮盈回撤≥5%且多维转弱',1];
   if(fall<=-p.trail*100&&pnl>0&&strength.state!=='持续强势')return ['REDUCE','浮盈回撤≥5%，保护利润',.5];
   if(a.rankFresh&&a.belowOpen&&a.draw<=-3&&a.day<0&&valid(a.m5)&&price<a.m5)return ['REDUCE','日内承接失败且跌破MA5',.5];
@@ -167,7 +168,7 @@ export function planStrategy(account,snapshot,type='short',now=Date.now()){
  const dailyBuys=(account.trades||[]).filter(t=>t.date===dt(now)&&t.side==='BUY'&&String(t.strategyVersion||t.modelId).startsWith(type==='short'?'SHORT-v':'WAVE-v')).length,rows=[];
  for(const s of stocks.values()){
   const h=by.get(s.code);if(!h&&!tradableName(s))continue;
-  const a=analyzeSymbol(s,snapshot,type,now,shock);a.holdingStrength=holdingStrength(a,snapshot,now);
+  const a=analyzeSymbol(s,snapshot,type,now,shock);a.holdingStrength=holdingStrength(a.aligned?a:{...a,bars:[],m5:null,m10:null},snapshot,now);
   const [action,reason,fraction]=h?holdingAction(h,a,type,now,account,regime):a.passed.length?['OPEN',a.passed.join('/')+'条件满足',p.entry*(a.character?.score!==null&&a.character?.score<40?.5:1)]:['HOLD','等待开仓条件',0];
   const gates=[],buy=action==='OPEN'||action==='ADD',selling=action==='CLEAR'||action==='REDUCE',q=a.quote;
   if(action==='HOLD')gates.push('未触发交易');
