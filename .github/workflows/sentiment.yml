@@ -9,6 +9,8 @@ on:
       - scripts/build_news_snapshot.py
       - scripts/build_community_snapshot.py
       - scripts/forum_sources.py
+      - hot-rank.js
+      - sentiment-compass.js
   schedule:
     - cron: '3,13,23,33,43,53 1-9 * * 1-5'
 permissions:
