@@ -26,7 +26,8 @@ export function analyzeStyles(input,{window=5}={}){
  ['cluster','人气抱团代理',hot.length?positive.filter(x=>hotCodes.has(x.code)):null],
  ['capacity','容量趋势代理',turnover.length?positive.filter(x=>largeCodes.has(x.code)):null],
  ['elastic','20cm高弹性',positive.filter(x=>/^(30|68)/.test(x.code))],
- ['small','小市值弹性',positive.filter(x=>finite(x.marketCap)&&x.marketCap<100e8)]
+ ['small','小市值弹性',positive.filter(x=>finite(x.marketCap)&&x.marketCap<100e8)],
+ ['rotation','近期低涨幅启动代理',positive.filter(x=>finite(x.pct)&&x.pct>=3&&finite(x.tenDayPct)&&x.tenDayPct<10&&x.tenDayPct-x.pct<5)]
  ].map(([id,label,rows])=>rows===null?{id,label,count:null,share:null,mean:null,examples:[]}:summarize(rows,label,id,key,baseline,count));
  const industry=boards.filter(x=>finite(x[key])).sort((a,b)=>b[key]-a[key]),boardBase=mean(industry.map(x=>x[key]));
  const themes=patterns.map(([id,label,re])=>summarize(industry.filter(x=>re.test(x.name)),label,id,key,boardBase,null)).sort((a,b)=>(b.mean??-Infinity)-(a.mean??-Infinity));
