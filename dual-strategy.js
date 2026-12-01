@@ -1,10 +1,11 @@
 import {SECURITIES} from './seed.js';
 import {positions,registeredStock,registerSecurity,cloneState,validateState,executeTrade,budgetQuantity,fees,feeTotal,validSymbol} from './engine.js';
 import {session,getQuotes,getDailyBars} from './market.js';
-import {getMarketIndices,getSectorLeaders,getWatchQuotes,getRankings} from './market-center.js';
+import {getMarketIndices,getSectorLeaders,getWatchQuotes,getRankings,getMarketBreadth} from './market-center.js';
+import {getHotRank} from './hot-rank.js';
 import {clock,fresh,round} from './afternoon-rules.js';
-export const STRATEGIES=Object.freeze({short:{label:'短线',version:'SHORT-v4',entry:.05,add:.05,maxStock:.15,maxTotal:.70,maxPositions:6,stop:.04,trail:.05,days:5,buys:4},wave:{label:'波段',version:'WAVE-v4',entry:.10,add:.05,maxStock:.25,maxTotal:.80,maxPositions:5,stop:.08,trail:.10,days:40,buys:2}});
-export const MODES={short:[['S1','强势行业平台突破'],['S2','强势缩量回踩'],['S3','低位热点启动'],['S4','强势股分歧修复'],['S5','龙头换手接力']],wave:[['W1','业绩超预期'],['W2','供需周期复苏'],['W3','产业景气共振'],['W4','成长回调修复'],['W5','行业龙头趋势']]};
+export const STRATEGIES=Object.freeze({short:{label:'短线',version:'SHORT-v5',entry:.05,add:.05,maxStock:.15,maxTotal:.70,maxPositions:6,stop:.04,trail:.05,days:5,buys:4},wave:{label:'波段',version:'WAVE-v5',entry:.10,add:.05,maxStock:.25,maxTotal:.80,maxPositions:5,stop:.08,trail:.10,days:40,buys:2}});
+export const MODES={short:[['S1','强势行业平台突破'],['S2','强势缩量回踩'],['S3','低位热点启动'],['S4','强势股分歧修复'],['S5','龙头换手接力']],wave:[['W1','业绩超预期'],['W2','供需周期复苏'],['W3','产业景气共振'],['W4','成长回调修复'],['W5','行业龙头趋势'],['W6','趋势缩量回踩再启动']]};
 const valid=n=>Number.isFinite(n)&&n>0,avg=a=>a.reduce((s,x)=>s+x,0)/a.length,ma=(b,n)=>b.length>=n?avg(b.slice(-n).map(x=>x.close)):null;
 const pct=(a,b)=>valid(a)&&valid(b)?(a/b-1)*100:null;
 const cap=(code,name)=>/ST/i.test(name)?0.05:/^(30|68)/.test(code)?0.20:.10;
@@ -46,7 +47,13 @@ export function marketRegime(snapshot,type,now){
   return {...result,cap:Math.min(result.cap,cap),state:'极端上涨后 · '+(positive===3?'指数共振':positive===2?'指数分化':'防御')+' · '+result.state,shock,source:result.source+' + 前完整交易日沪指涨幅≥3%（启发式）'};
  };
  if(p.filter(x=>x<=-2).length>=2)return adjust({state:'指数显著走弱',cap:0,verified:true,source:'三大指数代理'});
- if(type==='short')return adjust({state:positive===3?'指数共振':positive===2?'指数分化':'指数偏弱',cap:positive===3?.70:positive===2?.40:0,verified:true,source:'三大指数代理（非情绪周期）'});
+ if(type==='short'){
+  const b=snapshot.breadth,validBreadth=b&&Number.isFinite(b.checkedAt)&&b.checkedAt<=now&&now-b.checkedAt<=60000&&[b.up,b.down,b.flat].every(x=>Number.isInteger(x)&&x>=0)&&b.up+b.down+b.flat>=500;
+  const participation=validBreadth?(b.up+.5*b.flat)/(b.up+b.down+b.flat):null;
+  const base=positive===3?.70:positive===2?.40:0;
+  const ceiling=participation===null?base:participation<.25?0:participation<.40?Math.min(base,.20):participation<.50?Math.min(base,.40):base;
+  return adjust({state:(positive===3?'指数共振':positive===2?'指数分化':'指数偏弱')+(participation===null?'':' · 上涨参与 '+(participation*100).toFixed(1)+'%'),cap:ceiling,verified:true,source:'三大指数代理'+(validBreadth?' + 涨跌家数（参与度代理）':'（非情绪周期）'),participation});
+ }
  const bars=(snapshot.benchmark||[]).filter(b=>b.date<=snapshot.completedDate&&valid(b.close)).sort((a,b)=>a.date.localeCompare(b.date));
  if(bars.length<60||bars.at(-1)?.date!==snapshot.completedDate||new Set(bars.map(b=>b.date)).size!==bars.length)return {state:'中期趋势待核验',cap:0,verified:false,source:'沪指完整日K + 三大指数'};
  const m20=ma(bars,20),m60=ma(bars,60),close=bars.at(-1).close,strong=close>=m20&&m20>=m60;
@@ -91,8 +98,8 @@ export function analyzeSymbol(s,snapshot,type,now,shock=priorShock(snapshot)){
    mode('S1',[dailyEvidence,strength,relativeCheck,liquidity,test('突破前20日高点',priceUp,high20??'待核'),accept]),
    mode('S2',[dailyEvidence,strength,priorTrend,test('回踩MA5/10且短均线不走弱',pull===null?null:pull&&m5>=m10,m5??'待核'),test('缩量（线性时段代理≤0.8，盘中至少30分钟）',shrink,paceRatio===null?'待核':paceRatio.toFixed(2)),accept]),
    mode('S3',[dailyEvidence,strength,relativeCheck,lowPosition,test('涨幅为涨停幅度的8%–80%',up,day??'待核'),test('前一完整日非涨停',streak===null?null:streak===0,streak??'待核'),liquidity,leader,accept]),
-   mode('S4',[dailyEvidence,strength,relativeCheck,priorTrend,test('前日分歧后重新走强',aligned&&prev?(last.close<prev.close&&valid(price)&&price>last.high)||Boolean(shock.active&&open&&recovered):null,shock.active&&recovered?'日内低点修复且收复开盘价':last?.high??'待核'),liquidity,accept]),
-   mode('S5',[dailyEvidence,strength,relativeCheck,leader,liquidity,test('已完成交易日连续封板2–5（价格估算；高位禁追）',streak===null?null:streak>=2&&streak<=5,streak??'待核'),test('非封板追价，涨幅为涨停幅度的8%–80%',up,day??'待核'),accept])
+   mode('S4',[dailyEvidence,strength,relativeCheck,priorTrend,test('前日分歧后重新走强',aligned&&prev?(last.close<prev.close&&valid(price)&&price>last.high)||Boolean(open&&recovered):null,recovered?'日内低点修复且收复开盘价':last?.high??'待核'),liquidity,accept]),
+   mode('S5',[dailyEvidence,strength,relativeCheck,leader,liquidity,test('已完成交易日连续封板2–5（价格估算；高位禁追）',streak===null?null:streak>=2&&streak<=5,streak??'待核'),test('非封板追价，涨幅为涨停幅度的8%–80%',up,day??'待核'),test('换手接力承接，高点回撤不超过1.5%',rankFresh&&Number.isFinite(draw)?draw>=-1.5:null,draw??'待核'),test('有效换手率',rankFresh&&Number.isFinite(rank.turnoverRate)?rank.turnoverRate>=2&&rank.turnoverRate<=30:null,rank?.turnoverRate??'待核'),accept])
   ];
  }else{
   const fundamental=k=>test(k,evidence[k].pass,evidence[k].detail+(evidence[k].source?' · '+evidence[k].source:''));
@@ -100,27 +107,34 @@ export function analyzeSymbol(s,snapshot,type,now,shock=priorShock(snapshot)){
   const long=test('MA60≥MA120，价格高于MA60',valid(price)&&valid(m60)&&valid(m120)?price>m60&&m60>=m120:null,'MA60 '+(m60??'待核')+' / MA120 '+(m120??'待核'));
   const bench=(snapshot.benchmark||[]).filter(b=>b.date<=cut),ref=bars.length>=61?bars.at(-61):null,bi=ref?bench.find(b=>b.date===ref.date):null,bj=bench.find(b=>b.date===cut);
   const rs=ref&&bi&&bj&&last&&valid(bi.close)&&valid(bj.close)?pct(last.close,ref.close)-pct(bj.close,bi.close):null;
+  const pullback=aligned&&bars.length>=61&&valid(m20)&&valid(m60)&&valid(price)?last.close<=m20*1.03&&last.close>=m60*.98&&price>=m20&&price<=m20*1.06&&m20>=m60:null;
+  const priorVolume=aligned&&bars.length>=6?last.volume/avg(bars.slice(-6,-1).map(b=>b.volume)):null;
+  const resumed=rankFresh&&valid(m20)&&Number.isFinite(paceRatio)?price>=m20&&price>=rank.open&&draw>=-2&&paceRatio>=1.2&&day>0:null;
   modes=[
    mode('W1',[dailyEvidence,fundamental('surprise'),fundamental('growth'),fundamental('valuation'),mid]),
    mode('W2',[dailyEvidence,fundamental('cycle'),fundamental('valuation'),mid]),
    mode('W3',[dailyEvidence,fundamental('growth'),fundamental('cycle'),fundamental('valuation'),long,test('60日相对沪指强度为正',rs===null?null:rs>0,rs===null?'待核':rs.toFixed(2)+'pp')]),
    mode('W4',[dailyEvidence,fundamental('growth'),fundamental('valuation'),test('此前收于MA20下方，当前收复且MA60趋势不弱',valid(price)&&valid(m20)&&valid(m60)&&valid(m120)&&last?((open||auction)?last.close<=m20:prev.close<=ma(prior,20))&&price>m20&&price<=m60*1.10&&m60>=m120:null,m20??'待核')]),
-   mode('W5',[dailyEvidence,fundamental('leader'),fundamental('cycle'),fundamental('growth'),fundamental('valuation'),long,test('60日相对沪指强度≥10个百分点',rs===null?null:rs>=10,rs===null?'待核':rs.toFixed(2)+'pp')])
+   mode('W5',[dailyEvidence,fundamental('leader'),fundamental('cycle'),fundamental('growth'),fundamental('valuation'),long,test('60日相对沪指强度≥10个百分点',rs===null?null:rs>=10,rs===null?'待核':rs.toFixed(2)+'pp')]),
+   mode('W6',[dailyEvidence,fundamental('valuation'),test('成长或周期证据',evidence.growth.pass===true||evidence.cycle.pass===true?true:evidence.growth.pass===false&&evidence.cycle.pass===false?false:null,'须具备已核验基本面证据'),strength,mid,test('回踩MA20附近且MA60支撑',pullback,m20??'待核'),test('前一完整日缩量',priorVolume===null?null:priorVolume<=.8,priorVolume??'待核'),test('盘中量价恢复（时段代理）',resumed,paceRatio??'待核'),test('60日相对强度为正',rs===null?null:rs>0,rs??'待核')])
   ];
  }
  const passed=modes.filter(m=>m.pass).map(m=>m.id);
- return {code:s.code,name:s.name,sector:s.sector||'待核',price,day,quoteTime:qfresh?q.time:null,priceKind:qfresh&&(open||auction)?phase(now)+'参考':'最近完整交易日收盘参考',referenceDate:qfresh&&(open||auction)?today:cut,m5,m10,m20,m60,m120,ratio,streak,modes,passed,rankFresh,aligned,openGap,belowOpen,draw,quote:qfresh?q:null,bars,evidence};
+ return {code:s.code,name:s.name,sector:s.sector||'待核',hotRank:s.hotRank??null,price,day,quoteTime:qfresh?q.time:null,priceKind:qfresh&&(open||auction)?phase(now)+'参考':'最近完整交易日收盘参考',referenceDate:qfresh&&(open||auction)?today:cut,m5,m10,m20,m60,m120,ratio,streak,modes,passed,rankFresh,aligned,openGap,belowOpen,draw,quote:qfresh?q:null,bars,evidence};
 }
 function holdingAction(h,a,type,now,account,regime){
  const p=STRATEGIES[type],price=a.price,pnl=pct(price,h.avgCost);
  if(!valid(price)||!Number.isFinite(pnl))return ['HOLD','无有效价格或成本',0];
- const list=(account.trades||[]).filter(t=>t.code===h.code),first=list.filter(t=>t.side==='BUY').at(-1)?.date||h.buyDate;
+ const list=(account.trades||[]).filter(t=>t.code===h.code);let balance=0,first=h.buyDate,complete=true;
+ for(const t of list){if(t.side==='BUY'){if(balance===0)first=t.date;balance+=t.quantity;}else{balance-=t.quantity;if(balance<0)complete=false;}}
+ if(!complete||balance!==h.quantity)first=h.buyDate;
  const heldBars=a.bars.filter(b=>b.date>=first),days=heldBars.length,peak=Math.max(price,...heldBars.map(b=>b.high)),fall=pct(price,peak);
  if(pnl<=-p.stop*100)return ['CLEAR','亏损达到'+p.stop*100+'%止损',1];
  if(type==='short'){
   if(a.streak>=2&&Number.isFinite(a.day)&&a.day<=-3)return ['CLEAR','连板龙头断板转弱',1];
   if(a.streak>=1&&Number.isFinite(a.day)&&a.day<0&&valid(a.m5)&&price<a.m5)return ['REDUCE','断板跌破MA5',.5];
   if(fall<=-p.trail*100&&pnl>0)return ['CLEAR','持仓区间高点回撤5%',1];
+  if(a.rankFresh&&a.belowOpen&&a.draw<=-3&&a.day<0&&valid(a.m5)&&price<a.m5)return ['REDUCE','日内承接失败且跌破MA5',.5];
   if(days>=3&&pnl<=0)return ['CLEAR','三日未盈利，时间止损',1];
   if(days>=5)return ['CLEAR','达到短线持有上限5日',1];
   if(regime.shock?.active&&a.rankFresh&&pnl>=8&&a.openGap>=3&&a.belowOpen&&a.draw<=-(/^(30|68)/.test(a.code)?2.5:1.5))return ['REDUCE','极端上涨后高开回落，保护浮盈',.5];
@@ -129,6 +143,7 @@ function holdingAction(h,a,type,now,account,regime){
   if(['cycle','growth','leader'].some(k=>a.evidence[k]?.pass===false))return ['CLEAR','产业景气／成长／龙头证据转坏',1];
   if(fall<=-10&&pnl>0)return ['CLEAR','持仓区间高点回撤10%',1];
   if(valid(a.m60)&&price<a.m60)return ['REDUCE','跌破MA60，波段趋势减仓',.5];
+  if(valid(a.m20)&&price<a.m20&&a.bars.slice(-2).length===2&&a.bars.slice(-2).every(b=>b.close<a.m20)&&a.day<0)return ['REDUCE','连续两日弱于MA20且当日转弱，趋势减仓',.25];
   if(regime.shock?.active&&a.rankFresh&&pnl>=20&&a.openGap>=3&&a.belowOpen&&a.draw<=-3)return ['REDUCE','极端上涨后冲高回落，波段保护浮盈',.25];
   if(days>=40)return ['REDUCE','40个完整交易日后重新评估，分批退出',.25];
   for(const threshold of [40,20])if(pnl>=threshold&&!list.some(t=>t.side==='SELL'&&t.date>=first&&t.reason?.includes('止盈'+threshold+'%')))return ['REDUCE','分批止盈'+threshold+'%',.25];
@@ -200,13 +215,14 @@ async function workerPool(items,limit,fn){
  let next=0;
  await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(next<items.length){const item=items[next++];try{await fn(item);}catch{/* missing data remains missing; do not fabricate bars */}}}));
 }
-export async function collectStrategy(account,type,{proxy='',evidence={},extraCodes=[],now=()=>Date.now(),dailyLoader=getDailyBars,sectorLoader=getSectorLeaders,rankingLoader=getRankings,quoteLoader=getQuotes,rankLoader=getWatchQuotes,indexLoader=getMarketIndices}={}){
+export async function collectStrategy(account,type,{proxy='',evidence={},extraCodes=[],now=()=>Date.now(),dailyLoader=getDailyBars,sectorLoader=getSectorLeaders,rankingLoader=getRankings,quoteLoader=getQuotes,rankLoader=getWatchQuotes,indexLoader=getMarketIndices,hotLoader=rankingLoader===getRankings?getHotRank:async()=>({rows:[]}),breadthLoader=indexLoader===getMarketIndices?getMarketBreadth:async()=>null}={}){
  const holds=holdRows(account,type),size=type==='wave'?150:35;
- const [benchmarkResult,groupsResult,rankingResult,gainersResult]=await Promise.allSettled([dailyLoader('sh000001',{limit:size}),sectorLoader({filter:s=>s.pct>0&&s.turnover>0,limit:3,size:30}),rankingLoader('turnover','all',{size:30}),type==='short'?rankingLoader('gainers','all',{size:30}):Promise.resolve({rows:[]})]);
+ const [benchmarkResult,groupsResult,rankingResult,gainersResult,hotResult]=await Promise.allSettled([dailyLoader('sh000001',{limit:size}),sectorLoader({filter:s=>s.pct>0&&s.turnover>0,limit:3,size:30}),rankingLoader('turnover','all',{size:30}),type==='short'?rankingLoader('gainers','all',{size:30}):Promise.resolve({rows:[]}),type==='short'?hotLoader():Promise.resolve({rows:[]})]);
  const benchmark=benchmarkResult.status==='fulfilled'?benchmarkResult.value:[],groups=groupsResult.status==='fulfilled'?groupsResult.value:[],ranking=rankingResult.status==='fulfilled'?rankingResult.value.rows:[];
  const stocks=new Map();
  for(const {sector,rows} of groups){const sorted=[...rows].filter(tradableName).sort((a,b)=>(b.turnover||0)-(a.turnover||0));for(const [i,s] of sorted.slice(0,4).entries())stocks.set(s.code,{code:s.code,name:s.name,sector:sector.name,sectorPct:sector.pct,sectorTime:sector.quoteTime,peerRank:i+1,peerCount:sorted.length});for(const h of holds){const i=sorted.findIndex(s=>s.code===h.code);if(i>=0&&!stocks.has(h.code))stocks.set(h.code,{code:h.code,name:h.name,sector:sector.name,sectorPct:sector.pct,sectorTime:sector.quoteTime,peerRank:i+1,peerCount:sorted.length});}}
  for(const s of (gainersResult.status==='fulfilled'?gainersResult.value.rows:[]).filter(tradableName).slice(0,8))if(!stocks.has(s.code))stocks.set(s.code,{code:s.code,name:s.name});
+ for(const x of (hotResult.status==='fulfilled'?hotResult.value.rows:[]).slice(0,15)){if(stocks.has(x.code))stocks.get(x.code).hotRank=x.hotRank;else if(tradableName(x)&&x.name!==x.code)stocks.set(x.code,{code:x.code,name:x.name,hotRank:x.hotRank});}
  for(const s of ranking.filter(tradableName).slice(0,8))if(!stocks.has(s.code))stocks.set(s.code,{code:s.code,name:s.name});
  for(const s of [...SECURITIES.filter(s=>!s.halted),...holds,...extraCodes.map(c=>({code:c,name:registeredStock(account,c)?.name||c}))])if(validSymbol(s.code)&&!stocks.has(s.code))stocks.set(s.code,{code:s.code,name:s.name});
  if(type==='wave')for(const [code,e] of Object.entries(evidence).slice(0,20))if(validSymbol(code)&&typeof e?.name==='string'&&!stocks.has(code))stocks.set(code,{code,name:e.name});
@@ -216,7 +232,7 @@ export async function collectStrategy(account,type,{proxy='',evidence={},extraCo
  const priority=[...new Set([...holds.map(h=>h.code),...extraCodes,...codes])].filter(c=>stocks.has(c));
  await workerPool(priority,8,async c=>{daily[c]=await cachedDaily(dailyLoader,c,size,completedDate,now,stats);});
  // Keep live market requests last, in parallel, so waiting for daily history cannot age quotes.
- let [qr,rr,ir]=await Promise.allSettled([quoteLoader(codes,{proxy}),rankLoader(codes),indexLoader()]);
+ let [qr,rr,ir,br]=await Promise.allSettled([quoteLoader(codes,{proxy}),rankLoader(codes),indexLoader(),type==='short'?breadthLoader().then(x=>x?{...x,checkedAt:now()}:null):Promise.resolve(null)]);
  const t=now();
  if(session(t)==='open'&&qr.status==='fulfilled'&&qr.value.quotes.some(q=>!fresh(q,t,12000))){
   [qr]=await Promise.allSettled([quoteLoader(codes,{proxy})]);
@@ -226,7 +242,7 @@ export async function collectStrategy(account,type,{proxy='',evidence={},extraCo
  const cutoffChanged=dt(end)!==today||closed!==endClosed;
  const quotes=Object.fromEntries((qr.status==='fulfilled'?qr.value.quotes:[]).map(q=>[q.code,q])),ranks=Object.fromEntries((rr.status==='fulfilled'?rr.value:[]).map(q=>[q.code,q]));
  for(const s of stocks.values())if(quotes[s.code]?.name&&s.name===s.code)s.name=quotes[s.code].name;
- return {stocks:[...stocks.values()],daily,benchmark,completedDate:cutoffChanged?null:completedDate,quotes,ranks,indices:ir.status==='fulfilled'?ir.value:[],evidence,warning:'日K缓存命中 '+stats.hits+'／'+codes.length+'；'+(cutoffChanged?'跨交易日或收盘边界，请重新刷新；':'')+(!groups.length?'行业成分源缺失；':'')+(!ranking.length?'成交额榜缺失；':'')+(!completedDate?'基准日K缺失；':'')+'候选为有限行业、涨幅及成交额样本，不是全市场遍历'};
+ return {stocks:[...stocks.values()],daily,benchmark,completedDate:cutoffChanged?null:completedDate,quotes,ranks,indices:ir.status==='fulfilled'?ir.value:[],breadth:br.status==='fulfilled'?br.value:null,evidence,warning:'日K缓存命中 '+stats.hits+'／'+codes.length+'；'+(cutoffChanged?'跨交易日或收盘边界，请重新刷新；':'')+(!groups.length?'行业成分源缺失；':'')+(!ranking.length?'成交额榜缺失；':'')+(!completedDate?'基准日K缺失；':'')+'候选为有限行业、涨幅、成交额及人气样本，不是全市场遍历；人气仅用于发现，不授权买入'};
 }
 export function selectedActions(plan,selected){const keys=new Set(selected);return plan.rows.filter(r=>keys.has(r.code+':'+r.action)&&r.action!=='HOLD');}
 export function applyShort(account,snapshot,selected,now=Date.now()){

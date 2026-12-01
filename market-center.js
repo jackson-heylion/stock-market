@@ -1,4 +1,4 @@
-import {fetchTimeout,fetchEastmoneyJson,parseTrends,parseKline,parseTencentMinute,parseTencentKline,validPrice,chinaTimestamp} from './market.js';
+import {fetchTimeout,fetchEastmoneyJson,parseTrends,parseKline,parseTencentMinute,parseTencentKline,validPrice,chinaTimestamp,getHistory} from './market.js';
 
 // Stable exchange-qualified index keys: 000001 alone is ambiguous between the SSE index and an SZ stock.
 export const INDEXES=Object.freeze([
@@ -26,7 +26,7 @@ export const RANK_MODES=Object.freeze({
 export const SORT_COLUMNS=Object.freeze({
  code:{label:'股票代码',fid:'f12'},name:{label:'股票名称',fid:'f14'},price:{label:'当前价',fid:'f2'},
  change:{label:'涨跌额',fid:'f4'},pct:{label:'涨跌幅',fid:'f3'},speed:{label:'涨速',fid:'f22'},
- fiveDayPct:{label:'5日涨幅',fid:'f117'},tenDayPct:{label:'10日涨幅',fid:'f118'},ytdPct:{label:'年初至今',fid:'f25'},volume:{label:'成交量',fid:'f5'},
+ fiveDayPct:{label:'5日涨幅',fid:'f109'},tenDayPct:{label:'10日涨幅',fid:'f160'},ytdPct:{label:'年初至今',fid:'f25'},volume:{label:'成交量',fid:'f5'},
  turnover:{label:'成交额',fid:'f6'},turnoverRate:{label:'换手率',fid:'f8'},
  peTtm:{label:'市盈率(TTM)',fid:'f9'},pb:{label:'市净率',fid:'f23'},
  marketCap:{label:'总市值',fid:'f20'}
@@ -35,7 +35,7 @@ const num=x=>(x===null||x===undefined||x===''||x==='-'||x==='--')?NaN:typeof x==
 const validPct=x=>Number.isFinite(x)&&x>=-100&&x<=100;
 const rankUrl=(fs,fid,po,page,size)=>{
  const q=new URLSearchParams({pn:String(page),pz:String(size),po:String(po),np:'1',fltt:'2',invt:'2',fid,fs,
- fields:'f2,f3,f4,f5,f6,f7,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f25,f117,f118,f124'});
+ fields:'f2,f3,f4,f5,f6,f7,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f25,f109,f160,f124'});
  return 'https://push2.eastmoney.com/api/qt/clist/get?'+q;
 };
 export function parseIndices(raw,receivedAt=Date.now()){
@@ -53,8 +53,8 @@ export function parseIndices(raw,receivedAt=Date.now()){
 }
 export function parseRanking(data,{board=false}={}){
  const diff=data?.data?.diff,total=num(data?.data?.total);
- if(!Array.isArray(diff))return {rows:[],total:Number.isInteger(total)&&total>=0?total:null};
- const rows=diff.map(x=>{
+ const items=Array.isArray(diff)?diff:diff&&typeof diff==='object'?Object.values(diff):[];
+ const rows=items.map(x=>{
   const code=String(x?.f12||''),name=String(x?.f14||'').trim(),price=num(x?.f2),pct=num(x?.f3);
   if(!name||!validPrice(price)||!validPct(pct))return null;
   if(board?!/^BK\d{3,6}$/.test(code):!/^[0-9]{6}$/.test(code))return null;
@@ -66,7 +66,7 @@ export function parseRanking(data,{board=false}={}){
   return {code,name,price,pct,exchange:board?'BOARD':Number(x.f13)===1?'SH':'SZ',
    volume:n('f5'),turnover:n('f6'),high:priceOrNull('f15'),low:priceOrNull('f16'),
    open:priceOrNull('f17'),prevClose:priceOrNull('f18'),marketCap:n('f20'),
-   change:signedNumber('f4'),speed:ratio('f22'),fiveDayPct:ratio('f117'),tenDayPct:ratio('f118'),ytdPct:ratio('f25'),turnoverRate:ratio('f8'),
+   change:signedNumber('f4'),speed:ratio('f22'),fiveDayPct:ratio('f109'),tenDayPct:ratio('f160'),ytdPct:ratio('f25'),turnoverRate:ratio('f8'),
    peTtm:signedNumber('f9'),pb:ratio('f23'),
    quoteTime:chinaTimestamp(x.f124),source:'东方财富'};
  }).filter(Boolean);
@@ -145,6 +145,11 @@ export async function getRankings(mode='gainers',scope='all',{fetchImpl=fetch,pa
   const raw=await fetchEastmoneyJson(rankUrl(fs,fid,po,page,size),fetchImpl,6500,{retries:2});
   const parsed=parseRanking(raw);
   if(!parsed.rows.length)throw Error('股票行情当前页暂无有效数据');
+  if(['fiveDayPct','tenDayPct'].includes(sortKey)){
+   const values=parsed.rows.map(x=>x[sortKey]).filter(Number.isFinite);
+   if(!values.length)throw Error('区间涨幅字段暂无有效数据');
+   if(values.some((v,i)=>i>0&&(po===1?v>values[i-1]+.01:v<values[i-1]-.01)))throw Error('区间涨幅服务端排序未通过核验');
+  }
   return {...parsed,mode,scope,receivedAt:Date.now(),source:'东方财富',page,size,sortKey:sortKey||mode,descending:po===1};
  }catch(err){
   return getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sectorCode,primaryErr:err});
@@ -280,7 +285,7 @@ export async function getWatchQuotes(codes,fetchImpl=fetch){
  if(!cleaned.length)return [];
  const secids=cleaned.map(code=>(code.startsWith('6')?'1.':'0.')+code);
  const q=new URLSearchParams({fltt:'2',secids:secids.join(','),
-  fields:'f2,f3,f4,f5,f6,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f23,f25,f117,f118,f124'});
+  fields:'f2,f3,f4,f5,f6,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f23,f25,f109,f160,f124'});
  let rows=[];
  try{
   const raw=await fetchEastmoneyJson('https://push2.eastmoney.com/api/qt/ulist.np/get?'+q,fetchImpl,6500,{retries:2});
@@ -296,6 +301,28 @@ export async function getWatchQuotes(codes,fetchImpl=fetch){
   }
  }
  return rows;
+}
+// For visible rows only: derive missing interval returns from matching adjusted daily closes.
+// Never treat page-local enrichment as a complete market ranking.
+export function dailyIntervalReturns(bars,quoteDate,quotePrice){
+ const rows=[...bars].filter(b=>/^\d{4}-\d{2}-\d{2}$/.test(b.date)&&validPrice(b.close)&&b.date<=quoteDate).sort((a,b)=>a.date.localeCompare(b.date));
+ const last=rows.at(-1);
+ if(!last||last.date!==quoteDate||!validPrice(quotePrice)||Math.abs(last.close/quotePrice-1)>.005||new Set(rows.map(x=>x.date)).size!==rows.length)return {};
+ const calc=n=>rows.length>n?(last.close/rows.at(-n-1).close-1)*100:null;
+ return {fiveDayPct:calc(5),tenDayPct:calc(10)};
+}
+const intervalCache=new Map();
+export async function enrichIntervalReturns(rows,{historyLoader=getHistory,now=()=>Date.now()}={}){
+ const result=rows.map(r=>({...r}));let i=0;
+ const needed=result.filter(r=>Number.isFinite(r.quoteTime)&&validPrice(r.price)&&(!Number.isFinite(r.fiveDayPct)||!Number.isFinite(r.tenDayPct)));
+ const chinaDay=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+ await Promise.all(Array.from({length:Math.min(5,needed.length)},async()=>{while(i<needed.length){
+  const r=needed[i++],date=chinaDay(r.quoteTime),key=r.code+':'+date,old=intervalCache.get(key);let values;
+  if(old&&now()-old.at<300000&&Math.abs(old.price/r.price-1)<=.001)values=old.values;
+  else{try{const h=await historyLoader(r.code,'day');values=h.adjustment==='前复权'?dailyIntervalReturns(h.bars,date,r.price):{};}catch{values={};}
+   intervalCache.set(key,{at:now(),price:r.price,values});if(intervalCache.size>500)intervalCache.delete(intervalCache.keys().next().value);}
+  for(const k of ['fiveDayPct','tenDayPct'])if(!Number.isFinite(r[k])&&Number.isFinite(values[k])){r[k]=values[k];r.intervalSource='前复权日K补算';}
+ }}));return result;
 }
 export async function getMarketBreadth(fetchImpl=fetch){
  const targets=['1.000001','0.399001'];

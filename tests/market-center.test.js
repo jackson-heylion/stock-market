@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {INDEXES,SCOPES,RANK_MODES,SORT_COLUMNS,getWatchQuotes,parseIndices,parseRanking,parseSinaRanking,parseMarketBreadth,parseTencentWatchQuotes,parseTencentBreadth,parseTencentSectors,getMarketIndices,getRankings,getSectors,getIndexHistory,getMarketBreadth} from '../market-center.js';
+import {INDEXES,SCOPES,RANK_MODES,SORT_COLUMNS,dailyIntervalReturns,getWatchQuotes,parseIndices,parseRanking,parseSinaRanking,parseMarketBreadth,parseTencentWatchQuotes,parseTencentBreadth,parseTencentSectors,getMarketIndices,getRankings,getSectors,getIndexHistory,getMarketBreadth} from '../market-center.js';
 const qq=Array(50).fill('0');qq[1]='上证指数';qq[3]='3514.92';qq[4]='3577.62';qq[30]='20261120095712';
 const indexData='v_sh000001="'+qq.join('~')+'";';
 const rank={data:{total:5565,diff:[
@@ -179,4 +179,19 @@ test('getRankings falls back to Sina Market_Center and maps Tencent pt sector bo
 
  assert.equal(parseSinaRanking(null).length,0);
  await assert.rejects(getRankings('speed','all',{fetchImpl:async()=>{throw Error('ERR_EMPTY_RESPONSE');}}),/暂不支持/);
+});
+
+test('interval returns use f109/f160 rather than unrelated fields and retain missing values',()=>{
+ const a={f12:'600000',f13:1,f14:'测试',f2:10,f3:1,f109:8.5,f160:15.2,f117:999,f118:888};
+ const r=parseRanking({data:{total:2,diff:{0:a,1:{...a,f12:'600001',f109:'-',f160:null}}}}).rows;
+ assert.equal(SORT_COLUMNS.fiveDayPct.fid,'f109');assert.equal(SORT_COLUMNS.tenDayPct.fid,'f160');
+ assert.equal(r[0].fiveDayPct,8.5);assert.equal(r[0].tenDayPct,15.2);
+ assert.equal(r[1].fiveDayPct,null);assert.equal(r[1].tenDayPct,null);
+});
+test('interval daily fallback matches quote date and uses trading-bar counts',()=>{
+ const bars=Array.from({length:11},(_,i)=>({date:'2026-11-'+String(i+10),close:10+i}));
+ const x=dailyIntervalReturns(bars,'2026-11-20',20);
+ assert.ok(Math.abs(x.fiveDayPct-(20/15-1)*100)<1e-8);assert.equal(x.tenDayPct,100);
+ assert.deepEqual(dailyIntervalReturns(bars,'2026-11-20',21),{});
+ assert.deepEqual(dailyIntervalReturns(bars,'2026-11-21',20),{});
 });
