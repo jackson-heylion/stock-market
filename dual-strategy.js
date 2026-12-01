@@ -3,6 +3,8 @@ import {positions,registeredStock,registerSecurity,cloneState,validateState,exec
 import {session,getQuotes,getDailyBars} from './market.js';
 import {getMarketIndices,getSectorLeaders,getWatchQuotes,getRankings,getMarketBreadth} from './market-center.js';
 import {getHotRank} from './hot-rank.js';
+import {getCommunity} from './community.js';
+import {sentimentCompass,sentimentAdvice} from './sentiment-compass.js';
 import {clock,fresh,round} from './afternoon-rules.js';
 export const STRATEGIES=Object.freeze({short:{label:'短线',version:'SHORT-v5',entry:.05,add:.05,maxStock:.15,maxTotal:.70,maxPositions:6,stop:.04,trail:.05,days:5,buys:4},wave:{label:'波段',version:'WAVE-v5',entry:.10,add:.05,maxStock:.25,maxTotal:.80,maxPositions:5,stop:.08,trail:.10,days:40,buys:2}});
 export const MODES={short:[['S1','强势行业平台突破'],['S2','强势缩量回踩'],['S3','低位热点启动'],['S4','强势股分歧修复'],['S5','龙头换手接力']],wave:[['W1','业绩超预期'],['W2','供需周期复苏'],['W3','产业景气共振'],['W4','成长回调修复'],['W5','行业龙头趋势'],['W6','趋势缩量回踩再启动']]};
@@ -154,6 +156,7 @@ function holdingAction(h,a,type,now,account,regime){
 export function planStrategy(account,snapshot,type='short',now=Date.now()){
  const p=STRATEGIES[type],holds=holdRows(account,type),by=new Map(holds.map(h=>[h.code,h])),stocks=new Map((snapshot.stocks||[]).map(s=>[s.code,s]));
  for(const h of holds)if(!stocks.has(h.code))stocks.set(h.code,{code:h.code,name:h.name});
+ const compass=sentimentCompass(snapshot.community,{now,hours:6});
  const regime=marketRegime(snapshot,type,now),shock=regime.shock||priorShock(snapshot),indexOk=coreKeys.every(k=>(snapshot.indices||[]).some(q=>q.key===k&&fresh(q,now,60000)&&Number.isFinite(q.pct))),marketOk=regime.verified&&regime.cap>0;
  const values=holds.map(h=>{const q=snapshot.quotes?.[h.code];return fresh(q,now)&&q.code===h.code?h.quantity*q.price:null;}),total=values.every(x=>x!==null)?values.reduce((a,b)=>a+b,0):null;
  const dailyBuys=(account.trades||[]).filter(t=>t.date===dt(now)&&t.side==='BUY'&&String(t.strategyVersion||t.modelId).startsWith(type==='short'?'SHORT-v':'WAVE-v')).length,rows=[];
@@ -188,9 +191,9 @@ export function planStrategy(account,snapshot,type='short',now=Date.now()){
   if(action!=='HOLD'&&(qty<100||buy&&/^(688|689)/.test(s.code)&&qty<200))gates.push('预算或最小交易单位不足');
   const {bars,quote,evidence,...display}=a;
   const best=a.modes.map(m=>({id:m.id,score:Math.round(m.checks.filter(c=>c.pass===true).length/m.checks.length*100),coverage:Math.round(m.checks.filter(c=>c.pass!==null).length/m.checks.length*100)})).sort((a,b)=>b.score-a.score||b.coverage-a.coverage||a.id.localeCompare(b.id))[0];
-  rows.push({...display,checkScore:best,held:h?.quantity||0,pnl:h?pct(a.price,h.avgCost):null,action,reason,gates,quantity:qty,fillPrice:px,executable:action!=='HOLD'&&gates.length===0});
+  rows.push({...display,sentiment:sentimentAdvice(compass,s.code,a.day),checkScore:best,held:h?.quantity||0,pnl:h?pct(a.price,h.avgCost):null,action,reason,gates,quantity:qty,fillPrice:px,executable:action!=='HOLD'&&gates.length===0});
  }
- return {version:p.version,type,regime,date:dt(now),phase:phase(now),checkedAt:new Date(now).toISOString(),completedDate:snapshot.completedDate,warning:snapshot.warning||'',rows:rows.sort((a,b)=>Number(b.held>0)-Number(a.held>0)||Number(b.executable)-Number(a.executable)||b.passed.length-a.passed.length||b.checkScore.score-a.checkScore.score||b.checkScore.coverage-a.checkScore.coverage||a.code.localeCompare(b.code))};
+ return {version:p.version,type,regime,community:{state:compass.state,score:compass.score,confidence:compass.confidence,total:compass.total,attentionChange:compass.attentionChange,available:compass.available,asOf:compass.asOf,reason:compass.reason},date:dt(now),phase:phase(now),checkedAt:new Date(now).toISOString(),completedDate:snapshot.completedDate,warning:snapshot.warning||'',rows:rows.sort((a,b)=>Number(b.held>0)-Number(a.held>0)||Number(b.executable)-Number(a.executable)||b.passed.length-a.passed.length||b.checkScore.score-a.checkScore.score||b.checkScore.coverage-a.checkScore.coverage||Number(b.sentiment?.kind==='divergence'||b.sentiment?.kind==='crowding')-Number(a.sentiment?.kind==='divergence'||a.sentiment?.kind==='crowding')||a.code.localeCompare(b.code))};
 }
 // Completed, validated daily bars only; live quotes/ranks/indices are never cached.
 // Cache is process-local, bounded, and keyed by provider, symbol, lookback and verified cutoff.
@@ -215,14 +218,16 @@ async function workerPool(items,limit,fn){
  let next=0;
  await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(next<items.length){const item=items[next++];try{await fn(item);}catch{/* missing data remains missing; do not fabricate bars */}}}));
 }
-export async function collectStrategy(account,type,{proxy='',evidence={},extraCodes=[],now=()=>Date.now(),dailyLoader=getDailyBars,sectorLoader=getSectorLeaders,rankingLoader=getRankings,quoteLoader=getQuotes,rankLoader=getWatchQuotes,indexLoader=getMarketIndices,hotLoader=rankingLoader===getRankings?getHotRank:async()=>({rows:[]}),breadthLoader=indexLoader===getMarketIndices?getMarketBreadth:async()=>null}={}){
+export async function collectStrategy(account,type,{proxy='',evidence={},extraCodes=[],now=()=>Date.now(),dailyLoader=getDailyBars,sectorLoader=getSectorLeaders,rankingLoader=getRankings,quoteLoader=getQuotes,rankLoader=getWatchQuotes,indexLoader=getMarketIndices,hotLoader=rankingLoader===getRankings?getHotRank:async()=>({rows:[]}),breadthLoader=indexLoader===getMarketIndices?getMarketBreadth:async()=>null,communityLoader=rankingLoader===getRankings?getCommunity:async()=>null}={}){
  const holds=holdRows(account,type),size=type==='wave'?150:35;
- const [benchmarkResult,groupsResult,rankingResult,gainersResult,hotResult]=await Promise.allSettled([dailyLoader('sh000001',{limit:size}),sectorLoader({filter:s=>s.pct>0&&s.turnover>0,limit:3,size:30}),rankingLoader('turnover','all',{size:30}),type==='short'?rankingLoader('gainers','all',{size:30}):Promise.resolve({rows:[]}),type==='short'?hotLoader():Promise.resolve({rows:[]})]);
+ const [benchmarkResult,groupsResult,rankingResult,gainersResult,hotResult,communityResult]=await Promise.allSettled([dailyLoader('sh000001',{limit:size}),sectorLoader({filter:s=>s.pct>0&&s.turnover>0,limit:3,size:30}),rankingLoader('turnover','all',{size:30}),type==='short'?rankingLoader('gainers','all',{size:30}):Promise.resolve({rows:[]}),type==='short'?hotLoader():Promise.resolve({rows:[]}),communityLoader()]);
  const benchmark=benchmarkResult.status==='fulfilled'?benchmarkResult.value:[],groups=groupsResult.status==='fulfilled'?groupsResult.value:[],ranking=rankingResult.status==='fulfilled'?rankingResult.value.rows:[];
+ const community=communityResult.status==='fulfilled'?communityResult.value:null,compass=sentimentCompass(community,{now:now(),hours:6});
  const stocks=new Map();
  for(const {sector,rows} of groups){const sorted=[...rows].filter(tradableName).sort((a,b)=>(b.turnover||0)-(a.turnover||0));for(const [i,s] of sorted.slice(0,4).entries())stocks.set(s.code,{code:s.code,name:s.name,sector:sector.name,sectorPct:sector.pct,sectorTime:sector.quoteTime,peerRank:i+1,peerCount:sorted.length});for(const h of holds){const i=sorted.findIndex(s=>s.code===h.code);if(i>=0&&!stocks.has(h.code))stocks.set(h.code,{code:h.code,name:h.name,sector:sector.name,sectorPct:sector.pct,sectorTime:sector.quoteTime,peerRank:i+1,peerCount:sorted.length});}}
  for(const s of (gainersResult.status==='fulfilled'?gainersResult.value.rows:[]).filter(tradableName).slice(0,8))if(!stocks.has(s.code))stocks.set(s.code,{code:s.code,name:s.name});
  for(const x of (hotResult.status==='fulfilled'?hotResult.value.rows:[]).slice(0,15)){if(stocks.has(x.code))stocks.get(x.code).hotRank=x.hotRank;else if(tradableName(x)&&x.name!==x.code)stocks.set(x.code,{code:x.code,name:x.name,hotRank:x.hotRank});}
+ if(type==='short'&&compass.available)for(const x of compass.stocks.slice(0,6)){if(!stocks.has(x.code)&&x.name!==x.code&&tradableName(x))stocks.set(x.code,{code:x.code,name:x.name});}
  for(const s of ranking.filter(tradableName).slice(0,8))if(!stocks.has(s.code))stocks.set(s.code,{code:s.code,name:s.name});
  for(const s of [...SECURITIES.filter(s=>!s.halted),...holds,...extraCodes.map(c=>({code:c,name:registeredStock(account,c)?.name||c}))])if(validSymbol(s.code)&&!stocks.has(s.code))stocks.set(s.code,{code:s.code,name:s.name});
  if(type==='wave')for(const [code,e] of Object.entries(evidence).slice(0,20))if(validSymbol(code)&&typeof e?.name==='string'&&!stocks.has(code))stocks.set(code,{code,name:e.name});
@@ -242,7 +247,7 @@ export async function collectStrategy(account,type,{proxy='',evidence={},extraCo
  const cutoffChanged=dt(end)!==today||closed!==endClosed;
  const quotes=Object.fromEntries((qr.status==='fulfilled'?qr.value.quotes:[]).map(q=>[q.code,q])),ranks=Object.fromEntries((rr.status==='fulfilled'?rr.value:[]).map(q=>[q.code,q]));
  for(const s of stocks.values())if(quotes[s.code]?.name&&s.name===s.code)s.name=quotes[s.code].name;
- return {stocks:[...stocks.values()],daily,benchmark,completedDate:cutoffChanged?null:completedDate,quotes,ranks,indices:ir.status==='fulfilled'?ir.value:[],breadth:br.status==='fulfilled'?br.value:null,evidence,warning:'日K缓存命中 '+stats.hits+'／'+codes.length+'；'+(cutoffChanged?'跨交易日或收盘边界，请重新刷新；':'')+(!groups.length?'行业成分源缺失；':'')+(!ranking.length?'成交额榜缺失；':'')+(!completedDate?'基准日K缺失；':'')+'候选为有限行业、涨幅、成交额及人气样本，不是全市场遍历；人气仅用于发现，不授权买入'};
+ return {stocks:[...stocks.values()],daily,benchmark,completedDate:cutoffChanged?null:completedDate,quotes,ranks,indices:ir.status==='fulfilled'?ir.value:[],breadth:br.status==='fulfilled'?br.value:null,community,evidence,warning:'日K缓存命中 '+stats.hits+'／'+codes.length+'；'+(cutoffChanged?'跨交易日或收盘边界，请重新刷新；':'')+(!groups.length?'行业成分源缺失；':'')+(!ranking.length?'成交额榜缺失；':'')+(!completedDate?'基准日K缺失；':'')+'候选为有限行业、涨幅、成交额及人气样本，不是全市场遍历；人气仅用于发现，不授权买入'};
 }
 export function selectedActions(plan,selected){const keys=new Set(selected);return plan.rows.filter(r=>keys.has(r.code+':'+r.action)&&r.action!=='HOLD');}
 export function applyShort(account,snapshot,selected,now=Date.now()){
