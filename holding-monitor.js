@@ -8,10 +8,10 @@ export function buildHoldingMonitor({holdings=[],trades=[],quotes={},cash,initia
  const date=shDate(new Date(now)),active=holdings.filter(h=>h.quantity>0),effective={},refs=new Map();
  const prepared=active.map(h=>{
   const savedPrice=h.quote??h.lastPrice,savedDate=h.priceDate??h.lastPriceDate;
-  const saved=positive(savedPrice)?{price:savedPrice,date:savedDate||'',source:h.priceSource||'账本参考价',quoteTime:h.quoteTime}:null;
+  const saved=positive(savedPrice)?{price:savedPrice,date:savedDate||'',source:h.priceSource||'账本参考价',quoteTime:h.quoteTime,markedAt:h.markedAt}:null;
   const q=quotes[h.code]?.code===h.code?quotes[h.code]:null;
   const ref=referencePrice(saved,q,now);
-  if(q&&ref?.quoteTime===q.time&&!ref.source?.startsWith('用户手动'))effective[h.code]=q;
+  if(q&&Number.isFinite(q.time)&&ref?.quoteTime===q.time&&!ref.source?.startsWith('用户手动'))effective[h.code]=q;
   refs.set(h.code,ref);
   return {...h,quote:ref?.price??null,lastPrice:ref?.price??null,priceDate:ref?.date||null,lastPriceDate:ref?.date||null};
  });
@@ -34,7 +34,7 @@ export function buildHoldingMonitor({holdings=[],trades=[],quotes={},cash,initia
  });
  const complete=rows.every(x=>finite(x.value));
  return {rows,date,total:result.total,day:result.day,dayRate:result.dayRate,cash,
-  marketValue:complete?rows.reduce((s,x)=>s+x.value,0):null,
+  marketValue:complete?Math.round(rows.reduce((s,x)=>s+x.value,0)*100)/100:null,
   fresh:rows.filter(x=>x.fresh).length,riskCount:rows.filter(x=>x.risk==='stop'||x.risk==='weak').length,
   missing:rows.filter(x=>!x.fresh).length,threshold};
 }
