@@ -1,6 +1,7 @@
-import {fetchEastmoneyJson,fetchTimeout,getDailyBars,session} from './market.js';
+import {fetchEastmoneyJson,fetchTimeout,getDailyBars,getHistory,session} from './market.js';
 import {getWatchQuotes,getMarketIndices,enrichIntervalReturns} from './market-center.js';
 import {getLadderWithFallback} from './limit-up.js';
+import {getLiveNews} from './market-radar.js';
 import {getCommunity,communityReport} from './community.js';
 import {stockCharacter,holdingStrength} from './stock-character.js';
 import {limitStreak} from './dual-strategy.js';
@@ -31,6 +32,7 @@ export async function getDownPool(date,fetchImpl=fetch){
  return a.filter(x=>/^\d{6}$/.test(String(x.c))).map(x=>({code:String(x.c),name:str(x.n),industry:str(x.hybk),streak:num(x.days),fund:num(x.fund)}));
 }
 export function profileMetrics(bars,benchmark,quote,cutoff,code,name){
+ if(!cutoff)return {cutoff,aligned:false};
  const b=bars.filter(x=>x.date<=cutoff&&positive(x.close)&&positive(x.volume)).sort((a,b)=>a.date.localeCompare(b.date));
  const aligned=b.at(-1)?.date===cutoff&&new Set(b.map(x=>x.date)).size===b.length;
  if(!aligned)return {cutoff,aligned:false};
@@ -41,7 +43,7 @@ export function profileMetrics(bars,benchmark,quote,cutoff,code,name){
 }
 export async function loadStockProfile(code,{fetchImpl=fetch,now=Date.now()}={}){
  if(!/^(60|68|00|30)\d{4}$/.test(code))throw Error('仅支持沪深A股');
- const tasks=await Promise.allSettled([getDailyBars(code,{limit:150,fetchImpl}),getDailyBars('sh000001',{limit:150,fetchImpl}),getWatchQuotes([code],fetchImpl).then(r=>enrichIntervalReturns(r)),getMembership(code,fetchImpl),getLadderWithFallback({fetchImpl}),getCommunity(fetchImpl)]);
+ const tasks=await Promise.allSettled([getDailyBars(code,{limit:150,fetchImpl}),getDailyBars('sh000001',{limit:150,fetchImpl}),getWatchQuotes([code],fetchImpl).then(r=>enrichIntervalReturns(r,{historyLoader:(c,p)=>getHistory(c,p,fetchImpl)})),getMembership(code,fetchImpl),getLadderWithFallback({fetchImpl}),getCommunity(fetchImpl),getLiveNews(fetchImpl)]);
  const get=(i,fallback=null)=>tasks[i].status==='fulfilled'?tasks[i].value:fallback;
  const benchmark=get(1,[]),today=day(now),hour=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(now));
  const cut=benchmark.filter(b=>b.date<today||hour>='15:10'&&b.date===today).at(-1)?.date||null;
@@ -49,6 +51,7 @@ export async function loadStockProfile(code,{fetchImpl=fetch,now=Date.now()}={})
  const name=membership?.name||quote?.name||code,match=ladder?.rows.find(x=>x.code===code),broken=ladder?.broken?.find(x=>x.code===code);
  const down=ladder?.date?await getDownPool(ladder.date,fetchImpl).catch(()=>null):null;
  const downMatch=down?.find(x=>x.code===code);
+ const headlines=(get(6)?.rows||[]).filter(x=>finite(x.time)&&x.time<=now&&now-x.time<=72*3600000&&(name!==code&&x.title.includes(name)||new RegExp('(^|[^0-9])'+code+'([^0-9]|$)').test(x.title))).slice(0,12);
  const report=community?communityReport(community.rows,{now,hours:24,board:code}):null;
- return {code,name,quote,membership,limit:{date:ladder?.date||null,up:match||null,broken:broken||null,down:downMatch||null,upKnown:!!ladder,downKnown:down!==null,historical:!!ladder?.historical},metrics:profileMetrics(get(0,[]),benchmark,quote,cut,code,name),community:report,communityAt:community?.receivedAt??null,communityHistorical:community?.historical??true,receivedAt:now,errors:tasks.map((t,i)=>t.status==='rejected'?['个股日K','基准日K','行情','板块','涨停池','社区'][i]:null).filter(Boolean)};
+ return {code,name,quote,membership,headlines,limit:{date:ladder?.date||null,up:match||null,broken:broken||null,down:downMatch||null,upKnown:!!ladder,downKnown:down!==null,historical:!!ladder?.historical},metrics:profileMetrics(get(0,[]),benchmark,quote,cut,code,name),community:report,communityAt:community?.receivedAt??null,communityHistorical:community?.historical??true,receivedAt:now,errors:tasks.map((t,i)=>t.status==='rejected'?['个股日K','基准日K','行情','板块','涨停池','社区','快讯'][i]:null).filter(Boolean)};
 }
