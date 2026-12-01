@@ -1,7 +1,7 @@
 import {classifyCommunity} from './community.js';
 const H=3600000;
 const finite=Number.isFinite;
-const unique=rows=>{const seen=new Set();return rows.filter(x=>{const k=String(x.title||'').replace(/\s+/g,'').trim();if(k.length<2||seen.has(k))return false;seen.add(k);return true;});};
+const unique=rows=>{const seen=new Set();return rows.filter(x=>{const title=String(x.title||'').replace(/\s+/g,'').trim(),k=x.source+':'+title;if(title.length<2||seen.has(k))return false;seen.add(k);return true;});};
 function measure(rows,min=10){
  const counts={positive:0,negative:0,mixed:0,neutral:0};
  for(const x of rows)counts[classifyCommunity(x.title).tone]++;
@@ -11,9 +11,9 @@ function measure(rows,min=10){
 export function sentimentCompass(snapshot,{now=Date.now(),hours=6}={}){
  const unavailable={state:'样本不足',score:null,confidence:'不足',sources:[],stocks:[],total:0,attentionChange:null,available:false,asOf:null,reason:'没有近24小时有效社区快照'};
  if(!snapshot||!finite(snapshot.receivedAt)||snapshot.receivedAt>now||now-snapshot.receivedAt>24*H)return unavailable;
- const rows=unique((snapshot.rows||[]).filter(x=>finite(x.time)&&x.time<=now&&now-x.time<=hours*2*H&&x.timeKind!=='activity'));
- const recent=rows.filter(x=>now-x.time<=hours*H),prior=rows.filter(x=>now-x.time>hours*H);
  const health=snapshot.boards||[],ok=new Set(health.filter(b=>b.status==='ok').map(b=>b.source+':'+b.code));
+ const rows=unique((snapshot.rows||[]).filter(x=>finite(x.time)&&x.time<=now&&now-x.time<=hours*2*H&&x.timeKind!=='activity'&&ok.has(x.source+':'+x.code)));
+ const recent=rows.filter(x=>now-x.time<=hours*H),prior=rows.filter(x=>now-x.time>hours*H);
  const sources=[...new Set(health.map(x=>x.source).concat(recent.map(x=>x.source)))].filter(Boolean).map(source=>{
   const current=recent.filter(x=>x.source===source),previous=prior.filter(x=>x.source===source);
   const m=measure(current),boards=health.filter(b=>b.source===source);
