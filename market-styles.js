@@ -1,5 +1,5 @@
 import {getRankings,getMarketIndices} from './market-center.js';
-import {getHotRankWithFallback,getHotRank} from './hot-rank.js';
+import {getHotRank} from './hot-rank.js';
 import {getLimitUpLadder} from './limit-up.js';
 import {fetchEastmoneyJson,fetchTimeout} from './market.js';
 const finite=Number.isFinite,day=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
@@ -43,7 +43,7 @@ export async function collectMarketStyles({fetchImpl=fetch,now=()=>Date.now(),la
  const rankings={1:clean(get(0,{rows:[]}).rows),5:clean(get(1,{rows:[]}).rows),10:clean(get(2,{rows:[]}).rows)};
  if(!Object.values(rankings).some(a=>a.length))throw Error('涨幅榜缺少同交易日报价');
  const l=get(5,null),h=get(4,null);
- return {date,receivedAt,rankings,turnover:clean(get(3,{rows:[]}).rows),hot:h&&receivedAt-h.receivedAt<=2*3600000?h.rows:[],ladder:l?.date===date?{rows:l.rows,date:l.date}:null,industries:get(6,[]).filter(x=>finite(x.time)&&day(x.time)===date),concepts:get(7,[]).filter(x=>finite(x.time)&&day(x.time)===date),errors:results.map((x,i)=>x.status==='rejected'?['当日榜','5日榜','10日榜','成交额榜','人气榜','连板','行业','概念','指数'][i]:null).filter(Boolean)};
+ return {date,receivedAt,rankings,turnover:clean(get(3,{rows:[]}).rows),hot:h&&finite(h.receivedAt)&&h.receivedAt<=receivedAt&&receivedAt-h.receivedAt<=2*3600000?h.rows:[],ladder:l?.date===date?{rows:l.rows,date:l.date}:null,industries:get(6,[]).filter(x=>finite(x.time)&&day(x.time)===date),concepts:get(7,[]).filter(x=>finite(x.time)&&day(x.time)===date),errors:results.map((x,i)=>x.status==='rejected'?['当日榜','5日榜','10日榜','成交额榜','人气榜','连板','行业','概念','指数'][i]:null).filter(Boolean)};
 }
 export async function getMarketStyles(options={}){
  try{return await collectMarketStyles(options);}catch(err){try{const x=(await fetchTimeout('./data/radar-market.json?v='+Math.floor(Date.now()/60000),'json',options.fetchImpl||fetch,6500)).marketStyles;if(x&&finite(x.receivedAt)&&x.receivedAt<=Date.now()&&Date.now()-x.receivedAt<96*3600000&&x.rankings&&[1,5,10].every(n=>Array.isArray(x.rankings[n])))return {...x,historical:true};}catch{}throw err;}
