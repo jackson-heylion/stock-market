@@ -32,7 +32,7 @@ export function parseCommunity(payload,{now=Date.now()}={}){
   rows.push({id,code,title,board:String(x.board||code).slice(0,30),time:t,timeKind,source,url,
    reads:validCount(x.reads),comments:validCount(x.comments),...classifyCommunity(title)});
  }
- const boards=payload.boards.slice(0,24).map(b=>({source:b?.source==='虎扑'||b?.source==='淘股吧'?b.source:'东方财富股吧',code:String(b?.code||''),board:String(b?.board||'').slice(0,30),status:['ok','blocked','unavailable'].includes(b?.status)?b.status:'unavailable',count:validCount(b?.count),error:String(b?.error||'').slice(0,180)}));
+ const boards=payload.boards.slice(0,32).map(b=>({source:b?.source==='虎扑'||b?.source==='淘股吧'?b.source:'东方财富股吧',code:String(b?.code||''),board:String(b?.board||'').slice(0,30),status:['ok','blocked','unavailable'].includes(b?.status)?b.status:'unavailable',count:validCount(b?.count),error:String(b?.error||'').slice(0,180)}));
  const unavailable=!rows.length&&boards.every(b=>b.status!=='ok');
  return {rows:rows.sort((a,b)=>b.time-a.time),source:'股吧 / 虎扑 / 淘股吧 · 同域快照',receivedAt:fetchedAt,boards,historical:payload.state!=='fresh'||now-fetchedAt>20*60000,warning:unavailable?'全部来源未取得可核验讨论，请查看采集状态':boards.some(b=>b.status!=='ok')?'部分讨论区不可用，保留近期真实标题':''};
 }
