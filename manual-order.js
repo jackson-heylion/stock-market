@@ -1,5 +1,5 @@
 // A manual quote-based paper fill is separate from strategy signals and the remote wave ledger.
-import {validSymbol,registeredStock,registerSecurity,cloneState,validateState,executeTrade,shDate} from './engine.js';
+import {validSymbol,registeredStock,registerSecurity,cloneState,validateState,executeTrade,shDate,sellableQuantity,fees,feeTotal} from './engine.js';
 import {session,validPrice} from './market.js';
 const fail=error=>({ok:false,error});
 const round=n=>Math.round(n*100)/100;
@@ -13,6 +13,26 @@ export function manualQuoteCheck(state,security,q,now=Date.now()){
  const limit=/^(30|68)/.test(code)?.20:.10;
  if(q.price>=round(q.prevClose*(1+limit))-.01||q.price<=round(q.prevClose*(1-limit))+.01)return fail('接近涨跌停，无法核验可成交性');
  return {ok:true,price:round(q.price)};
+}
+// A stale same-session quote may serve as a price preview only. Actual fills still
+// require manualQuoteCheck with the current clock and a newly fetched quote.
+export function manualPreviewCheck(state,{security,quote,side,quantity,previewPrice,now=Date.now()}){
+ if(!security)return fail('请先选择股票');
+ if(session(now)!=='open')return fail('非连续交易时段，不可模拟成交');
+ if(!validPrice(previewPrice)||!Number.isFinite(quote?.time)||quote.time>now||shDate(new Date(quote.time))!==shDate(new Date(now)))return fail('缺少当日有效参考报价，请重新核验');
+ const identity=manualQuoteCheck(state,security,quote,quote.time);
+ if(!identity.ok)return identity;
+ if(!['BUY','SELL'].includes(side))return fail('请选择买卖方向');
+ if(!Number.isInteger(quantity)||quantity<=0||quantity%100!==0)return fail('请输入100股整数倍');
+ if(side==='SELL'){
+  const available=sellableQuantity(state,security.code,shDate(new Date(now)));
+  if(quantity>available)return fail('超出T+1可卖数量（'+available+'股）');
+ }else{
+  if(/^(688|689)/.test(security.code)&&quantity<200)return fail('科创板买入至少200股');
+  const gross=round(quantity*previewPrice);
+  if(round(gross+feeTotal(fees(side,gross)))>state.cash)return fail('可用资金不足（含交易费用）');
+ }
+ return {ok:true,stale:now-quote.time>15000};
 }
 export function applyManualOrder(state,{security,quote,side,quantity,previewPrice,now=Date.now()}){
  if(!validateState(state))return fail('本地账本校验失败');

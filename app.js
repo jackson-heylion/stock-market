@@ -1,5 +1,5 @@
 import {searchDirectoryStocks} from './stock-directory.js';
-import {manualQuoteCheck,applyManualOrder} from './manual-order.js';
+import {manualQuoteCheck,applyManualOrder,manualPreviewCheck} from './manual-order.js';
 import {benchmarksFor} from './model-benchmarks.js';
 import {STRATEGIES,MODES,collectStrategy,planStrategy,applyShort} from './dual-strategy.js';
 import {registeredStock,validSymbol,sellableQuantity} from './engine.js';
@@ -505,7 +505,8 @@ function renderTrades(){if(accountView==='robot')return heading('LEDGER','成交
 ${accountTabs()}<section class="panel"><div class="panel-head"><div><h2>交易流水</h2><p>按成交时间排序 · T+1交割约束</p></div><span class="count">${state.trades.length} 笔</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>单号 / 日期</th><th>证券</th><th>方向</th><th>数量</th><th>成交价</th><th>成交金额</th><th>费用</th><th>说明</th></tr></thead><tbody>${[...state.trades].reverse().map(t=>`<tr><td>${e(t.id)}<small>${e(t.date)}</small></td><td class="name">${e(stock(t.code).name)}<small>${e(t.code)}</small></td><td class="${t.side==='BUY'?'up':'down'}">${t.side==='BUY'?'买入':'卖出'}</td><td>${num(t.quantity)}</td><td>¥${t.price.toFixed(2)}</td><td>${money(t.gross)}</td><td>${money(t.fee)}</td><td>${t.seed?'<span class="tag">历史快照初始化</span>':[manualVersion('opening'),MANUAL_VERSION].includes(t.strategyVersion)?'<span class="tag">'+(t.strategyVersion===manualVersion('opening')?'09:35':'14:30')+'手动策略</span><small>'+e(t.reason)+'</small>':/^SHORT-v\d+$/.test(t.strategyVersion||'')?'<span class="tag">短线策略</span><small>'+e(t.reason)+'</small>':t.strategyVersion===HOLD_POLICY.version?'<span class="tag">开盘自动风控</span><small>'+e(t.reason)+'</small>':'<span class="tag">手动模拟成交</span>'}</td></tr>`).join('')}</tbody></table></div><div class="hint">模拟费率：佣金 0.025%（最低5元），过户费 0.001%，卖出印花税 0.05%。仅供参考测算。</div></section>`;}
 let tradeEpoch=0,tradeRows=new Map(),tradeSecurity=null,tradeQuote=null,tradeBusy=false;
 function tradeStatus(message){$('#trade-status').textContent=message;}
-function tradeSubmitEnabled(){const side=$('input[name="side"]:checked')?.value,held=tradeSecurity&&positions(state).find(p=>p.code===tradeSecurity.code);$('#trade-submit').disabled=tradeBusy||!tradeSecurity||!manualQuoteCheck(state,tradeSecurity,tradeQuote).ok||side==='SELL'&&(!held||Number($('#trade-qty').value)<=0||Number($('#trade-qty').value)>sellableQuantity(state,tradeSecurity.code));}
+function tradePreviewResult(){return manualPreviewCheck(state,{security:tradeSecurity,quote:tradeQuote,side:$('input[name="side"]:checked')?.value,quantity:Number($('#trade-qty').value),previewPrice:Number($('#trade-price').value)});}
+function tradeSubmitEnabled(){const result=tradePreviewResult(),btn=$('#trade-submit');btn.disabled=tradeBusy||!result.ok;btn.title=tradeBusy?'正在核验报价':result.ok?'点击后重新核验最新报价':result.error;return result;}
 function tradeOptions(rows,selected=''){
  tradeRows=new Map(rows.filter(s=>validSymbol(s.code)&&typeof s.name==='string'&&s.name.trim()).map(s=>[s.code,s]));
  $('#trade-code').innerHTML='<option value="">请选择证券</option>'+[...tradeRows.values()].map(s=>'<option value="'+e(s.code)+'">'+e(s.name)+' '+e(s.code)+'</option>').join('');
@@ -519,17 +520,20 @@ async function tradeFetchQuote(security){
  const result=await getQuotes([security.code],{proxy:new URLSearchParams(location.search).get('proxy')||''});
  return result.quotes.find(q=>q.code===security.code)||null;
 }
-async function selectTrade(code){
- const token=++tradeEpoch;tradeSecurity=tradeRows.get(code)||null;tradeQuote=null;$('#trade-price').value='';$('#trade-qty').value='';tradeBusy=false;updateOrderPreview();
+async function selectTrade(code,{preserveQuantity=false}={}){
+ const savedQuantity=preserveQuantity&&tradeSecurity?.code===code?$('#trade-qty').value:null;
+ const priorQuote=savedQuantity!==null?tradeQuote:null,priorPrice=savedQuantity!==null?$('#trade-price').value:'';
+ const token=++tradeEpoch;tradeSecurity=tradeRows.get(code)||null;tradeQuote=priorQuote;$('#trade-price').value=priorPrice;$('#trade-qty').value=savedQuantity??'';tradeBusy=false;updateOrderPreview();
  if(!tradeSecurity){tradeStatus('搜索或选择证券后核验报价。');return;}
  const security=tradeSecurity;tradeBusy=true;tradeStatus('正在核验 '+security.name+' '+security.code+' 的报价…');tradeSubmitEnabled();
  try{
   const quote=await tradeFetchQuote(security);
   if(token!==tradeEpoch||!$('#trade-dialog').open)return;
+  if(!quote)throw Error('未取得报价');
   tradeQuote=quote;const result=manualQuoteCheck(state,security,quote);
   if(quote&&Number.isFinite(quote.price)&&quote.price>0)$('#trade-price').value=quote.price.toFixed(2);
-  tradeDefaultQuantity();tradeStatus((result.ok?'报价可用于模拟核验':result.error)+(quote?.source?' · '+quote.source:'')+(quote?.time?' · '+new Date(quote.time).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):''));
- }catch{if(token===tradeEpoch)tradeStatus('报价获取失败，禁止模拟成交；可重新核验。');}
+  if(savedQuantity!==null)$('#trade-qty').value=savedQuantity;else tradeDefaultQuantity();tradeStatus((result.ok?'报价可用于模拟核验':result.error)+(quote?.source?' · '+quote.source:'')+(quote?.time?' · '+new Date(quote.time).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):''));
+ }catch{if(token===tradeEpoch)tradeStatus(priorQuote?'新报价获取失败，保留原参考价和输入股数；确认时仍须重新核验。':'报价获取失败，禁止模拟成交；可重新核验。');}
  finally{if(token===tradeEpoch){tradeBusy=false;updateOrderPreview();}}
 }
 function openTrade(code,side='BUY',name){
@@ -561,8 +565,9 @@ function updateOrderPreview(){
  const available=h?sellableQuantity(state,h.code):0;
  $('#trade-position').textContent='短线可用资金 '+money(state.cash)+' · 当前持仓 '+num(h?.quantity||0)+'股 · 可卖 '+num(available)+'股 · 今日锁定 '+num((h?.quantity||0)-available)+'股';
  if(side==='SELL'&&q>available){$('#order-preview').textContent='超出T+1可卖数量（'+num(available)+'股）';tradeSubmitEnabled();return;}
- if(!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<=0){$('#order-preview').textContent='核验报价并输入股数以预览';tradeSubmitEnabled();return;}
- const gross=p*q,fee=feeTotal(fees(side,gross));$('#order-preview').textContent='参考金额 '+money(gross)+' · 费用约 '+money(fee)+' · '+(side==='BUY'?'所需资金':'预计到账')+' '+money(side==='BUY'?gross+fee:gross-fee);tradeSubmitEnabled();
+ const preview=tradeSubmitEnabled();
+ if(!preview.ok){$('#order-preview').textContent=preview.error;return;}
+ const gross=p*q,fee=feeTotal(fees(side,gross));$('#order-preview').textContent='参考金额 '+money(gross)+' · 费用约 '+money(fee)+' · '+(side==='BUY'?'所需资金':'预计到账')+' '+money(side==='BUY'?gross+fee:gross-fee)+(preview.stale?' · 参考报价超过15秒，确认时自动重新核验':' · 确认时重新核验报价');
 }
 function openQuote(code){const sel=$('#quote-code');sel.innerHTML=[...SECURITIES.filter(s=>!s.halted),...Object.values(state.securities||{})].map(s=>`<option value="${e(s.code)}">${e(s.name)} ${e(s.code)}</option>`).join('');sel.value=code&&!stock(code).halted?code:SECURITIES[0].code;$('#quote-price').value=state.prices[sel.value]?.price;$('#quote-date').value=shDate();$('#quote-dialog').showModal();}
 function exportFile(){const raw=JSON.stringify({exportedAt:new Date().toISOString(),kind:'stock-market-paper-v1',state},null,2);const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='stock-market-paper-'+shDate()+'.json';a.click();URL.revokeObjectURL(url);toast('账本已导出（仅本地文件）');}
@@ -631,15 +636,15 @@ case'reset':if(confirm('恢复到11月19日的7笔初始模拟成交？当前所
  $('#trade-search-btn').addEventListener('click',searchTrade);
  $('#trade-search').addEventListener('keydown',evt=>{if(evt.key==='Enter'){evt.preventDefault();searchTrade();}});
  $('#trade-search').addEventListener('input',()=>{if($('#trade-submit').dataset.submitting==='true')return;++tradeEpoch;tradeBusy=false;tradeSecurity=null;tradeQuote=null;tradeOptions([]);$('#trade-price').value='';$('#trade-qty').value='';tradeStatus('输入关键词后点击搜索。');updateOrderPreview();});
- $('#trade-refresh').addEventListener('click',()=>{if(!tradeBusy)selectTrade($('#trade-code').value);});
+ $('#trade-refresh').addEventListener('click',()=>{if(!tradeBusy)selectTrade($('#trade-code').value,{preserveQuantity:true});});
  document.querySelectorAll('input[name="side"]').forEach(el=>el.addEventListener('change',()=>{tradeDefaultQuantity();updateOrderPreview();}));
  ['input','change'].forEach(type=>$('#trade-form').addEventListener(type,updateOrderPreview));
  $('#trade-dialog').addEventListener('close',()=>{++tradeEpoch;tradeBusy=false;tradeSecurity=null;tradeQuote=null;});
  $('#trade-form').addEventListener('submit',async evt=>{
   evt.preventDefault();if(tradeBusy||!tradeSecurity)return;
   const security=tradeSecurity,side=$('input[name="side"]:checked')?.value,previewPrice=Number($('#trade-price').value),quantity=Number($('#trade-qty').value);
-  const checked=manualQuoteCheck(state,security,tradeQuote);
-  if(!checked.ok){tradeStatus(checked.error+'，请重新核验报价。');return;}
+  const checked=tradePreviewResult();
+  if(!checked.ok){tradeStatus(checked.error);updateOrderPreview();return;}
   if(!Number.isInteger(quantity)||quantity<=0||quantity%100!==0){tradeStatus('请输入100股整数倍。');return;}
   if(uiPrefs.confirmTrades&&!confirm('确认短线模拟'+(side==='BUY'?'买入':'卖出')+' '+security.name+' '+quantity+'股？按重新核验报价成交，价格变动超过0.5%将拒绝。'))return;
   const token=++tradeEpoch;tradeBusy=true;$('#trade-submit').dataset.submitting='true';tradeStatus('重新核验成交报价…');tradeSubmitEnabled();
@@ -647,7 +652,7 @@ case'reset':if(confirm('恢复到11月19日的7笔初始模拟成交？当前所
   try{
    const quote=await tradeFetchQuote(security);
    if(token!==tradeEpoch||!$('#trade-dialog').open)return;
-   const check=manualQuoteCheck(state,security,quote);if(!check.ok){tradeStatus(check.error);tradeQuote=null;return;}
+   const check=manualQuoteCheck(state,security,quote);if(!check.ok){tradeStatus(check.error+'；可重新确认以再次核验，未成交。');return;}
    if(Math.abs(check.price/previewPrice-1)>.005){tradeQuote=quote;$('#trade-price').value=check.price.toFixed(2);tradeStatus('报价变动超过0.5%，请重新确认价格与数量。');return;}
    const ok=await transaction(next=>applyManualOrder(next,{security,quote,side,quantity,previewPrice,now:Date.now()}));
    if(ok){liveQuotes[security.code]=quote;$('#trade-dialog').close();render();}
