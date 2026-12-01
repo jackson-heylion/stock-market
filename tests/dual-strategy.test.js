@@ -94,3 +94,11 @@ test('v5 normal-session repair and wave pullback retain required evidence',()=>{
  assert.equal(wave.pass,false);
  assert.equal(wave.checks.find(c=>c.name==='valuation').pass,null);
 });
+
+test('community is advisory: bearish posts alone do not modify executable gates or waive quote rules',()=>{
+ const community={rows:Array.from({length:20},(_,i)=>({source:'东方财富股吧',code,board:name,title:'看空芯片'+i,time:now-1000-i,timeKind:'published'})),boards:[{source:'东方财富股吧',code,status:'ok'}],receivedAt:now-1000,historical:false};
+ const base=planStrategy(empty(),snap,'short',now).rows[0],plan=planStrategy(empty(),{...snap,community},'short',now);
+ assert.equal(plan.community.available,true);assert.equal(plan.rows[0].sentiment.kind,'divergence');assert.equal(plan.rows[0].executable,base.executable);assert.deepEqual(plan.rows[0].gates,base.gates);
+ const old={...snap,community,quotes:{[code]:{...q,time:now-16000}}};
+ assert.equal(planStrategy(empty(),old,'short',now).rows[0].executable,false);
+});

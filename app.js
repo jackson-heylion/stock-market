@@ -79,15 +79,30 @@ async function transaction(updater){
  state=result.state;render();toast(result.message||'已保存到本地浏览器');return true;
 }
 const titleMap={settings:'设置',overview:'资产总览',watchlist:'持仓监控',models:'策略中心',trades:'成交流水',charts:'行情图表',market:'大盘市场',quotes:'行情中心',radar:'市场雷达'};
+const WORKSPACE_SECTIONS={overview:[['summary','资产走势'],['holdings','持仓明细'],['allocation','资产配置']],models:[['held','持仓处理'],['candidates','新标的'],['results','执行结果'],['research','模型研究'],['archive','历史档案']],charts:[['chart','行情走势'],['account','关联账户']],market:[['indices','指数与温度'],['leaders','行业与领涨']],settings:[['account','账户资金'],['market','行情图表'],['display','显示更新'],['robot','策略任务'],['backup','备份恢复']]};
+const workspaceView=Object.fromEntries(Object.entries(WORKSPACE_SECTIONS).map(([k,v])=>[k,v[0][0]]));
+let ledgerPage=1,ledgerSide='all';
+const ledgerRows=rows=>rows.filter(t=>ledgerSide==='all'||t.side===ledgerSide).slice().reverse();
+function ledgerSlice(rows){const list=ledgerRows(rows),max=Math.max(1,Math.ceil(list.length/25));ledgerPage=Math.min(Math.max(1,ledgerPage),max);return list.slice((ledgerPage-1)*25,ledgerPage*25);}
+function ledgerControls(rows){const list=ledgerRows(rows),max=Math.max(1,Math.ceil(list.length/25));ledgerPage=Math.min(Math.max(1,ledgerPage),max);return '<div class="workspace-toolbar"><div class="core-tabs">'+[['all','全部'],['BUY','买入'],['SELL','卖出']].map(([id,label])=>'<button class="btn mini '+(ledgerSide===id?'primary':'subtle')+'" data-action="ledger-side" data-value="'+id+'">'+label+'</button>').join('')+'</div><div class="action-row"><button class="btn mini subtle" data-action="ledger-page" data-value="prev" '+(ledgerPage<=1?'disabled':'')+'>上一页</button><span>'+ledgerPage+' / '+max+' 页 · '+list.length+'笔</span><button class="btn mini subtle" data-action="ledger-page" data-value="next" '+(ledgerPage>=max?'disabled':'')+'>下一页</button></div></div>';}
+function workspaceTabs(key,labels=WORKSPACE_SECTIONS[key]){
+ return '<nav class="workspace-tabs" aria-label="内容分区">'+labels.map(([id,label])=>'<button class="'+(workspaceView[key]===id?'active':'')+'" aria-pressed="'+(workspaceView[key]===id)+'" data-action="workspace-tab" data-group="'+key+'" data-value="'+id+'">'+label+'</button>').join('')+'</nav>';
+}
 function render(){
  const primary=['market','charts'].includes(page)?'quotes':page;
  document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.page===primary));
  $('#page-heading').textContent=titleMap[page];
  $('#main').classList.toggle('market-terminal-main',page==='quotes');
+ const oldMain=$('#main'),viewKey=page+':'+(workspaceView[page]||'')+':'+accountView;
+ const sameView=oldMain.dataset.viewKey===viewKey;
+ const scrollState=sameView?[...oldMain.querySelectorAll('.workspace-feed,.workspace-table,.workspace-tabs')].map(el=>[el.scrollLeft,el.scrollTop]):[];
+ const openDetails=sameView?new Set([...oldMain.querySelectorAll('details[open][data-detail-key]')].map(el=>el.dataset.detailKey)):new Set();
  const archiveOpen=Boolean(document.querySelector('.strategy-archive')?.open);
  const searchFocused=document.activeElement?.id==='mt-search',selection=searchFocused?document.activeElement.selectionStart:null;
  $('#main').innerHTML=({overview:renderOverview,watchlist:renderWatchlist,models:renderModels,trades:renderTrades,charts:renderCharts,market:renderMarketDashboard,quotes:renderMarketTerminal,radar:renderRadar,settings:renderSettings}[page])();
  if(['market','quotes','charts'].includes(page))$('#main').insertAdjacentHTML('afterbegin','<div class="core-tabs">'+[['quotes','全市场'],['market','大盘'],['watchlist','持仓监控'],['charts','走势图']].map(([id,label])=>'<button class="btn mini '+(page===id?'primary':'subtle')+'" data-page="'+id+'">'+label+'</button>').join('')+'</div>');
+ oldMain.dataset.viewKey=viewKey;
+ if(sameView){[...oldMain.querySelectorAll('.workspace-feed,.workspace-table,.workspace-tabs')].forEach((el,i)=>{if(scrollState[i]){el.scrollLeft=scrollState[i][0];el.scrollTop=scrollState[i][1];}});oldMain.querySelectorAll('details[data-detail-key]').forEach(el=>{el.open=openDetails.has(el.dataset.detailKey);});}
  if(archiveOpen){const archive=document.querySelector('.strategy-archive');if(archive)archive.open=true;}
  const version=$('#release-info');if(version)version.textContent='版本 '+releaseVersion+' · 报价取数 '+(lastQuoteAt?new Date(lastQuoteAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'尚未连接');
  if(searchFocused&&page==='quotes'){const field=$('#mt-search');if(field){field.focus();try{field.setSelectionRange(selection,selection);}catch{}}}
@@ -200,16 +215,22 @@ function equityPanel(robot){
  const series=(key,color)=>{let paths=[],points=[];dates.forEach((d,i)=>{const r=by.get(d);if(!r){if(points.length)paths.push(points);points=[];return;}points.push([x(i),y(r[key]),r]);});if(points.length)paths.push(points);return paths.map(p=>'<polyline points="'+p.map(([xx,yy])=>xx+','+yy).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.2"/>'+p.map(([xx,yy,r])=>'<circle cx="'+xx+'" cy="'+yy+'" r="3" fill="'+color+'"><title>'+e(r.date+' '+(key==='total'?'总资产 ':'现金 ')+money(r[key]))+'</title></circle>').join('')).join('');};
  const chart='<div style="overflow-x:auto"><svg viewBox="0 0 828 252" role="img" aria-label="每日总资产与现金走势" style="width:100%;min-width:380px;height:auto;color:inherit">'+grid+ticks+series('total','#d8a64e')+series('cash','#48a9c5')+'</svg></div>';
  const last=rows.at(-1),first=rows[0],change=last.total-a.initialCash;
- return head+'<div class="summary-grid">'+stat('最近收盘资产',money(last.total),last.date)+stat('累计收益',pnlMoney(change),pnlPct(a.initialCash>0?change/a.initialCash*100:null),false,cls(change))+stat('历史记录',rows.length+' 日',first.date+' 至 '+last.date)+'</div><div class="chart-legend"><span style="color:#d8a64e">● 总资产</span><span style="color:#48a9c5">● 可用现金</span></div>'+chart+'<details><summary>每日资金明细</summary><div class="table-wrap"><table class="data-table"><thead><tr><th>交易日</th><th>总资产</th><th>现金</th><th>持仓市值</th><th>累计盈亏</th></tr></thead><tbody>'+rows.slice().reverse().map(r=>'<tr><td>'+e(r.date)+'</td><td>'+money(r.total)+'</td><td>'+money(r.cash)+'</td><td>'+money(r.marketValue)+'</td><td class="'+cls(r.total-a.initialCash)+'">'+pnlMoney(r.total-a.initialCash)+'</td></tr>').join('')+'</tbody></table></div></details><p class="hint">'+(result.replay?'成交重放 + 未复权收盘价（最多250交易日）':'历史流水不完整，仅展示已保存且报价完整的历史估值')+(result.missing.length?' · '+result.missing.length+'日缺失行情，曲线断开':'')+(result.failed?' · 部分行情接口未返回数据':'')+(item.loading?' · 更新中':'')+'；不包含今日盘中未完成日线。</p></section>';
+ return head+'<div class="summary-grid">'+stat('最近收盘资产',money(last.total),last.date)+stat('累计收益',pnlMoney(change),pnlPct(a.initialCash>0?change/a.initialCash*100:null),false,cls(change))+stat('历史记录',rows.length+' 日',first.date+' 至 '+last.date)+'</div><div class="chart-legend"><span style="color:#d8a64e">● 总资产</span><span style="color:#48a9c5">● 可用现金</span></div>'+chart+'<details data-detail-key="daily-equity"><summary>每日资金明细</summary><div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>交易日</th><th>总资产</th><th>现金</th><th>持仓市值</th><th>累计盈亏</th></tr></thead><tbody>'+rows.slice().reverse().map(r=>'<tr><td>'+e(r.date)+'</td><td>'+money(r.total)+'</td><td>'+money(r.cash)+'</td><td>'+money(r.marketValue)+'</td><td class="'+cls(r.total-a.initialCash)+'">'+pnlMoney(r.total-a.initialCash)+'</td></tr>').join('')+'</tbody></table></div></details><p class="hint">'+(result.replay?'成交重放 + 未复权收盘价（最多250交易日）':'历史流水不完整，仅展示已保存且报价完整的历史估值')+(result.missing.length?' · '+result.missing.length+'日缺失行情，曲线断开':'')+(result.failed?' · 部分行情接口未返回数据':'')+(item.loading?' · 更新中':'')+'；不包含今日盘中未完成日线。</p></section>';
 }
 function renderOverview(){
- updateEquity(accountView==='robot');
  const robot=accountView==='robot',head=heading('OVERVIEW','资产总览','短线与波段模拟账户完全独立','<button class="btn subtle" data-action="quotes-refresh">刷新报价</button>'+(robot?'':'<button class="btn primary" data-action="open-trade">＋ 模拟下单</button>'));
- if(robot){if(!botAccount)return head+accountTabs()+'<section class="panel"><p>'+e(botError||'等待波段账本')+'</p><button class="btn mini" data-action="refresh-bot">刷新账本</button></section>';
- const b=botAccount,r=robotReturns();return head+accountTabs()+accountStats(r,b.cash,b.initialCash,r.total===null?null:r.total-b.cash)+equityPanel(true)+'<div class="core-tabs"><button class="btn primary" data-page="models">刷新策略 ↗</button></div><section class="panel"><div class="panel-head"><h2>波段账户持仓</h2><button class="section-action" data-page="trades">成交流水 ↗</button></div>'+robotHoldingTable(r)+'</section>';}
- const p=portfolio(displayState()),r=manualReturns();return head+accountTabs()+accountStats(r,p.cash,state.initialCash,p.marketValue)+equityPanel(false)+'<div class="grid-main"><section class="panel"><div class="panel-head"><div><h2>我的持仓</h2><p>含模拟买入费用</p></div><button class="section-action" data-page="trades">全部成交 ↗</button></div>'+compactTable()+'</section><section class="panel"><div class="panel-head"><h2>资产配置</h2></div>'+allocation()+'</section></div><div class="core-tabs"><button class="btn primary" data-page="models">刷新策略 ↗</button><button class="btn subtle" data-page="watchlist">持仓监控 ↗</button></div>';
+ if(robot&&!botAccount)return head+accountTabs()+'<section class="panel"><p>'+e(botError||'等待波段账本')+'</p><button class="btn mini" data-action="refresh-bot">刷新账本</button></section>';
+ const b=botAccount,p=robot?null:portfolio(displayState()),r=robot?robotReturns():manualReturns();
+ const stats=robot?accountStats(r,b.cash,b.initialCash,r.total===null?null:r.total-b.cash):accountStats(r,p.cash,state.initialCash,p.marketValue);
+ const choices=WORKSPACE_SECTIONS.overview.filter(([id])=>!robot||id!=='allocation');
+ if(robot&&workspaceView.overview==='allocation')workspaceView.overview='summary';
+ let detail;
+ if(workspaceView.overview==='holdings')detail='<section class="panel"><div class="panel-head"><h2>持仓明细</h2><button class="section-action" data-page="watchlist">持仓监控</button></div>'+(robot?robotHoldingTable(r):compactTable())+'</section>';
+ else if(workspaceView.overview==='allocation')detail='<section class="panel"><div class="panel-head"><h2>资产配置</h2></div>'+allocation()+'</section>';
+ else{updateEquity(robot);detail=equityPanel(robot);}
+ return head+accountTabs()+stats+workspaceTabs('overview',choices)+'<div class="workspace-pane">'+detail+'</div><div class="workspace-toolbar"><button class="btn subtle" data-page="watchlist">持仓监控</button><button class="btn subtle" data-page="trades">成交记录</button><button class="btn primary" data-page="models">策略中心</button></div>';
 }
-let monitorFilter='all',monitorSort='value',monitorDescending=true;
+let monitorFilter='all',monitorSort='value',monitorDescending=true,monitorPage=1,monitorLayout='table';
 function monitorAccount(robot){
  if(robot){if(!botAccount)return null;return {holdings:Object.values(botAccount.holdings||{}),trades:botAccount.trades,cash:botAccount.cash,initialCash:botAccount.initialCash,robot:true,realizedByCode:botAccount.archivedRealized||{},quotes:liveQuotes};}
  const holdings=positions(state).map(h=>{const saved=state.prices[h.code];return {...h,name:stock(h.code)?.name||h.code,quote:saved?.price??null,priceDate:saved?.date??null,priceSource:saved?.source,quoteTime:saved?.quoteTime,markedAt:saved?.markedAt};});
@@ -226,13 +247,17 @@ function renderWatchlist(){
  const sorts=[['value','持仓市值'],['day','当日收益'],['floatingRate','浮动收益率'],['change','当日涨幅'],['weight','仓位占比'],['cumulative','累计收益'],['name','股票名称']];
  const summaries='<div class="summary-grid">'+stat('持仓股票',m.rows.length+'只','仅当前未清仓持仓',true)+stat('持仓市值',val(m.marketValue),'占总资产 '+(Number.isFinite(m.marketValue)&&m.total>0?(m.marketValue/m.total*100).toFixed(1)+'%':'--'))+stat('当日账户收益',pnlMoney(m.day),pnlPct(m.dayRate),false,cls(m.day))+stat('风险关注',m.riskCount+'只','行情待核验 '+m.missing+'只')+'</div>';
  const controls='<section class="panel hm-toolbar"><div class="hm-filters">'+filters.map(([k,v])=>'<button class="btn mini '+(monitorFilter===k?'primary':'subtle')+'" data-action="monitor-filter" data-value="'+k+'">'+v+' '+count(k)+'</button>').join('')+'</div><div class="hm-sort"><label for="hm-sort">排序</label><select id="hm-sort" data-action="monitor-sort">'+sorts.map(([k,v])=>'<option value="'+k+'" '+(monitorSort===k?'selected':'')+'>'+v+'</option>').join('')+'</select><button class="btn mini subtle" data-action="monitor-direction">'+(monitorDescending?'降序 ↓':'升序 ↑')+'</button></div></section>';
- const cards=rows.map(x=>{
+ const perPage=monitorLayout==='table'?15:6,maxPage=Math.max(1,Math.ceil(rows.length/perPage));monitorPage=Math.min(Math.max(1,monitorPage),maxPage);
+ const visible=rows.slice((monitorPage-1)*perPage,monitorPage*perPage);
+ const pager='<div class="workspace-toolbar"><div class="core-tabs"><button class="btn mini '+(monitorLayout==='table'?'primary':'subtle')+'" data-action="monitor-layout" data-value="table">紧凑列表</button><button class="btn mini '+(monitorLayout==='cards'?'primary':'subtle')+'" data-action="monitor-layout" data-value="cards">卡片</button></div><div class="action-row"><button class="btn mini subtle" data-action="monitor-page" data-value="prev" '+(monitorPage<=1?'disabled':'')+'>上一页</button><span>'+monitorPage+' / '+maxPage+' 页 · '+rows.length+'只</span><button class="btn mini subtle" data-action="monitor-page" data-value="next" '+(monitorPage>=maxPage?'disabled':'')+'>下一页</button></div></div>';
+ const compact='<section class="panel"><div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>证券 / 风险</th><th>参考价 / 涨幅</th><th>股数 / 可卖</th><th>当日收益</th><th>浮动收益率</th><th>累计收益</th><th>市值 / 仓位</th><th>操作</th></tr></thead><tbody>'+visible.map(x=>{const a=' data-code="'+e(x.code)+'" data-name="'+e(x.name)+'"';return '<tr><td><button class="section-action" data-action="radar-stock"'+a+'>'+e(x.name)+'</button><small>'+e(x.code)+' · '+e(riskLabel[x.risk])+'</small></td><td>'+val(x.price)+'<small class="'+cls(x.change)+'">'+pnlPct(x.change)+' · '+e(x.quoteStatus)+'</small></td><td>'+num(x.quantity)+(!robot?'<small>可卖 '+num(x.available)+' · 锁定 '+num(x.frozen)+'</small>':'')+'</td><td class="'+cls(x.day)+'">'+pnlMoney(x.day)+'</td><td class="'+cls(x.floatingRate)+'">'+pnlPct(x.floatingRate)+'<small>'+pnlMoney(x.unrealized)+'</small></td><td class="'+cls(x.cumulative)+'">'+pnlMoney(x.cumulative)+'</td><td>'+val(x.value)+'<small>'+pnlPct(x.weight)+'</small></td><td><div class="action-row">'+(!robot?'<button class="btn mini subtle" data-action="open-trade" data-side="BUY"'+a+'>买入</button><button class="btn mini primary" data-action="open-trade" data-side="SELL"'+a+' '+(x.available>0?'':'disabled')+'>卖出</button>':'<button class="btn mini subtle" data-page="models">策略</button>')+'</div></td></tr>';}).join('')+'</tbody></table></div></section>';
+ const cards=visible.map(x=>{
   const action=' data-code="'+e(x.code)+'" data-name="'+e(x.name)+'"';
   const metric=(label,value,style='')=>'<div class="hm-metric"><span>'+label+'</span><strong class="'+style+'">'+value+'</strong></div>';
   return '<article class="panel hm-card"><div class="hm-card-head"><div><button class="hm-name" data-action="radar-stock"'+action+'>'+e(x.name)+'</button><div class="hm-code">'+e(x.code)+' · '+num(x.quantity)+'股</div></div><div class="hm-quote"><strong>'+val(x.price)+'</strong><span class="'+cls(x.change)+'">'+pnlPct(x.change)+'</span></div></div><div class="hm-status"><span class="tag '+(x.risk==='normal'?'success':'warn')+'">'+riskLabel[x.risk]+'</span><span title="'+e(x.priceSource)+'">'+e(x.quoteStatus)+' · '+e(quoteTime(x))+'</span></div><div class="hm-metrics">'+metric('当日收益',pnlMoney(x.day),cls(x.day))+metric('浮动收益',pnlMoney(x.unrealized),cls(x.unrealized))+metric('浮动收益率',pnlPct(x.floatingRate),cls(x.floatingRate))+metric('累计收益',pnlMoney(x.cumulative),cls(x.cumulative))+metric('平均持仓成本',Number.isFinite(x.avgCost)?'¥'+x.avgCost.toFixed(3):'--')+metric('持仓市值',val(x.value))+'</div><div class="hm-weight"><span>仓位占比</span><div class="hm-track"><i style="width:'+Math.max(0,Math.min(100,x.weight??0))+'%"></i></div><strong>'+(Number.isFinite(x.weight)?x.weight.toFixed(1)+'%':'--')+'</strong></div>'+(!robot?'<div class="hm-availability"><span>可卖 <b>'+num(x.available)+'</b> 股</span><span>今日锁定 <b>'+num(x.frozen)+'</b> 股</span></div>':'<div class="hm-availability">波段账户 · 只读监控，交易由策略中心核验</div>')+'<div class="hm-actions"><button class="btn mini subtle" data-action="radar-stock"'+action+'>分时 / K线</button>'+(!robot?'<button class="btn mini subtle" data-action="open-trade" data-side="BUY"'+action+'>买入</button><button class="btn mini primary" data-action="open-trade" data-side="SELL"'+action+' '+(x.available>0?'':'disabled')+'>卖出</button>':'<button class="btn mini subtle" data-page="models">策略处理</button>')+'</div></article>';
  }).join('');
  const empty='<section class="panel hm-empty"><h2>'+(m.rows.length?'当前筛选无匹配持仓':'当前账户空仓')+'</h2><p>'+(m.rows.length?'切换筛选查看其他持仓。':robot?'波段策略成交后将自动出现。':'从行情中心选择股票模拟买入后，持仓会自动出现。')+'</p><button class="btn subtle" '+(m.rows.length?'data-action="monitor-filter" data-value="all"':'data-page="'+(robot?'models':'quotes')+'"')+'>'+(m.rows.length?'查看全部持仓':robot?'策略中心':'行情中心')+'</button></section>';
- return head+accountTabs()+summaries+controls+'<div class="hm-grid">'+(cards||empty)+'</div><section class="panel hm-notes"><details><summary>指标与风险说明</summary><p>当日收益计入今日成交和费用；累计收益含已实现和当前浮动盈亏；浮动收益率按当前持仓成本计算。仓位占比＝参考市值÷账户总资产。风险关注按当前账户策略止损阈值（'+m.threshold+'%）及单日跌幅5%标记，仅对已核验报价计算，不代表自动卖出。缺少行情时不编造涨幅。波段账本历史归档可能影响累计收益追溯。</p></details></section>';
+ return head+accountTabs()+summaries+controls+pager+(rows.length?monitorLayout==='table'?compact:'<div class="hm-grid">'+cards+'</div>':empty)+'<section class="panel hm-notes"><details><summary>指标与风险说明</summary><p>当日收益计入今日成交和费用；累计收益含已实现和当前浮动盈亏；浮动收益率按当前持仓成本计算。仓位占比＝参考市值÷账户总资产。风险关注按当前账户策略止损阈值（'+m.threshold+'%）及单日跌幅5%标记，仅对已核验报价计算，不代表自动卖出。缺少行情时不编造涨幅。波段账本历史归档可能影响累计收益追溯。</p></details></section>';
 }
 
 async function refreshBot(force=false){
@@ -380,10 +405,10 @@ function renderBotTrades(){
    <div><small>已成交</small><strong>${trades.length}笔</strong></div>
    <div><small>已平仓交易胜率</small><strong>${rate}</strong></div>
   </div>
-  ${robotHoldingTable(returns)}
-  <div class="table-wrap"><table class="data-table bot-table">
+  ${ledgerControls(trades)}
+  <div class="table-wrap workspace-table"><table class="data-table bot-table">
    <thead><tr><th>信号日 / 成交日</th><th>股票</th><th>方向</th><th>数量</th><th>假设成交价</th><th>费用</th><th>盈亏（卖出）</th></tr></thead>
-   <tbody>${[...trades].reverse().slice(0,35).map(t=>`<tr><td>${e(t.signalDate||t.date)}<small>${e(t.quoteTime?new Date(t.quoteTime).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):t.date)}</small></td>
+   <tbody>${ledgerSlice(trades).map(t=>`<tr><td>${e(t.signalDate||t.date)}<small>${e(t.quoteTime?new Date(t.quoteTime).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):t.date)}</small></td>
       <td class="name">${e(t.name)}<small>${e(t.code)}</small></td>
       <td class="${t.side==='BUY'?'up':'down'}">${t.side==='BUY'?'买入':'卖出'}</td>
       <td>${num(t.quantity)}</td><td>${money(t.price)}</td><td>${money(t.fee)}</td>
@@ -406,44 +431,48 @@ function renderSettings(){
  const toggle=(key)=>`<input type="checkbox" data-pref="${key}" aria-label="${key}" ${uiPrefs[key]?'checked':''}>`;
  const model=botAccount?.models?.M5;
  return `${heading('WORKSPACE / PREFERENCES','设置','管理交易台、行情显示和模拟盘参数。浏览器设置保存在本机；GitHub机器人参数需要编辑仓库文件。')}
- <div class="settings-grid">
- <section class="panel settings-card"><div class="panel-head"><h2>账户与资金</h2></div>
+ ${workspaceTabs('settings')}
+ <div class="settings-grid workspace-settings">
+ ${workspaceView.settings==='account'?`<section class="panel settings-card"><div class="panel-head"><h2>账户与资金</h2></div>
  ${setting('短线初始资金','已统一为100万元；旧80万元账本追加20万元可用现金，不重写历史买入。','<strong>'+money(state.initialCash)+'</strong>')}
  ${setting('短线可用现金','当前浏览器独立保存，不会同步到GitHub机器人。','<strong>'+money(state.cash)+'</strong>')}
  ${setting('波段初始资金','来自GitHub仓库的独立账户。','<strong>'+money(botAccount?.initialCash??1000000)+'</strong>')}
  ${setting('手动下单默认预算','影响今后的新订单预填股数，不改变已成交订单。',select('defaultBudget',[[50000,'5万元'],[100000,'10万元'],[150000,'15万元'],[200000,'20万元']]))}
  ${setting('下单前二次确认','仅手动模拟下单会弹出确认。',toggle('confirmTrades'))}
   </section>
- <section class="panel settings-card"><div class="panel-head"><h2>行情和图表</h2></div>
+`: ''}
+ ${workspaceView.settings==='market'?` <section class="panel settings-card"><div class="panel-head"><h2>行情和图表</h2></div>
  ${setting('自动刷新行情','关闭后只在点击手动刷新时拉取最新行情。',toggle('autoQuotes'))}
  ${setting('盘中报价刷新间隔','公开接口不保证这个频率对应真实行情更新。',select('quoteInterval',[[3000,'3秒'],[10000,'10秒'],[30000,'30秒']]))}
  ${setting('行情表默认每页','设置后首次进入行情中心生效。',select('tablePageSize',[[30,'30条'],[60,'60条'],[90,'90条']]))}
  ${setting('默认走势图','点击股票名称进入图表时采用此周期。',select('defaultChartPeriod',[['minute','分时'],['day','日K'],['week','周K'],['month','月K']]))}
  ${setting('显示辅助说明','隐藏可选帮助文字，但保留交易风险和数据来源提示。',toggle('showRiskHints'))}
  </section>
- <section class="panel settings-card"><div class="panel-head"><h2>显示与自动更新</h2></div>
+`: ''}
+ ${workspaceView.settings==='display'?` <section class="panel settings-card"><div class="panel-head"><h2>显示与自动更新</h2></div>
  ${setting('界面主题','亮色、暗色全站统一。',`<div class="settings-theme"><button data-action="settings-theme" data-value="dark" class="btn mini ${document.documentElement.dataset.theme==='dark'?'primary':'subtle'}">暗色</button><button data-action="settings-theme" data-value="light" class="btn mini ${document.documentElement.dataset.theme==='light'?'primary':'subtle'}">亮色</button></div>`)}
  ${setting('自动更新机器人结果','从GitHub Pages读取只读JSON；不会改变手动持仓。',toggle('autoBotRefresh'))}
  ${setting('时区','行情与交易日按北京时间解释，和设备所在地无关。','<strong>Asia/Shanghai（UTC+8）</strong>')}
  ${setting('默认模拟费率','买卖佣金万分之2.5（最低5元）；过户费十万分之一；卖出印花税万分之五。','<span class="tag">只读 · 与现有模拟规则一致</span>')}
  </section>
- <section class="panel settings-card"><div class="panel-head"><h2>机器人与任务</h2></div>
- ${setting('波段开仓模式','W1–W5 使用带来源的基本面证据；不再运行旧M5交易。','<strong>WAVE-v3</strong>')}
+`: ''}
+ ${workspaceView.settings==='robot'?` <section class="panel settings-card"><div class="panel-head"><h2>机器人与任务</h2></div>
+ ${setting('波段开仓模式','W1–W6 使用带来源的基本面证据；不再运行旧M5交易。','<strong>'+e(STRATEGIES.wave.version)+'</strong>')}
  ${setting('波段基本面证据','由仓库维护；缺证据不开新仓。','<a href="https://github.com/jackson-heylion/stock-market/edit/main/data/wave-evidence.json" target="_blank" rel="noopener">维护证据 ↗</a>')}
  ${setting('波段首次预算 / 最大持仓','单股上限25%，组合上限80%。','<strong>10% / 5只</strong>')}
  ${setting('波段定时任务','09:35与14:30核验并执行，15:30只更新研究。','<span class="tag">北京时间</span>')}
  <p class="settings-link"><a href="https://github.com/jackson-heylion/stock-market/edit/main/data/bot.json" target="_blank" rel="noopener noreferrer">编辑机器人资金与策略参数 ↗</a><a href="https://github.com/jackson-heylion/stock-market/actions" target="_blank" rel="noopener noreferrer">查看GitHub定时任务 ↗</a></p>
  <div class="hint">GitHub Pages是静态网页，不能直接保存机器人配置回GitHub。浏览器里的设置不会暗中改变定时机器人参数。</div>
  </section>
- <section class="panel settings-card"><div class="panel-head"><h2>备份、恢复和隐私</h2></div>
+`: ''}
+ ${workspaceView.settings==='backup'?` <section class="panel settings-card"><div class="panel-head"><h2>备份、恢复和隐私</h2></div>
  ${setting('本地模拟账本','包含持仓、成交、手动参考价、模型人工核验结果。','<button class="btn mini subtle" data-action="export">导出JSON</button>')}
  ${setting('导入短线账本','兼容原80万元合法备份，自动补足至100万元。','<button class="btn mini subtle" data-action="import">导入JSON</button>')}
  ${setting('恢复初始短线盘','删除当前手动交易，重新建立历史7笔、每只10万预算的模拟持仓。','<button class="btn mini subtle" data-action="reset">恢复初始盘</button>')}
  ${setting('清除最近访问','仅当前浏览器行情中心访问记录。','<button class="btn mini subtle" data-action="settings-clear-recent">清除记录</button>')}
  ${setting('清空关注','不影响原始观察池和持仓。','<button class="btn mini subtle" data-action="settings-clear-follows">清空关注</button>')}
  ${setting('恢复默认界面设置','不清除交易和历史行情数据。','<button class="btn mini subtle" data-action="settings-reset-prefs">恢复默认</button>')}
- </section>
- </div>`;
+ </section>`: ''} </div>`;
 }
 
 function strategyTabs(){return '<div class="core-tabs strategy-slots">'+['opening','afternoon'].map(slot=>'<button class="btn mini '+(strategySlot===slot?'primary':'subtle')+'" data-action="strategy-slot" data-value="'+slot+'">'+slotLabel(slot)+' '+(slot==='opening'?'开盘':'午后')+'</button>').join('')+'</div>';}
@@ -486,9 +515,9 @@ let dualBusy=false,dualPlans={},dualError={},dualSelected={short:new Set(),wave:
 const strategyType=()=>accountView==='robot'?'wave':'short';
 function renderDual(){
  const type=strategyType(),cfg=STRATEGIES[type],plan=dualPlans[type]||(type==='wave'?botAccount?.wavePlan:state.shortPlan),selection=dualSelected[type],names=Object.fromEntries(MODES[type]),labels={OPEN:'开仓',ADD:'加仓',REDUCE:'减仓',CLEAR:'清仓',HOLD:'观察'};
- const section=(title,rows)=>'<section class="panel"><div class="panel-head"><h2>'+title+'</h2><span class="count">'+rows.length+'只</span></div>'+(!rows.length?'<p>暂无有效标的</p>':'<div class="table-wrap"><table class="data-table"><thead><tr><th>选择</th><th>证券 / 行业</th><th>参考价 / 时点</th><th>开仓模式与条件</th><th>建议 / 数量</th><th>执行限制</th></tr></thead><tbody>'+rows.map(r=>{const key=r.code+':'+r.action;return '<tr><td>'+(r.action==='HOLD'?'--':'<input type="checkbox" aria-label="选择 '+e(r.name)+'" data-strategy-select="'+e(key)+'" '+(selection.has(key)?'checked':'')+'>')+'</td><td><button class="section-action" data-action="radar-stock" data-code="'+e(r.code)+'" data-name="'+e(r.name)+'">'+e(r.name)+'</button><small>'+e(r.code)+' · '+e(r.sector)+(r.hotRank?' · 人气 '+e(r.hotRank):'')+'</small><small>'+num(r.held)+'股 · '+pnlPct(r.pnl)+'</small></td><td>'+pnlMoney(r.price)+'<small>'+e(r.priceKind)+' · '+e(r.referenceDate||'待核')+'</small><small>MA20 '+pnlMoney(r.m20)+' / MA60 '+pnlMoney(r.m60)+'</small></td><td>'+e(r.passed.map(id=>names[id]||id).join(' / ')||'暂未满足')+''+(type==='short'?'<small>已完成连板估算 '+(r.streak??'待核')+'</small>':'')+(r.checkScore?'<small>条件确认度 '+e(r.checkScore.score)+'% · 证据覆盖 '+e(r.checkScore.coverage)+'%（非胜率）</small>':'')+'<details><summary>展开逐项条件</summary>'+r.modes.map(m=>'<p><b>'+e(m.id+' '+names[m.id])+' · '+(m.pass?'通过':'未通过')+'</b>'+m.checks.map(c=>'<small>'+e((c.pass===true?'通过':c.pass===false?'不通过':'待核')+' · '+c.name+'：'+c.detail)+'</small>').join('')+'</p>').join('')+'</details></td><td><strong>'+e(labels[r.action])+'</strong><small>'+e(r.reason)+'</small><small>'+num(r.quantity)+'股</small></td><td>'+e(r.gates.join('；')||'可重新核验执行')+'</td></tr>';}).join('')+'</tbody></table></div>')+'</section>';
+ const section=(title,rows)=>'<section class="panel"><div class="panel-head"><h2>'+title+'</h2><span class="count">'+rows.length+'只</span></div>'+(!rows.length?'<p>暂无有效标的</p>':'<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>选择</th><th>证券 / 行业</th><th>参考价 / 时点</th><th>开仓模式与条件</th><th>建议 / 数量</th><th>执行限制</th></tr></thead><tbody>'+rows.map(r=>{const key=r.code+':'+r.action;return '<tr><td>'+(r.action==='HOLD'?'--':'<input type="checkbox" aria-label="选择 '+e(r.name)+'" data-strategy-select="'+e(key)+'" '+(selection.has(key)?'checked':'')+'>')+'</td><td><button class="section-action" data-action="radar-stock" data-code="'+e(r.code)+'" data-name="'+e(r.name)+'">'+e(r.name)+'</button><small>'+e(r.code)+' · '+e(r.sector)+(r.hotRank?' · 人气 '+e(r.hotRank):'')+'</small><small>'+num(r.held)+'股 · '+pnlPct(r.pnl)+'</small></td><td>'+pnlMoney(r.price)+'<small>'+e(r.priceKind)+' · '+e(r.referenceDate||'待核')+'</small><small>MA20 '+pnlMoney(r.m20)+' / MA60 '+pnlMoney(r.m60)+'</small></td><td>'+e(r.passed.map(id=>names[id]||id).join(' / ')||'暂未满足')+''+(type==='short'?'<small>已完成连板估算 '+(r.streak??'待核')+'</small>':'')+(r.checkScore?'<small>条件确认度 '+e(r.checkScore.score)+'% · 证据覆盖 '+e(r.checkScore.coverage)+'%（非胜率）</small>':'')+'<details data-detail-key="'+e(key)+'"><summary>展开逐项条件</summary>'+r.modes.map(m=>'<p><b>'+e(m.id+' '+names[m.id])+' · '+(m.pass?'通过':'未通过')+'</b>'+m.checks.map(c=>'<small>'+e((c.pass===true?'通过':c.pass===false?'不通过':'待核')+' · '+c.name+'：'+c.detail)+'</small>').join('')+'</p>').join('')+'</details></td><td><strong>'+e(labels[r.action])+'</strong><small>'+e(r.reason)+'</small>'+(r.sentiment?'<small class="compass-row-note">'+e(r.sentiment.label)+' · '+e(r.sentiment.count)+'帖</small>':'')+'<small>'+num(r.quantity)+'股</small></td><td>'+e(r.gates.join('；')||'可重新核验执行')+'</td></tr>';}).join('')+'</tbody></table></div>')+'</section>';
  const queued=type==='short'?state.shortIntent:botAccount?.waveIntent;
- return '<section class="panel"><div class="panel-head"><div><h2>'+cfg.label+'策略工作台</h2><p>休市 / 集合竞价 / 连续交易均可刷新；仅连续交易有效报价可成交</p></div><div class="action-row"><button class="btn primary" data-action="dual-refresh" '+(dualBusy?'disabled':'')+'>刷新处理建议</button><button class="btn subtle" data-action="dual-execute" '+(dualBusy||!selection.size?'disabled':'')+'>选择执行（'+selection.size+'）</button>'+(queued&&type==='short'?'<button class="btn subtle" data-action="dual-resume">恢复待核验选择</button>':'')+'</div></div><p>开仓模式：'+e(MODES[type].map(([id,n])=>id+' '+n).join(' · '))+'</p><p class="hint">持仓上限 '+cfg.maxPositions+'只 · 单股 '+cfg.maxStock*100+'% · 总仓 '+cfg.maxTotal*100+'% · 止损 '+cfg.stop*100+'% · 回撤 '+cfg.trail*100+'%。'+(type==='wave'?'波段账本在GitHub；执行须在GitHub授权页面提交选择。基本面证据缺失不开放买入。':'短线本地独立账本，休市选择保留待核验，不补记成交。')+'</p>'+(dualError[type]?'<p class="hint">'+e(dualError[type])+'</p>':'')+(queued?'<p class="hint">待核验选择：'+e(queued.selected.join('、'))+' · '+e(queued.createdAt)+'</p>':'')+(plan&&plan.version!==cfg.version?'<p class="hint">旧版计划，仅供历史参考；请刷新新版策略。</p>':'')+(plan?.regime?'<p class="hint">环境：'+e(plan.regime.state)+' · 新增买入总仓上限 '+e(Math.round(plan.regime.cap*100))+'% · '+e(plan.regime.source)+'（不是完整市场情绪）</p>':'')+(plan?'<p>'+e(plan.phase)+' · '+e(plan.checkedAt)+' · 完整日K '+e(plan.completedDate||'未核验')+'</p><small>'+e(plan.warning||'')+'</small>':'<p>尚未刷新策略</p>')+'</section>'+(plan?section('持仓处理',plan.rows.filter(r=>r.held>0))+section('新标的发现与开仓判断',plan.rows.filter(r=>!r.held))+(plan.results?.length?'<section class="panel"><h2>执行结果</h2>'+plan.results.map(r=>'<p>'+e(r.code+' · '+r.status+' · '+r.reason)+'</p>').join('')+'</section>':''):'');
+ return '<section class="panel"><div class="panel-head"><div><h2>'+cfg.label+'策略工作台</h2><p>休市 / 集合竞价 / 连续交易均可刷新；仅连续交易有效报价可成交</p></div><div class="action-row"><button class="btn primary" data-action="dual-refresh" '+(dualBusy?'disabled':'')+'>刷新处理建议</button><button class="btn subtle" data-action="dual-execute" '+(dualBusy||!selection.size?'disabled':'')+'>选择执行（'+selection.size+'）</button>'+(queued&&type==='short'?'<button class="btn subtle" data-action="dual-resume">恢复待核验选择</button>':'')+'</div></div><p>开仓模式：'+e(MODES[type].map(([id,n])=>id+' '+n).join(' · '))+'</p><p class="hint">持仓上限 '+cfg.maxPositions+'只 · 单股 '+cfg.maxStock*100+'% · 总仓 '+cfg.maxTotal*100+'% · 止损 '+cfg.stop*100+'% · 回撤 '+cfg.trail*100+'%。'+(type==='wave'?'波段账本在GitHub；执行须在GitHub授权页面提交选择。基本面证据缺失不开放买入。':'短线本地独立账本，休市选择保留待核验，不补记成交。')+'</p>'+(dualError[type]?'<p class="hint">'+e(dualError[type])+'</p>':'')+(queued?'<p class="hint">待核验选择：'+e(queued.selected.join('、'))+' · '+e(queued.createdAt)+'</p>':'')+(plan&&plan.version!==cfg.version?'<p class="hint">旧版计划，仅供历史参考；请刷新新版策略。</p>':'')+(plan?.regime?'<p class="hint">环境：'+e(plan.regime.state)+' · 新增买入总仓上限 '+e(Math.round(plan.regime.cap*100))+'% · '+e(plan.regime.source)+'（不是完整市场情绪）</p>':'')+(plan?'<p>'+e(plan.phase)+' · '+e(plan.checkedAt)+' · 完整日K '+e(plan.completedDate||'未核验')+'</p><details data-detail-key="strategy-warnings"><summary>数据覆盖与检查说明</summary><p>'+e(plan.warning||'')+'</p></details>':'<p>尚未刷新策略</p>')+(plan?.community?'<div class="compass-brief"><strong>社区风向 · '+e(plan.community.state)+'</strong><span> '+e(plan.community.confidence)+' · '+e(plan.community.total)+'帖</span><p>'+e(plan.community.reason)+'</p><button class="btn mini subtle" data-page="radar">市场雷达</button></div>':'')+'</section>'+(plan?workspaceView.models==='held'?section('持仓处理',plan.rows.filter(r=>r.held>0)):workspaceView.models==='candidates'?section('新标的发现与开仓判断',plan.rows.filter(r=>!r.held).sort((a,b)=>Number(b.executable)-Number(a.executable)||Number(Boolean(b.sentiment))-Number(Boolean(a.sentiment)))):workspaceView.models==='results'?'<section class="panel"><h2>执行结果</h2>'+((plan.results||[]).map(r=>'<p>'+e(r.code+' · '+r.status+' · '+r.reason)+'</p>').join('')||'<p>本次无执行记录</p>')+'</section>':'':'');
 }
 async function loadWaveEvidence(){try{const r=await fetch('./data/wave-evidence.json',{cache:'no-store'});if(r.ok)return (await r.json()).securities||{};}catch{}return {};}
 async function runDual(execute=false){
@@ -524,9 +553,12 @@ function renderAccountBenchmarks(type){
  const names=Object.fromEntries(MODES[type]),rows=benchmarksFor(type);
  return '<section class="panel"><div class="panel-head"><div><h2>'+e(STRATEGIES[type].label)+'模型 · 历史标杆个股</h2><p>仅为带来源的历史研究样本，不代表完整模型通过、历史成交、胜率或当前荐股。</p></div><span class="count">'+rows.length+'个</span></div><div class="model-grid">'+rows.map(b=>'<article class="model-card"><span class="model-no">'+e(b.id+' / '+names[b.id])+'</span><h3>'+e(b.name)+' <small>'+e(b.code)+'</small></h3><div class="model-type">'+e(b.period)+'</div><p>'+e(b.fact)+'</p><p><b>按现行模型复核：</b>'+e(b.verify)+'</p><div class="risk">'+e(b.status)+' · 不参与自动选股或下单</div><p>'+b.sources.map((url,i)=>'<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">历史来源 '+(i+1)+' ↗</a>').join(' · ')+'</p></article>').join('')+'</div></section>';
 }
-function renderModels(){return heading('MODELS','策略中心','短线与波段 · 任意时段刷新，逐股选择模拟执行')+accountTabs()+renderDual()+renderAccountBenchmarks(strategyType())+'<details class="panel strategy-archive"><summary>旧版 M1–M5 研究档案（非当前账户标杆）</summary>'+renderEvidenceModels()+'</details>';}
+function renderModels(){
+ const tab=workspaceView.models;
+ return heading('MODELS','策略中心','短线与波段 · 分区查看，逐股选择模拟执行')+accountTabs()+workspaceTabs('models')+(tab==='research'?renderAccountBenchmarks(strategyType()):tab==='archive'?'<section class="panel"><h2>旧版 M1–M5 研究档案（非当前账户标杆）</h2></section>'+renderEvidenceModels():renderDual());
+}
 function renderTrades(){if(accountView==='robot')return heading('LEDGER','成交流水','波段账户 · GitHub只读成交记录','<button class="btn subtle" data-action="refresh-bot">刷新账本</button>')+accountTabs()+renderBotTrades();return `${heading('LEDGER','成交流水','短线账户 · 本地模拟成交记录','<button class="btn primary" data-action="open-trade">＋ 模拟下单</button><button class="btn subtle" data-action="import">导入备份</button><button class="btn subtle" data-action="reset">恢复初始盘</button>')}
-${accountTabs()}<section class="panel"><div class="panel-head"><div><h2>交易流水</h2><p>按成交时间排序 · T+1交割约束</p></div><span class="count">${state.trades.length} 笔</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>单号 / 日期</th><th>证券</th><th>方向</th><th>数量</th><th>成交价</th><th>成交金额</th><th>费用</th><th>说明</th></tr></thead><tbody>${[...state.trades].reverse().map(t=>`<tr><td>${e(t.id)}<small>${e(t.date)}</small></td><td class="name">${e(stock(t.code).name)}<small>${e(t.code)}</small></td><td class="${t.side==='BUY'?'up':'down'}">${t.side==='BUY'?'买入':'卖出'}</td><td>${num(t.quantity)}</td><td>¥${t.price.toFixed(2)}</td><td>${money(t.gross)}</td><td>${money(t.fee)}</td><td>${t.seed?'<span class="tag">历史快照初始化</span>':[manualVersion('opening'),MANUAL_VERSION].includes(t.strategyVersion)?'<span class="tag">'+(t.strategyVersion===manualVersion('opening')?'09:35':'14:30')+'手动策略</span><small>'+e(t.reason)+'</small>':/^SHORT-v\d+$/.test(t.strategyVersion||'')?'<span class="tag">短线策略</span><small>'+e(t.reason)+'</small>':t.strategyVersion===HOLD_POLICY.version?'<span class="tag">开盘自动风控</span><small>'+e(t.reason)+'</small>':'<span class="tag">手动模拟成交</span>'}</td></tr>`).join('')}</tbody></table></div><div class="hint">模拟费率：佣金 0.025%（最低5元），过户费 0.001%，卖出印花税 0.05%。仅供参考测算。</div></section>`;}
+${accountTabs()}<section class="panel"><div class="panel-head"><div><h2>交易流水</h2><p>按成交时间排序 · T+1交割约束</p></div><span class="count">${state.trades.length} 笔</span></div>${ledgerControls(state.trades)}<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>单号 / 日期</th><th>证券</th><th>方向</th><th>数量</th><th>成交价</th><th>成交金额</th><th>费用</th><th>说明</th></tr></thead><tbody>${ledgerSlice(state.trades).map(t=>`<tr><td>${e(t.id)}<small>${e(t.date)}</small></td><td class="name">${e(stock(t.code)?.name||t.name||t.code)}<small>${e(t.code)}</small></td><td class="${t.side==='BUY'?'up':'down'}">${t.side==='BUY'?'买入':'卖出'}</td><td>${num(t.quantity)}</td><td>¥${t.price.toFixed(2)}</td><td>${money(t.gross)}</td><td>${money(t.fee)}</td><td>${t.seed?'<span class="tag">历史快照初始化</span>':[manualVersion('opening'),MANUAL_VERSION].includes(t.strategyVersion)?'<span class="tag">'+(t.strategyVersion===manualVersion('opening')?'09:35':'14:30')+'手动策略</span><small>'+e(t.reason)+'</small>':/^SHORT-v\d+$/.test(t.strategyVersion||'')?'<span class="tag">短线策略</span><small>'+e(t.reason)+'</small>':t.strategyVersion===HOLD_POLICY.version?'<span class="tag">开盘自动风控</span><small>'+e(t.reason)+'</small>':'<span class="tag">手动模拟成交</span>'}</td></tr>`).join('')}</tbody></table></div><div class="hint">模拟费率：佣金 0.025%（最低5元），过户费 0.001%，卖出印花税 0.05%。仅供参考测算。</div></section>`;}
 let tradeEpoch=0,tradeRows=new Map(),tradeSecurity=null,tradeQuote=null,tradeBusy=false;
 function tradeStatus(message){$('#trade-status').textContent=message;}
 function tradePreviewResult(){return manualPreviewCheck(state,{security:tradeSecurity,quote:tradeQuote,side:$('input[name="side"]:checked')?.value,quantity:Number($('#trade-qty').value),previewPrice:Number($('#trade-price').value)});}
@@ -601,7 +633,7 @@ async function bootstrap(){initTheme();state=load();const initialized=await edit
  document.addEventListener('click',evt=>{const btn=evt.target.closest('button');if(!btn)return;if(btn.dataset.page){page=btn.dataset.page;render();if(page==='charts')requestChart();if(page==='market'){refreshMarket();requestIndexChart();}if(page==='quotes')refreshTerminal(false,()=>{if(page==='quotes')render();});if((page==='models'||page==='trades'||page==='watchlist'&&accountView==='robot')&&uiPrefs.autoBotRefresh)refreshBot();if(page==='watchlist'&&uiPrefs.autoQuotes)refreshQuotes();if(page==='models')refreshMorning();if(page==='radar')refreshRadar({onUpdate:()=>{if(page==='radar')render();}});window.scrollTo(0,0);return;}if(btn.dataset.close){$('#'+btn.dataset.close).close();return;}
  if(btn.dataset.action?.startsWith('radar-')){
   handleRadarClick(btn,{
-    onUpdate:()=>{if(page==='radar')render();},
+    onUpdate:()=>{if(page==='radar'){if(['radar-tab','radar-community-tab','radar-compass-topic','radar-ladder-tier'].includes(btn.dataset.action))$('#main').dataset.viewKey='';render();if(btn.dataset.action==='radar-tab')window.scrollTo(0,0);}},
     openStock:(code,name)=>{
       externalStockLookup.set(code,{code,name,price:null});
       chartCode=code;chartPeriod='minute';page='charts';render();requestChart();window.scrollTo(0,0);
@@ -625,6 +657,9 @@ async function bootstrap(){initTheme();state=load();const initialized=await edit
   });return;
  }
  switch(btn.dataset.action){
+case'workspace-tab':{const group=btn.dataset.group,id=btn.dataset.value;if(group!==page||!WORKSPACE_SECTIONS[group]?.some(([key])=>key===id))break;workspaceView[group]=id;render();window.scrollTo(0,0);break;}
+case'ledger-side':if(['all','BUY','SELL'].includes(btn.dataset.value)){ledgerSide=btn.dataset.value;ledgerPage=1;render();}break;
+case'ledger-page':ledgerPage+=btn.dataset.value==='prev'?-1:1;render();break;
 case'dual-refresh':runDual(false);break;
 case'dual-execute':runDual(true);break;
 case'dual-resume':if(state.shortIntent){dualSelected.short=new Set(state.shortIntent.selected);render();}break;
@@ -632,9 +667,11 @@ case'strategy-slot':strategySlot=btn.dataset.value==='opening'?'opening':'aftern
 case'manual-afternoon-preview':runManualAfternoon(false);break;
 case'manual-afternoon-execute':runManualAfternoon(true);break;
 case'equity-refresh':updateEquity(accountView==='robot',true);render();break;
-case'account-switch':accountView=btn.dataset.value==='robot'?'robot':'manual';monitorFilter='all';render();if(accountView==='robot')refreshBot(true);break;
-case'monitor-filter':if(['all','risk','quote','sellable'].includes(btn.dataset.value)){monitorFilter=btn.dataset.value;render();}break;
-case'monitor-direction':monitorDescending=!monitorDescending;render();break;
+case'account-switch':accountView=btn.dataset.value==='robot'?'robot':'manual';monitorFilter='all';monitorPage=1;ledgerPage=1;ledgerSide='all';render();if(accountView==='robot')refreshBot(true);break;
+case'monitor-filter':if(['all','risk','quote','sellable'].includes(btn.dataset.value)){monitorFilter=btn.dataset.value;monitorPage=1;render();}break;
+case'monitor-direction':monitorDescending=!monitorDescending;monitorPage=1;render();break;
+case'monitor-layout':if(['table','cards'].includes(btn.dataset.value)){monitorLayout=btn.dataset.value;monitorPage=1;render();}break;
+case'monitor-page':monitorPage+=btn.dataset.value==='prev'?-1:1;render();break;
 case'settings-theme':{
  const theme=btn.dataset.value==='light'?'light':'dark';
  applyTheme(theme,{root:document.documentElement,button:document.getElementById('theme-toggle'),
@@ -703,7 +740,7 @@ case'reset':if(confirm('恢复到11月19日的7笔初始模拟成交？当前所
   toast('设置已保存');
   return;
  }
-const sel=evt.target;if(sel.dataset.action==='monitor-sort'){monitorSort=sel.value;monitorDescending=sel.value!=='name';render();return;}if(sel.dataset.action==='chart-select'){chartCode=sel.value;render();requestChart();return;}if(sel.dataset.action==='signal'){transaction(next=>{const code=sel.dataset.code,id=sel.dataset.model,index=Number(sel.dataset.index);if(!next.signals[code])next.signals[code]={};if(!next.signals[code][id])next.signals[code][id]=MODEL_DEFINITIONS.find(m=>m.id===id).checks.map(()=>0);next.signals[code][id][index]=Number(sel.value);return {message:'模型证据状态已更新'};});}});
+const sel=evt.target;if(sel.dataset.action==='monitor-sort'){monitorSort=sel.value;monitorDescending=sel.value!=='name';monitorPage=1;render();return;}if(sel.dataset.action==='chart-select'){chartCode=sel.value;render();requestChart();return;}if(sel.dataset.action==='signal'){transaction(next=>{const code=sel.dataset.code,id=sel.dataset.model,index=Number(sel.dataset.index);if(!next.signals[code])next.signals[code]={};if(!next.signals[code][id])next.signals[code][id]=MODEL_DEFINITIONS.find(m=>m.id===id).checks.map(()=>0);next.signals[code][id][index]=Number(sel.value);return {message:'模型证据状态已更新'};});}});
  if(uiPrefs.autoQuotes)refreshQuotes();
  planPoll();
  document.addEventListener('pointermove',evt=>showMinutePoint(evt.target));
@@ -751,13 +788,14 @@ function renderCharts(){
  const first=data?.bars[0],last=data?.bars.at(-1);
  const detail=last?(chartPeriod==='minute'?'采样 '+e(last.date)+' · 现价 ¥'+last.price.toFixed(2):'周期 '+e(last.date)+' · 开 ¥'+last.open.toFixed(2)+' · 高 ¥'+last.high.toFixed(2)+' · 低 ¥'+last.low.toFixed(2)+' · 收 ¥'+last.close.toFixed(2)):'无有效行情数据';
  return heading('CHARTS',e(s.name)+' · '+e(s.code),'分时与K线走势图表','<button class="btn subtle" data-action="quotes-refresh">刷新报价</button><button class="btn primary" data-action="chart-refresh">刷新图表</button>')+
- '<section class="panel"><div class="panel-head"><div><h2>短线账户 · 模拟交易</h2><p>当前个股 '+e(s.name)+' '+e(chartCode)+'，直接进入报价核验与下单。</p></div><div class="action-row"><button class="btn primary" data-action="open-trade" data-code="'+e(chartCode)+'" data-name="'+e(s.name)+'" data-side="BUY" '+(!validSymbol(chartCode)||s.halted?'disabled':'')+'>模拟买入</button><button class="btn subtle" data-action="open-trade" data-code="'+e(chartCode)+'" data-name="'+e(s.name)+'" data-side="SELL" '+(!positions(state).some(p=>p.code===chartCode)||s.halted?'disabled':'')+'>模拟卖出</button></div></div></section>'+
+ '<section class="panel"><div class="panel-head"><div><h2>短线账户 · 模拟交易</h2><p>当前个股 '+e(s.name)+' '+e(chartCode)+'，直接进入报价核验与下单。</p></div><div class="action-row"><button class="btn primary" data-action="open-trade" data-code="'+e(chartCode)+'" data-name="'+e(s.name)+'" data-side="BUY" '+(!validSymbol(chartCode)||s.halted?'disabled':'')+'>模拟买入</button><button class="btn subtle" data-action="open-trade" data-code="'+e(chartCode)+'" data-name="'+e(s.name)+'" data-side="SELL" '+(sellableQuantity(state,chartCode)<=0||s.halted?'disabled':'')+'>模拟卖出</button></div></div></section>'+
+ workspaceTabs('charts')+(workspaceView.charts==='account'?chartAccountHoldings():
  '<section class="panel chart-panel"><div class="chart-head"><div><div class="eyebrow">最新报价</div><strong class="chart-price">'+(Number.isFinite(price)?money(price):'--')+'</strong><div class="smallnote">'+e(stock(chartCode)?latestLabel(chartCode):(q?.source?q.source+'公开行情报价':'行情中心榜单报价'))+'</div></div><select class="chart-symbol" data-action="chart-select" aria-label="切换股票">'+(![...SECURITIES,...Object.values(state.securities||{})].some(x=>x.code===chartCode)?'<option value="'+e(chartCode)+'" selected>'+e(s.name)+' '+e(chartCode)+'</option>':'')+[...SECURITIES,...Object.values(state.securities||{})].map(x=>'<option value="'+x.code+'" '+(x.code===chartCode?'selected':'')+'>'+e(x.name)+' '+x.code+'</option>').join('')+'</select></div>'+
  '<div class="chart-tabs">'+periods.map(([id,label])=>'<button class="btn mini '+(chartPeriod===id?'primary':'subtle')+'" data-action="chart-period" data-period="'+id+'">'+label+'</button>').join('')+'</div>'+
  '<div class="chart-legend"><span>'+e(data?.source||'东方财富图表接口')+'</span><span>'+e(detail)+'</span><span>'+e(data?.adjustment||'原始走势')+'</span></div>'+
  '<div class="chart-canvas">'+chart+'</div><div class="chart-keys">'+(chartPeriod==='minute'?'<span class="chart-accent-primary">● 成交价</span><span class="chart-accent-secondary">● 分时均价</span><span>虚线：昨收参考</span>':'<span class="chart-accent-ma5">● MA5</span><span class="chart-accent-ma10">● MA10</span><span class="chart-accent-ma20">● MA20</span>')+'</div>'+
  (expired?'<div class="hint">当前展示历史获取的数据，图表暂未刷新。</div>':'')+
- '</section>'+chartAccountHoldings();
+ '</section>');
 }
 async function requestChart(force=false){
  const key=chartCode+':'+chartPeriod,stored=chartCache.get(key),ttl=chartPeriod==='minute'?45000:1800000;
@@ -805,7 +843,8 @@ function renderMarketDashboard(){
  const leaders=b.leaders.slice(0,10).map((x,i)=>`<tr><td>${i+1}</td><td><button class="rank-stock" data-action="open-external-chart" data-code="${x.code}">${e(x.name)}<small>${e(x.code)}</small></button></td><td class="${cls(x.pct)}">${signed(x.pct)}</td><td>${amountShort(x.turnover)}</td></tr>`).join('')||'<tr><td colspan="4">涨幅榜暂不可用</td></tr>';
  return heading('MARKET','大盘市场','主要指数、行业热度与市场资金方向','<button class="btn primary" data-action="index-refresh">刷新市场</button><button class="btn subtle" data-page="quotes">进入行情中心 ↗</button><button class="btn subtle" data-page="radar">市场雷达 ↗</button>')+
  `<div class="market-context">${e(sub)}${b.loading?' · 更新中':''}${b.errors.length?' · 部分数据源异常':''}</div>
- <div class="index-grid">${indexCards}</div>
+ ${workspaceTabs('market')}
+ ${workspaceView.market==='indices'?`<div class="index-grid">${indexCards}</div>
  <div class="market-grid">
   <section class="panel market-chart-box">
     <div class="panel-head"><div><h2>${e(selected.name)} · 指数走势</h2><p>分时与K线走势图</p></div><span class="tag">${e(selected.key)}</span></div>
@@ -818,13 +857,12 @@ function renderMarketDashboard(){
     <div class="market-kpi"><div><span>排名覆盖量</span><strong>${b.total!=null?num(b.total):'--'}</strong><small>股票统计样本</small></div><div><span>板块统计</span><strong>${b.sectors.length||'--'}</strong><small>前列板块数</small></div></div>
     <hr class="divider"><h3 class="minor-title">市场涨跌家数</h3>${breadthHtml}
   </section>
- </div>
- <div class="market-grid bottom">
+ </div>`:`<div class="market-grid bottom">
   <section class="panel"><div class="panel-head"><div><h2>行业涨幅榜</h2><p>按板块涨跌幅排序</p></div></div><div class="sector-list">${industries}</div></section>
   <section class="panel"><div class="panel-head"><div><h2>A股涨幅前列</h2><p>全市场领涨个股</p></div><button class="section-action" data-page="quotes">完整榜单 ↗</button></div>
    <div class="table-wrap"><table class="data-table market-leaders"><thead><tr><th>#</th><th>股票</th><th>涨跌幅</th><th>成交额</th></tr></thead><tbody>${leaders}</tbody></table></div>
   </section>
- </div>`+
+ </div>`}`+
  (b.errors.length?`<div class="hint">数据异常：${e(b.errors.join('；'))}。</div>`:'');
 }
 

@@ -32,6 +32,11 @@ class TestForum(unittest.TestCase):
         real_row=parse_list(t_real,'tgb',now)[0]
         self.assertEqual(real_row['id'],'2x0plT628UN');self.assertEqual(real_row['comments'],2);self.assertEqual(real_row['reads'],15)
         self.assertIn('08:30:00',real_row['publishedAt'])
+    def test_missing_counts_preserves_verified_title(self):
+        now=datetime(2026,11,24,1,tzinfo=timezone.utc)
+        t='<div><a href="/a/2wXTmYDlbQe">看多主线</a><time>11-24 08:30</time></div>'
+        row=parse_list(t,'tgb',now)[0]
+        self.assertIsNone(row['comments']);self.assertIsNone(row['reads'])
     def test_untrusted_link_and_missing_time(self):
         now=datetime(2026,11,24,1,tzinfo=timezone.utc)
         self.assertEqual(parse_list('<div><a href="https://other.com/123456.html">看多</a> 1 / 2 11-24 08:59</div>','hupu',now),[])

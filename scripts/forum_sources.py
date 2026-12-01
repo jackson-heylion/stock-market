@@ -71,12 +71,12 @@ def parse_list(raw,key,now):
     if len(post_dates)==1: dates=post_dates
    counts=re.findall(r'(?<![\d.])(\d{1,10})\s*/\s*(\d{1,10})(?!\d)',text)
    ids={l[0] for p in n.walk() if p.tag=='a' and (l:=safe_link(p.attrs.get('href',''),spec))}
-   if len(dates)==1 and len(counts)==1 and ids=={pid}:
+   if len(dates)==1 and len(counts)<=1 and ids=={pid}:
     t=stamp(dates[0],now)
     if t:
-     comments,reads=map(int,counts[0])
-     if max(comments,reads)<=10**9:
-      out[pid]={'id':pid,'title':title,'publishedAt':t.isoformat(),'timeKind':spec['kind'],'source':spec['name'],'code':key,'board':spec['board'],'url':url,'reads':reads,'comments':comments}
+     comments,reads=map(int,counts[0]) if counts else (None,None)
+     if counts and max(comments,reads)>10**9: comments=reads=None
+     out[pid]={'id':pid,'title':title,'publishedAt':t.isoformat(),'timeKind':spec['kind'],'source':spec['name'],'code':key,'board':spec['board'],'url':url,'reads':reads,'comments':comments}
     break
    n=n.parent
  return sorted(out.values(),key=lambda p:p['publishedAt'],reverse=True)[:100]
