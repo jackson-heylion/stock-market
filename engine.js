@@ -39,6 +39,16 @@ export function positions(state){
   }
   return Object.values(p).filter(p=>p.quantity>0);
 }
+// A-share T+1 locks only today's purchases. Today's sales consume eligible older shares.
+export function sellableQuantity(state,code,date=shDate()){
+ let available=0;
+ for(const t of state.trades||[]){
+   if(t.code!==code||t.date>date)continue;
+   if(t.side==='BUY'&&t.date<date)available+=t.quantity;
+   else if(t.side==='SELL')available-=t.quantity;
+ }
+ return Math.max(0,available);
+}
 export function executeTrade(state,{code,side,quantity,price,date=shDate(),seed=false}){
   const s=registeredStock(state,code);
   if(!s) return {ok:false,error:'未知证券代码'};
@@ -53,8 +63,8 @@ export function executeTrade(state,{code,side,quantity,price,date=shDate(),seed=
   if(side==='SELL'){
     const p=positions(state).find(p=>p.code===code);
     if(!p||p.quantity<quantity)return {ok:false,error:'持仓数量不足'};
-    // Conservative: if a security was bought today, do not sell any shares today.
-    if(p.lastBuyDate>=date)return {ok:false,error:'A股T+1：该股票当日买入后不可当日卖出'};
+    const available=sellableQuantity(state,code,date);
+    if(quantity>available)return {ok:false,error:'A股T+1：当日买入股数不可卖出，当前可卖 '+available+' 股'};
   }
   const item={id:`T${String(state.trades.length+1).padStart(4,'0')}`,code,side,quantity,price,date,gross,fee,seed:!!seed};
   state.cash=round2(state.cash+(side==='BUY'? -gross-fee:gross-fee));
