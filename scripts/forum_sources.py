@@ -76,8 +76,7 @@ def parse_list(raw,key,now):
     if t:
      comments,reads=map(int,counts[0]) if counts else (None,None)
      if counts and max(comments,reads)>10**9: comments=reads=None
-     if True:
-      out[pid]={'id':pid,'title':title,'publishedAt':t.isoformat(),'timeKind':spec['kind'],'source':spec['name'],'code':key,'board':spec['board'],'url':url,'reads':reads,'comments':comments}
+     out[pid]={'id':pid,'title':title,'publishedAt':t.isoformat(),'timeKind':spec['kind'],'source':spec['name'],'code':key,'board':spec['board'],'url':url,'reads':reads,'comments':comments}
     break
    n=n.parent
  return sorted(out.values(),key=lambda p:p['publishedAt'],reverse=True)[:100]
