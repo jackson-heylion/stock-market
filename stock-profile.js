@@ -52,6 +52,7 @@ export async function loadStockProfile(code,{fetchImpl=fetch,now=Date.now()}={})
  const down=ladder?.date?await getDownPool(ladder.date,fetchImpl).catch(()=>null):null;
  const downMatch=down?.find(x=>x.code===code);
  const headlines=(get(6)?.rows||[]).filter(x=>finite(x.time)&&x.time<=now&&now-x.time<=72*3600000&&(name!==code&&x.title.includes(name)||new RegExp('(^|[^0-9])'+code+'([^0-9]|$)').test(x.title))).slice(0,12);
+ const reasonHeadlines=headlines.filter(x=>/涨停原因|跌停原因|涨停解析|跌停解析|涨停揭秘|跌停揭秘/.test(x.title)&&ladder?.date===day(x.time));
  const report=community?communityReport(community.rows,{now,hours:24,board:code}):null;
- return {code,name,quote,membership,headlines,limit:{date:ladder?.date||null,up:match||null,broken:broken||null,down:downMatch||null,upKnown:!!ladder,downKnown:down!==null,historical:!!ladder?.historical},metrics:profileMetrics(get(0,[]),benchmark,quote,cut,code,name),community:report,communityAt:community?.receivedAt??null,communityHistorical:community?.historical??true,receivedAt:now,errors:tasks.map((t,i)=>t.status==='rejected'?['个股日K','基准日K','行情','板块','涨停池','社区','快讯'][i]:null).filter(Boolean)};
+ return {code,name,quote,membership,headlines,reasonHeadlines,limit:{date:ladder?.date||null,up:match||null,broken:broken||null,down:downMatch||null,upKnown:!!ladder,downKnown:down!==null,historical:!!ladder?.historical},metrics:profileMetrics(get(0,[]),benchmark,quote,cut,code,name),community:report,communityAt:community?.receivedAt??null,communityHistorical:community?.historical??true,receivedAt:now,errors:tasks.map((t,i)=>t.status==='rejected'?['个股日K','基准日K','行情','板块','涨停池','社区','快讯'][i]:null).filter(Boolean)};
 }
