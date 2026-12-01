@@ -1,4 +1,4 @@
-import {fetchTimeout,fetchEastmoneyJson,parseTrends,parseKline,parseTencentMinute,parseTencentKline,validPrice,chinaTimestamp} from './market.js';
+import {fetchTimeout,fetchEastmoneyJson,parseTrends,parseKline,parseTencentMinute,parseTencentKline,validPrice,chinaTimestamp,getHistory} from './market.js';
 
 // Stable exchange-qualified index keys: 000001 alone is ambiguous between the SSE index and an SZ stock.
 export const INDEXES=Object.freeze([
@@ -301,6 +301,28 @@ export async function getWatchQuotes(codes,fetchImpl=fetch){
   }
  }
  return rows;
+}
+// For visible rows only: derive missing interval returns from matching adjusted daily closes.
+// Never treat page-local enrichment as a complete market ranking.
+export function dailyIntervalReturns(bars,quoteDate,quotePrice){
+ const rows=[...bars].filter(b=>/^\d{4}-\d{2}-\d{2}$/.test(b.date)&&validPrice(b.close)&&b.date<=quoteDate).sort((a,b)=>a.date.localeCompare(b.date));
+ const last=rows.at(-1);
+ if(!last||last.date!==quoteDate||!validPrice(quotePrice)||Math.abs(last.close/quotePrice-1)>.005||new Set(rows.map(x=>x.date)).size!==rows.length)return {};
+ const calc=n=>rows.length>n?(last.close/rows.at(-n-1).close-1)*100:null;
+ return {fiveDayPct:calc(5),tenDayPct:calc(10)};
+}
+const intervalCache=new Map();
+export async function enrichIntervalReturns(rows,{historyLoader=getHistory,now=()=>Date.now()}={}){
+ const result=rows.map(r=>({...r}));let i=0;
+ const needed=result.filter(r=>Number.isFinite(r.quoteTime)&&validPrice(r.price)&&(!Number.isFinite(r.fiveDayPct)||!Number.isFinite(r.tenDayPct)));
+ const chinaDay=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+ await Promise.all(Array.from({length:Math.min(5,needed.length)},async()=>{while(i<needed.length){
+  const r=needed[i++],date=chinaDay(r.quoteTime),key=r.code+':'+date,old=intervalCache.get(key);let values;
+  if(old&&now()-old.at<300000&&Math.abs(old.price/r.price-1)<=.001)values=old.values;
+  else{try{const h=await historyLoader(r.code,'day');values=h.adjustment==='前复权'?dailyIntervalReturns(h.bars,date,r.price):{};}catch{values={};}
+   intervalCache.set(key,{at:now(),price:r.price,values});if(intervalCache.size>500)intervalCache.delete(intervalCache.keys().next().value);}
+  for(const k of ['fiveDayPct','tenDayPct'])if(!Number.isFinite(r[k])&&Number.isFinite(values[k])){r[k]=values[k];r.intervalSource='前复权日K补算';}
+ }}));return result;
 }
 export async function getMarketBreadth(fetchImpl=fetch){
  const targets=['1.000001','0.399001'];
