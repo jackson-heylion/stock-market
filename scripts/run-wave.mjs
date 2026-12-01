@@ -2,6 +2,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {validateBot} from '../bot.js';
 import {collectStrategy,planStrategy,applyWave} from '../dual-strategy.js';
 import {session} from '../market.js';
+import {parseCommunity} from '../community.js';
 const file='data/bot.json',account=validateBot(JSON.parse(readFileSync(file,'utf8'))),mode=process.env.WAVE_MODE||'review';
 const chosen=(process.env.WAVE_SELECTION||'').split(',').map(s=>s.trim()).filter(Boolean);
 if(chosen.length>30||chosen.some(s=>!/^(?:60|68|00|30)\d{4}:(?:OPEN|ADD|REDUCE|CLEAR)$/.test(s)))throw Error('无效指令，拒绝写入');
@@ -12,7 +13,8 @@ const evidence=JSON.parse(readFileSync('data/wave-evidence.json','utf8')).securi
 if(mode==='selected')state.waveIntent={selected:[...new Set(chosen)],createdAt:new Date().toISOString()};
 if(mode==='cancel')delete state.waveIntent;
 const pending=state.waveIntent;if(pending&&Date.now()-Date.parse(pending.createdAt)>96*3600000)delete state.waveIntent;
-const snapshot=await collectStrategy(state,'wave',{evidence,extraCodes:(state.waveIntent?.selected||[]).map(x=>x.split(':')[0])});
+const communityLoader=async()=>{try{return parseCommunity(JSON.parse(readFileSync('data/community.json','utf8')));}catch{return null;}};
+const snapshot=await collectStrategy(state,'wave',{evidence,communityLoader,extraCodes:(state.waveIntent?.selected||[]).map(x=>x.split(':')[0])});
 const now=Date.now(),plan=planStrategy(state,snapshot,'wave',now);
 if(session(now)==='open'&&['scheduled','selected'].includes(mode)){
  const keys=state.waveIntent?.selected||plan.rows.filter(r=>r.executable&&(mode!=='scheduled'||plan.phase==='连续交易')).map(r=>r.code+':'+r.action);
