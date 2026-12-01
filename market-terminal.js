@@ -73,7 +73,7 @@ export function renderTerminalRows(){
  const rows=terminalRowList();
  if(!rows.length){
   const msg=mt.loading?'正在检索证券目录':mt.error?'暂无匹配结果，请尝试代码或完整名称（数据源状态见下方）':'没有匹配的证券记录';
-  return '<tr><td class="mt-empty" colspan="14">'+terminalEsc(msg)+'</td></tr>';
+  return '<tr><td class="mt-empty" colspan="16">'+terminalEsc(msg)+'</td></tr>';
  }
  const followed=terminalFollowed();
  return rows.map((x,i)=>{
@@ -86,6 +86,8 @@ export function renderTerminalRows(){
    <td class="${terminalColor(x.change)} mt-number">${terminalSigned(x.change)}</td>
    <td class="${terminalColor(x.pct)} mt-number">${terminalPercent(x.pct)}</td>
    <td class="${terminalColor(x.speed)} mt-number">${terminalPercent(x.speed)}</td>
+   <td class="${terminalColor(x.fiveDayPct)} mt-number">${terminalPercent(x.fiveDayPct)}</td>
+   <td class="${terminalColor(x.tenDayPct)} mt-number">${terminalPercent(x.tenDayPct)}</td>
    <td class="${terminalColor(x.ytdPct)} mt-number">${terminalPercent(x.ytdPct)}</td>
    <td class="mt-number">${terminalUnit(Number.isFinite(x.volume)?x.volume*100:null)}</td>
    <td class="mt-number">${terminalMoney(x.turnover)}</td>
@@ -102,7 +104,7 @@ export function renderMarketTerminal(){
  const followed=terminalFollowed(),recent=terminalRecent();
  const header=[
   ['code','股票代码'],['name','股票名称'],['price','当前价'],['change','涨跌额'],['pct','涨跌幅'],['speed','涨速'],
-  ['ytdPct','年初至今'],['volume','成交量'],['turnover','成交额'],['turnoverRate','换手率'],
+  ['fiveDayPct','5日涨幅'],['tenDayPct','10日涨幅'],['ytdPct','年初至今'],['volume','成交量'],['turnover','成交额'],['turnoverRate','换手率'],
   ['peTtm','市盈率(TTM)'],['pb','市净率'],['marketCap','市值']
  ];
  const sortValue=(name)=>mt.sortKey===name?(mt.descending?' ▼':' ▲'):' ▾';
@@ -112,7 +114,7 @@ export function renderMarketTerminal(){
  ];
  const rankItems=[
   ['pct','涨幅排行'],['speed','涨速排行'],['change','涨跌额排行'],['turnover','成交额排行'],
-  ['volume','成交量排行'],['turnoverRate','换手率排行'],['ytdPct','年初至今排行'],['marketCap','市值排行']
+  ['volume','成交量排行'],['turnoverRate','换手率排行'],['fiveDayPct','5交易日涨幅排行'],['tenDayPct','10交易日涨幅排行'],['ytdPct','年初至今排行'],['marketCap','市值排行']
  ];
  const menus=(items,type)=>items.map(([id,label])=>`<button class="mt-side-item ${type==='scope'&&mt.view==='rank'&&mt.scope===id?'selected':''}${type==='sort'&&mt.view==='rank'&&mt.sortKey===id?' selected':''}" data-action="${type==='scope'?'mt-scope':'mt-sort-menu'}" data-value="${terminalEsc(id)}">${terminalEsc(label)}</button>`).join('');
  const sectors=(mt.sectors||[]).map(s=>`<button class="mt-side-item ${mt.view==='sector'&&mt.sectorCode===s.code?'selected':''}" data-action="mt-sector" data-code="${terminalEsc(s.code)}" data-name="${terminalEsc(s.name)}">${terminalEsc(s.name)}</button>`).join('');
