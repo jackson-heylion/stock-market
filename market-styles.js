@@ -25,8 +25,9 @@ export function analyzeStyles(input,{window=5}={}){
  ['streak','当前连板接力',ladder?positive.filter(x=>streakCodes.has(x.code)):null],
  ['cluster','人气抱团代理',hot.length?positive.filter(x=>hotCodes.has(x.code)):null],
  ['capacity','容量趋势代理',turnover.length?positive.filter(x=>largeCodes.has(x.code)):null],
- ['elastic','20cm高弹性',positive.filter(x=>/^(30|68)/.test(x.code))],
+ ['elastic','20cm板块高弹性',positive.filter(x=>/^(30|68)/.test(x.code)&&!/^ST|\*ST/.test(x.name))],
  ['small','小市值弹性',positive.filter(x=>finite(x.marketCap)&&x.marketCap<100e8)],
+ ['trend','5日与10日趋势共振',positive.filter(x=>finite(x.fiveDayPct)&&finite(x.tenDayPct)&&x.fiveDayPct>=8&&x.tenDayPct>=15&&x.tenDayPct>=x.fiveDayPct)],
  ['rotation','近期低涨幅启动代理',positive.filter(x=>finite(x.pct)&&x.pct>=3&&finite(x.tenDayPct)&&x.tenDayPct<10&&x.tenDayPct-x.pct<5)]
  ].map(([id,label,rows])=>rows===null?{id,label,count:null,share:null,mean:null,examples:[]}:summarize(rows,label,id,key,baseline,count));
  const industry=boards.filter(x=>finite(x[key])).sort((a,b)=>b[key]-a[key]),boardBase=mean(industry.map(x=>x[key]));
