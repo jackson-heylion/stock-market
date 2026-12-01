@@ -15,7 +15,7 @@ test('limit streak uses completed bars not intraday price',()=>{const b=bars.sli
 test('unselected symbols and stale quote do not trade',()=>{const a=empty();assert.equal(applyShort(a,snap,[],now).state.trades.length,0);assert.equal(applyShort(a,{...snap,quotes:{[code]:{...q,time:now-16000}}},[code+':OPEN'],now).state.trades.length,0);});
 
 test('v3 short relative strength, normalized growth cap and same-day version compatibility',()=>{
- const p=planStrategy(empty(),snap,'short',now);assert.equal(p.version,'SHORT-v5');assert.equal(p.regime.cap,.70);assert.equal(p.rows[0].checkScore.score,100);
+ const p=planStrategy(empty(),snap,'short',now);assert.equal(p.version,'SHORT-v6');assert.equal(p.regime.cap,.70);assert.equal(p.rows[0].checkScore.score,100);
  const weak={...snap,stocks:[{...s,sectorPct:9}]};assert.ok(!planStrategy(empty(),weak,'short',now).rows[0].passed.includes('S1'));
  const mode=analyzeSymbol(s,{...snap,quotes:{[code]:{...q,price:11.2}},ranks:{[code]:{...snap.ranks[code],price:11.2,high:11.25}}},'short',now).modes.find(x=>x.id==='S3');assert.equal(mode.checks.find(x=>x.name.includes('涨停幅度')).pass,true);
 });
@@ -101,4 +101,16 @@ test('community is advisory: bearish posts alone do not modify executable gates 
  assert.equal(plan.community.available,true);assert.equal(plan.rows[0].sentiment.kind,'divergence');assert.equal(plan.rows[0].executable,base.executable);assert.deepEqual(plan.rows[0].gates,base.gates);
  const old={...snap,community,quotes:{[code]:{...q,time:now-16000}}};
  assert.equal(planStrategy(empty(),old,'short',now).rows[0].executable,false);
+});
+
+test('short v6 does not force liquidation of a strong position held longer than five sessions',()=>{
+ const a=empty(),first=applyShort(a,snap,[code+':OPEN'],now);
+ assert.ok(first.ok);const held=first.state;
+ held.trades[0].date=bars.at(-10).date;
+ held.trades[0].reason='fixture';
+ const rising=bars.map((x,i)=>({...x,close:10.2+i*.006,open:10.2+i*.006,high:10.2+i*.006+.03,low:10.2+i*.006-.03}));
+ const last=rising.at(-1).close;
+ const quote={...q,price:last*1.02,prevClose:last},rank={...snap.ranks[code],price:quote.price,open:last,high:quote.price*1.001};
+ const p=planStrategy(held,{...snap,daily:{[code]:rising},quotes:{[code]:quote},ranks:{[code]:rank},stocks:[{...s,sectorPct:0}]},'short',now);
+ assert.equal(p.rows[0].holdingStrength.state,'持续强势');assert.equal(p.rows[0].action,'HOLD');assert.match(p.rows[0].reason,/继续持有/);
 });

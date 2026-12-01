@@ -5,8 +5,9 @@ import {getMarketIndices,getSectorLeaders,getWatchQuotes,getRankings,getMarketBr
 import {getHotRank} from './hot-rank.js';
 import {getCommunity} from './community.js';
 import {sentimentCompass,sentimentAdvice} from './sentiment-compass.js';
+import {stockCharacter,holdingStrength} from './stock-character.js';
 import {clock,fresh,round} from './afternoon-rules.js';
-export const STRATEGIES=Object.freeze({short:{label:'短线',version:'SHORT-v5',entry:.05,add:.05,maxStock:.15,maxTotal:.70,maxPositions:6,stop:.04,trail:.05,days:5,buys:4},wave:{label:'波段',version:'WAVE-v5',entry:.10,add:.05,maxStock:.25,maxTotal:.80,maxPositions:5,stop:.08,trail:.10,days:40,buys:2}});
+export const STRATEGIES=Object.freeze({short:{label:'短线',version:'SHORT-v6',entry:.05,add:.05,maxStock:.15,maxTotal:.70,maxPositions:6,stop:.04,trail:.05,days:null,buys:4},wave:{label:'波段',version:'WAVE-v6',entry:.10,add:.05,maxStock:.25,maxTotal:.80,maxPositions:5,stop:.08,trail:.10,days:40,buys:2}});
 export const MODES={short:[['S1','强势行业平台突破'],['S2','强势缩量回踩'],['S3','低位热点启动'],['S4','强势股分歧修复'],['S5','龙头换手接力']],wave:[['W1','业绩超预期'],['W2','供需周期复苏'],['W3','产业景气共振'],['W4','成长回调修复'],['W5','行业龙头趋势'],['W6','趋势缩量回踩再启动']]};
 const valid=n=>Number.isFinite(n)&&n>0,avg=a=>a.reduce((s,x)=>s+x,0)/a.length,ma=(b,n)=>b.length>=n?avg(b.slice(-n).map(x=>x.close)):null;
 const pct=(a,b)=>valid(a)&&valid(b)?(a/b-1)*100:null;
@@ -122,7 +123,8 @@ export function analyzeSymbol(s,snapshot,type,now,shock=priorShock(snapshot)){
   ];
  }
  const passed=modes.filter(m=>m.pass).map(m=>m.id);
- return {code:s.code,name:s.name,sector:s.sector||'待核',hotRank:s.hotRank??null,price,day,quoteTime:qfresh?q.time:null,priceKind:qfresh&&(open||auction)?phase(now)+'参考':'最近完整交易日收盘参考',referenceDate:qfresh&&(open||auction)?today:cut,m5,m10,m20,m60,m120,ratio,streak,modes,passed,rankFresh,aligned,openGap,belowOpen,draw,quote:qfresh?q:null,bars,evidence};
+ const character=aligned?stockCharacter(bars,snapshot.benchmark,{code:s.code,cutoff:cut,type}):{score:null,label:'日K未对齐'};
+ return {code:s.code,name:s.name,character,sectorRelative:sectorFresh&&Number.isFinite(day)&&Number.isFinite(s.sectorPct)?day-s.sectorPct:null,sector:s.sector||'待核',hotRank:s.hotRank??null,price,day,quoteTime:qfresh?q.time:null,priceKind:qfresh&&(open||auction)?phase(now)+'参考':'最近完整交易日收盘参考',referenceDate:qfresh&&(open||auction)?today:cut,m5,m10,m20,m60,m120,ratio,streak,modes,passed,rankFresh,aligned,openGap,belowOpen,draw,quote:qfresh?q:null,bars,evidence};
 }
 function holdingAction(h,a,type,now,account,regime){
  const p=STRATEGIES[type],price=a.price,pnl=pct(price,h.avgCost);
@@ -133,12 +135,16 @@ function holdingAction(h,a,type,now,account,regime){
  const heldBars=a.bars.filter(b=>b.date>=first),days=heldBars.length,peak=Math.max(price,...heldBars.map(b=>b.high)),fall=pct(price,peak);
  if(pnl<=-p.stop*100)return ['CLEAR','亏损达到'+p.stop*100+'%止损',1];
  if(type==='short'){
+  const strength=a.holdingStrength||{state:'证据不足',weak:0,strong:0};
   if(a.streak>=2&&Number.isFinite(a.day)&&a.day<=-3)return ['CLEAR','连板龙头断板转弱',1];
   if(a.streak>=1&&Number.isFinite(a.day)&&a.day<0&&valid(a.m5)&&price<a.m5)return ['REDUCE','断板跌破MA5',.5];
-  if(fall<=-p.trail*100&&pnl>0)return ['CLEAR','持仓区间高点回撤5%',1];
+  if(fall<=-10&&pnl>0)return ['CLEAR','浮盈高点回撤≥10%，硬保护',1];
+  if(fall<=-p.trail*100&&pnl>0&&strength.weak>=2)return ['CLEAR','浮盈回撤≥5%且多维转弱',1];
+  if(fall<=-p.trail*100&&pnl>0&&strength.state!=='持续强势')return ['REDUCE','浮盈回撤≥5%，保护利润',.5];
   if(a.rankFresh&&a.belowOpen&&a.draw<=-3&&a.day<0&&valid(a.m5)&&price<a.m5)return ['REDUCE','日内承接失败且跌破MA5',.5];
-  if(days>=3&&pnl<=0)return ['CLEAR','三日未盈利，时间止损',1];
-  if(days>=5)return ['CLEAR','达到短线持有上限5日',1];
+  if(strength.state==='明显转弱')return ['CLEAR','去弱留强：至少3项独立证据转弱',1];
+  if(strength.state==='分歧偏弱')return ['REDUCE','去弱留强：至少2项独立证据转弱',.5];
+  if(strength.state==='持续强势')return ['HOLD','去弱留强：趋势、相对强度或承接持续，继续持有',0];
   if(regime.shock?.active&&a.rankFresh&&pnl>=8&&a.openGap>=3&&a.belowOpen&&a.draw<=-(/^(30|68)/.test(a.code)?2.5:1.5))return ['REDUCE','极端上涨后高开回落，保护浮盈',.5];
   for(const threshold of [15,8])if(pnl>=threshold&&!list.some(t=>t.side==='SELL'&&t.date>=first&&t.reason?.includes('止盈'+threshold+'%')))return ['REDUCE','分批止盈'+threshold+'%',1/3];
  }else{
@@ -162,7 +168,8 @@ export function planStrategy(account,snapshot,type='short',now=Date.now()){
  const dailyBuys=(account.trades||[]).filter(t=>t.date===dt(now)&&t.side==='BUY'&&String(t.strategyVersion||t.modelId).startsWith(type==='short'?'SHORT-v':'WAVE-v')).length,rows=[];
  for(const s of stocks.values()){
   const h=by.get(s.code);if(!h&&!tradableName(s))continue;
-  const a=analyzeSymbol(s,snapshot,type,now,shock),[action,reason,fraction]=h?holdingAction(h,a,type,now,account,regime):a.passed.length?['OPEN',a.passed.join('/')+'条件满足',p.entry]:['HOLD','等待开仓条件',0];
+  const a=analyzeSymbol(s,snapshot,type,now,shock);a.holdingStrength=holdingStrength(a.aligned?a:{...a,bars:[],m5:null,m10:null},snapshot,now);
+  const [action,reason,fraction]=h?holdingAction(h,a,type,now,account,regime):a.passed.length?['OPEN',a.passed.join('/')+'条件满足',p.entry*(a.character?.score!==null&&a.character?.score<40?.5:1)]:['HOLD','等待开仓条件',0];
   const gates=[],buy=action==='OPEN'||action==='ADD',selling=action==='CLEAR'||action==='REDUCE',q=a.quote;
   if(action==='HOLD')gates.push('未触发交易');
   if(session(now)!=='open')gates.push('非连续交易时段，仅建议／待核验');
@@ -193,7 +200,7 @@ export function planStrategy(account,snapshot,type='short',now=Date.now()){
   const best=a.modes.map(m=>({id:m.id,score:Math.round(m.checks.filter(c=>c.pass===true).length/m.checks.length*100),coverage:Math.round(m.checks.filter(c=>c.pass!==null).length/m.checks.length*100)})).sort((a,b)=>b.score-a.score||b.coverage-a.coverage||a.id.localeCompare(b.id))[0];
   rows.push({...display,sentiment:sentimentAdvice(compass,s.code,session(now)==='open'&&a.quoteTime?a.day:null),checkScore:best,held:h?.quantity||0,pnl:h?pct(a.price,h.avgCost):null,action,reason,gates,quantity:qty,fillPrice:px,executable:action!=='HOLD'&&gates.length===0});
  }
- return {version:p.version,type,regime,community:{state:compass.state,score:compass.score,confidence:compass.confidence,total:compass.total,attentionChange:compass.attentionChange,directionChange:compass.directionChange,available:compass.available,asOf:compass.asOf,reason:compass.reason},date:dt(now),phase:phase(now),checkedAt:new Date(now).toISOString(),completedDate:snapshot.completedDate,warning:snapshot.warning||'',rows:rows.sort((a,b)=>Number(b.held>0)-Number(a.held>0)||Number(b.executable)-Number(a.executable)||b.passed.length-a.passed.length||b.checkScore.score-a.checkScore.score||b.checkScore.coverage-a.checkScore.coverage||a.code.localeCompare(b.code))};
+ return {version:p.version,type,regime,community:{state:compass.state,score:compass.score,confidence:compass.confidence,total:compass.total,attentionChange:compass.attentionChange,directionChange:compass.directionChange,available:compass.available,asOf:compass.asOf,reason:compass.reason},date:dt(now),phase:phase(now),checkedAt:new Date(now).toISOString(),completedDate:snapshot.completedDate,warning:snapshot.warning||'',rows:rows.sort((a,b)=>Number(b.held>0)-Number(a.held>0)||Number(b.executable)-Number(a.executable)||b.passed.length-a.passed.length||b.checkScore.score-a.checkScore.score||b.checkScore.coverage-a.checkScore.coverage||(b.character?.score??-1)-(a.character?.score??-1)||a.code.localeCompare(b.code))};
 }
 // Completed, validated daily bars only; live quotes/ranks/indices are never cached.
 // Cache is process-local, bounded, and keyed by provider, symbol, lookback and verified cutoff.
@@ -219,7 +226,7 @@ async function workerPool(items,limit,fn){
  await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(next<items.length){const item=items[next++];try{await fn(item);}catch{/* missing data remains missing; do not fabricate bars */}}}));
 }
 export async function collectStrategy(account,type,{proxy='',evidence={},extraCodes=[],now=()=>Date.now(),dailyLoader=getDailyBars,sectorLoader=getSectorLeaders,rankingLoader=getRankings,quoteLoader=getQuotes,rankLoader=getWatchQuotes,indexLoader=getMarketIndices,hotLoader=rankingLoader===getRankings?getHotRank:async()=>({rows:[]}),breadthLoader=indexLoader===getMarketIndices?getMarketBreadth:async()=>null,communityLoader=rankingLoader===getRankings?getCommunity:async()=>null}={}){
- const holds=holdRows(account,type),size=type==='wave'?150:35;
+ const holds=holdRows(account,type),size=150;
  const [benchmarkResult,groupsResult,rankingResult,gainersResult,hotResult,communityResult]=await Promise.allSettled([dailyLoader('sh000001',{limit:size}),sectorLoader({filter:s=>s.pct>0&&s.turnover>0,limit:3,size:30}),rankingLoader('turnover','all',{size:30}),type==='short'?rankingLoader('gainers','all',{size:30}):Promise.resolve({rows:[]}),type==='short'?hotLoader():Promise.resolve({rows:[]}),communityLoader()]);
  const benchmark=benchmarkResult.status==='fulfilled'?benchmarkResult.value:[],groups=groupsResult.status==='fulfilled'?groupsResult.value:[],ranking=rankingResult.status==='fulfilled'?rankingResult.value.rows:[];
  const community=communityResult.status==='fulfilled'?communityResult.value:null,compass=sentimentCompass(community,{now:now(),hours:6});

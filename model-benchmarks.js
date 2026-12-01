@@ -131,4 +131,99 @@ export const MODEL_BENCHMARKS = {
     }
   ]
 };
-export function benchmarksFor(type){return MODEL_BENCHMARKS[type]||[];}
+
+
+const CLASSICS=[
+  {
+    "type": "short",
+    "id": "S1",
+    "code": "600776",
+    "name": "东方通信",
+    "period": "2018-10 至 2019-03",
+    "fact": "5G题材反复突破、分歧后再走强；研究主线扩散与情绪风险。",
+    "verify": "以历史日K扫描形态，另核验当时可得行业、基本面、盘口及可成交性；不得用后见信息证明信号。",
+    "sources": [
+      "https://www.cs.com.cn/ssgs/gsxw/201904/t20190401_5935206.html"
+    ],
+    "status": "经典研究样本 · 非已验证交易信号"
+  },
+  {
+    "type": "short",
+    "id": "S4",
+    "code": "002855",
+    "name": "捷荣技术",
+    "period": "2023-08 至 2023-09",
+    "fact": "华为概念集中交易，连续强涨及接力分歧，适合研究强势股修复。",
+    "verify": "以历史日K扫描形态，另核验当时可得行业、基本面、盘口及可成交性；不得用后见信息证明信号。",
+    "sources": [
+      "https://www.stcn.com/article/detail/989835.html"
+    ],
+    "status": "经典研究样本 · 非已验证交易信号"
+  },
+  {
+    "type": "short",
+    "id": "S5",
+    "code": "002432",
+    "name": "九安医疗",
+    "period": "2021-11 至 2022-04",
+    "fact": "检测产品催化，数轮快速上涨，亦可复盘高位分歧和退潮。",
+    "verify": "以历史日K扫描形态，另核验当时可得行业、基本面、盘口及可成交性；不得用后见信息证明信号。",
+    "sources": [
+      "https://fund.eastmoney.com/a/202212272598091513.html"
+    ],
+    "status": "经典研究样本 · 非已验证交易信号"
+  },
+  {
+    "type": "wave",
+    "id": "W2",
+    "code": "300641",
+    "name": "正丹股份",
+    "period": "2024-01 至 2024-07",
+    "fact": "TMA供给收缩与景气变化形成显著上涨，研究周期兑现与估值风险。",
+    "verify": "以历史日K扫描形态，另核验当时可得行业、基本面、盘口及可成交性；不得用后见信息证明信号。",
+    "sources": [
+      "https://www.stcn.com/article/detail/1664951.html"
+    ],
+    "status": "经典研究样本 · 非已验证交易信号"
+  },
+  {
+    "type": "wave",
+    "id": "W3",
+    "code": "300274",
+    "name": "阳光电源",
+    "period": "2020-06 至 2021-07",
+    "fact": "新能源产业趋势带来长期上涨，适合研究趋势延续及景气变化。",
+    "verify": "以历史日K扫描形态，另核验当时可得行业、基本面、盘口及可成交性；不得用后见信息证明信号。",
+    "sources": [
+      "https://www.stcn.com/yq/yqsl/202204/t20220422_4405486.html"
+    ],
+    "status": "经典研究样本 · 非已验证交易信号"
+  },
+  {
+    "type": "wave",
+    "id": "W5",
+    "code": "600519",
+    "name": "贵州茅台",
+    "period": "2019-01 至 2020-12",
+    "fact": "消费龙头的长期趋势与机构共识，也适合研究估值扩张风险。",
+    "verify": "以历史日K扫描形态，另核验当时可得行业、基本面、盘口及可成交性；不得用后见信息证明信号。",
+    "sources": [
+      "https://www.cs.com.cn/zt/30year/05/202012/t20201209_6118824.html"
+    ],
+    "status": "经典研究样本 · 非已验证交易信号"
+  },
+  {
+    "type": "wave",
+    "id": "W6",
+    "code": "300750",
+    "name": "宁德时代",
+    "period": "2020-01 至 2021-12",
+    "fact": "新能源成长趋势的历史研究窗口；由日K扫描回踩再启动形态，不预设触发日期。",
+    "verify": "以历史日K扫描形态，另核验当时可得行业、基本面、盘口及可成交性；不得用后见信息证明信号。",
+    "sources": [
+      "https://finance.sina.cn/stock/ggyj/2022-02-13/detail-ikyakumy5738613.d.html"
+    ],
+    "status": "经典研究样本 · 非已验证交易信号"
+  }
+];
+export function benchmarksFor(type){return [...CLASSICS.filter(x=>x.type===type),...(MODEL_BENCHMARKS[type]||[])];}
