@@ -1,5 +1,6 @@
 
 import {SCOPES,SORT_COLUMNS,getRankings,getSectors,getWatchQuotes,searchStocks} from './market-center.js';
+import {getHotRankWithFallback} from './hot-rank.js';
 import {SECURITIES} from './seed.js';
 import {searchDirectoryStocks} from './stock-directory.js';
 import {readPrefs} from './preferences.js';
@@ -56,6 +57,7 @@ export function terminalRecent(){
 }
 
 export function terminalViewTitle(){
+ if(mt.view==='hot')return '热门人气股 TOP100';
  if(mt.view==='follow')return '我的关注';
  if(mt.view==='recent')return '最近访问';
  if(mt.view==='lookup')return '代码查询';
@@ -81,7 +83,7 @@ export function renderTerminalRows(){
   const position=(mt.page-1)*mt.size+i+1;
   return `<tr class="mt-row">
    <td class="mt-code"><button data-action="mt-chart" data-code="${terminalEsc(x.code)}">${x.exchange==='SH'?'SH':'SZ'}${terminalEsc(x.code)}</button></td>
-   <td class="mt-name"><button data-action="mt-chart" data-code="${terminalEsc(x.code)}">${terminalEsc(x.name)}</button>${Number.isFinite(x.price)?'':'<small>暂无报价</small>'}</td>
+   <td class="mt-name"><button data-action="mt-chart" data-code="${terminalEsc(x.code)}">${terminalEsc(x.name)}</button>${mt.view==='hot'?'<small>人气第 '+x.hotRank+' 名</small>':''}${Number.isFinite(x.price)?'':'<small>暂无报价</small>'}</td>
    <td class="${terminalColor(x.pct)} mt-number">${terminalFmt(x.price)}</td>
    <td class="${terminalColor(x.change)} mt-number">${terminalSigned(x.change)}</td>
    <td class="${terminalColor(x.pct)} mt-number">${terminalPercent(x.pct)}</td>
@@ -130,7 +132,7 @@ export function renderMarketTerminal(){
    ${makeSection('最近访问','<div class="mt-recent-actions"><button data-action="mt-view" data-value="recent">最近访问（'+recent.length+'）</button><button data-action="mt-clear-recent" '+(recent.length?'':'disabled')+'>清空</button></div>'+recentList)}
    ${makeSection('我的关注',`<button class="mt-side-item ${mt.view==='follow'?'selected':''}" data-action="mt-view" data-value="follow">关注股票（${followed.size}）</button>`)}
    ${makeSection('沪深股市',menus(marketSections,'scope'))}
-   ${makeSection('行情排行',menus(rankItems,'sort'))}
+   ${makeSection('行情排行',`<button class="mt-side-item ${mt.view==='hot'?'selected':''}" data-action="mt-view" data-value="hot">热门人气股 TOP100</button>`+menus(rankItems,'sort'))}
    ${makeSection('行业板块（东财）',`<button class="mt-side-item" data-action="mt-load-sectors">↻ 加载行业分类</button>${mt.sectorError?`<p class="mt-no-recent">${terminalEsc(mt.sectorError)}</p>`:''}${sectors}`)}
   </aside>
   <div class="mt-content">
@@ -139,7 +141,7 @@ export function renderMarketTerminal(){
     <div class="mt-pagesize"><span>每页显示：</span>${[30,60,90].map(v=>`<button data-action="mt-size" data-value="${v}" class="${mt.size===v?'selected':''}">${v}</button>`).join('')}</div>
    </div>
    <div class="mt-toolbar">
-    <div class="mt-heading"><strong>${terminalEsc(viewTitle)}</strong><span> · ${mt.view==='rank'?terminalEsc(SORT_COLUMNS[mt.sortKey]?.label||'涨跌幅'):'证券报价'}</span></div>
+    <div class="mt-heading"><strong>${terminalEsc(viewTitle)}</strong><span> · ${mt.view==='rank'?terminalEsc(SORT_COLUMNS[mt.sortKey]?.label||'涨跌幅'):mt.view==='hot'?'东方财富人气排名（非涨幅榜）':'证券报价'}</span></div>
     <div class="mt-utilities">
      <label class="mt-search-label"><span>⌕</span><input id="mt-search" type="search" value="${terminalEsc(mt.search)}" placeholder="全市场搜索：代码 / 名称 / 拼音" autocomplete="off"/></label>
      <button class="mt-lookup" data-action="mt-lookup">搜索</button>
@@ -173,6 +175,7 @@ export function terminalVisit(code,name){
 
 export function terminalSetScope(scope){
  if(!Object.hasOwn(SCOPES,scope))return false;
+ if(mt.sortKey==='hotRank'){mt.sortKey='pct';mt.descending=true;}
  Object.assign(mt,{view:'rank',scope,sectorCode:null,sectorLabel:'',page:1,rows:[],total:null,updatedAt:0,error:'',search:''});
  return true;
 }
@@ -190,11 +193,13 @@ export function refreshTerminal(force=false,rerender=()=>{}){
  mt.loading=true;
  const view=mt.view,scope=mt.scope,sectorCode=mt.sectorCode,sortKey=mt.sortKey,descending=mt.descending,page=mt.page,size=mt.size;
  const codes=view==='follow'?[...terminalFollowed()]:view==='recent'?terminalRecent().map(x=>x.code):view==='lookup'?mt.lookupCode?[mt.lookupCode]:[]:null;
- const request=view==='search'?searchDirectoryStocks(mt.search,{knownRows:[...mt.knownRows.values(),...terminalRecent()]}):codes!==null?codes.length?getWatchQuotes(codes):Promise.resolve([]):
+ const request=view==='hot'?getHotRankWithFallback():view==='search'?searchDirectoryStocks(mt.search,{knownRows:[...mt.knownRows.values(),...terminalRecent()]}):codes!==null?codes.length?getWatchQuotes(codes):Promise.resolve([]):
  getRankings('gainers',scope,{page,size,sortKey,descending,sectorCode:view==='sector'?sectorCode:null});
  return Promise.resolve(request).then(result=>{
   if(seq!==mt.seq)return;
-  if(view==='search'){
+  if(view==='hot'){
+   const sorted=[...result.rows].sort((a,b)=>{if(sortKey==='hotRank')return a.hotRank-b.hotRank;const x=a[sortKey],y=b[sortKey];if(x==null)return y==null?0:1;if(y==null)return -1;return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'zh'))*(descending?-1:1);});mt.total=sorted.length;mt.rows=sorted.slice((page-1)*size,page*size);
+  }else if(view==='search'){
    const sorted=[...result.rows].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];if(x==null)return y==null?0:1;if(y==null)return -1;return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'zh'))*(descending?-1:1);});
    mt.total=sorted.length;mt.searchTruncated=result.truncated;mt.searchSource=result.searchSource||'证券检索';mt.rows=sorted.slice((page-1)*size,page*size);
   }else if(codes!==null){
@@ -232,7 +237,7 @@ export function terminalSearchInput(input,rerender=()=>{},immediate=false){
  const value=String(input||'').trim().slice(0,40);
  clearTimeout(mt.searchTimer);mt.seq++;mt.loading=false;
  mt.search=value;mt.page=1;mt.updatedAt=0;mt.rows=[];mt.total=null;mt.error='';
- mt.view=value?'search':'rank';
+ mt.view=value?'search':'rank';if(mt.sortKey==='hotRank'){mt.sortKey='pct';mt.descending=true;}
  const run=()=>{if(mt.search!==value)return;refreshTerminal(true,rerender);};
  if(immediate||!value)run();else mt.searchTimer=setTimeout(run,300);
 }
@@ -268,7 +273,8 @@ export function handleTerminalClick(btn,{rerender=()=>{},openChart=()=>{},notify
   break;
  }
  case'mt-view':{
-  if(!['follow','recent'].includes(v))return;
+  if(!['follow','recent','hot'].includes(v))return;
+  if(v==='hot'){mt.sortKey='hotRank';mt.descending=false;}else if(mt.sortKey==='hotRank'){mt.sortKey='pct';mt.descending=true;}
   mt.view=v;mt.page=1;mt.rows=[];mt.total=null;mt.search='';mt.updatedAt=0;
   rerender();refreshTerminal(true,rerender);break;
  }
@@ -276,7 +282,7 @@ export function handleTerminalClick(btn,{rerender=()=>{},openChart=()=>{},notify
  case'mt-load-sectors':loadTerminalSectors(rerender);break;
  case'mt-sector':{
   if(!/^(?:BK\d{3,6}|pt\d{6,10})$/.test(code)){notify('无效行业板块代码');return;}
-  mt.view='sector';mt.sectorCode=code;mt.sectorLabel=btn.dataset.name||code;mt.page=1;
+  mt.view='sector';if(mt.sortKey==='hotRank'){mt.sortKey='pct';mt.descending=true;}mt.sectorCode=code;mt.sectorLabel=btn.dataset.name||code;mt.page=1;
   mt.rows=[];mt.total=null;mt.updatedAt=0;mt.search='';
   rerender();refreshTerminal(true,rerender);break;
  }
