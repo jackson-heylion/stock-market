@@ -925,7 +925,7 @@ function renderCharts(){
  const expired=cached&&(Date.now()-cached.time>(chartPeriod==='minute'?15000:1800000));
  const data=cached?.data;
  const chartPrev=data?.prevClose??(chartPeriod==='minute'?(priceInfo(chartCode)?.prevClose??externalStockLookup.get(chartCode)?.prevClose??null):null);
- const signals=chartPeriod==='minute'&&data?analyzeIntraday(data.bars,{code:chartCode,name:s.name,prevClose:data.prevClose,now:Date.now(),source:data.source}):null;
+ const signals=chartPeriod==='minute'&&data?analyzeIntraday(data.bars,{code:chartCode,name:data.identityVerified?s.name:'',prevClose:data.prevClose,now:Date.now(),sampledAt:data.sampledAt??cached.time,source:data.source}):null;
  const chart=data?chartSvg(data.bars,chartPeriod,chartPrev,minuteSignalsEnabled?signals?.events||[]:[]):'<div class="chart-empty">暂无走势数据，点击“刷新图表”重试。</div>';
  const first=data?.bars[0],last=data?.bars.at(-1);
  const detail=last?(chartPeriod==='minute'?'采样 '+e(last.date)+' · 现价 ¥'+last.price.toFixed(2):'周期 '+e(last.date)+' · 开 ¥'+last.open.toFixed(2)+' · 高 ¥'+last.high.toFixed(2)+' · 低 ¥'+last.low.toFixed(2)+' · 收 ¥'+last.close.toFixed(2)):'无有效行情数据';
