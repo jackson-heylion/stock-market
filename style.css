@@ -2234,3 +2234,13 @@ small {
 .radar-panel>details summary,.workspace-pane details summary{cursor:pointer}
 @media(max-width:990px){.workspace-overview-grid{grid-template-columns:1fr}.workspace-tabs{top:60px}}
 @media(max-width:768px){.workspace-tabs{position:relative;top:auto;padding:3px 0}.workspace-tabs button{min-height:40px;padding:8px 12px}.workspace-feed,.workspace-table{max-height:58vh}.workspace-overview-grid{gap:10px}.workspace-toolbar{justify-content:flex-start}}
+
+/* Compact intraday behavior evidence; chart markers keep the original crosshair usable. */
+.intraday-panel{margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.intraday-panel .panel-head h3{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.intraday-panel .panel-head h3 span{font-size:12px;font-weight:500}
+.intraday-events{max-height:min(35vh,260px);overflow:auto;margin:8px 0}
+.intraday-event{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.intraday-event time,.intraday-event small{font-size:12px;opacity:.78}
+.intraday-event p{font-size:12px;margin:4px 0;line-height:1.5}
+.intraday-panel details summary{cursor:pointer;font-size:12px}

@@ -94,6 +94,25 @@ try{
  assert.match(await page.locator('#main').innerText(),/浏览器测试研究笔记/);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before);
  console.log('PASS: actual fundamental disclosure, local note, gate explanation and stock navigation');
+ // Exercise the actual loaded chart code against deterministic minute input, on both local and deployed site.
+ await page.route(/\/api\/qt\/stock\/trends2\/get\?/,route=>{
+  const prices=[10,10.04,10.09,10.07,10.04,10.03,10.12],volumes=[100,100,100,35,30,25,80];
+  const trends=prices.map((p,i)=>'2026-11-26 09:'+String(31+i)+','+[p,p,p,p,volumes[i],volumes[i]*p*100,10].join(','));
+  return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{data:{code:'300502',name:'新易盛',prePrice:10,trends}}});
+ });
+ await page.locator('[data-action="workspace-tab"][data-group="charts"][data-value="chart"]').click();
+ await page.locator('[data-action="chart-period"][data-period="minute"]').click();
+ await page.locator('[data-action="chart-refresh"]').click();
+ const signalPanel=page.getByTestId('intraday-signals');
+ await signalPanel.locator('.intraday-event').filter({hasText:'回踩确认'}).waitFor({timeout:60000});
+ assert.match(await signalPanel.innerText(),/历史参考/);
+ assert.ok(await page.locator('.minute-signal-marker').count()>0);
+ await signalPanel.locator('[data-action="minute-signals-toggle"]').click();
+ assert.equal(await page.locator('.minute-signal-marker').count(),0);
+ await signalPanel.locator('[data-action="minute-signals-toggle"]').click();
+ assert.ok(await page.locator('.minute-signal-marker').count()>0);
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before);
+ console.log('PASS: minute chart causal signal markers, panel and toggle (deterministic minute fixture)');
  assert.deepEqual(errors,[]);
  console.log('PASS: data health browser path, original ledger unchanged'+(publicUrl?' (published site)':' (fixture, fallback and research storage)'));
 }finally{await browser?.close();if(server)await new Promise(ok=>server.close(ok));}
