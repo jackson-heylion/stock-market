@@ -233,12 +233,12 @@ export async function getHistory(code,period="day",fetchImpl=fetch){
   try{
    const raw=await fetchEastmoneyJson(url,fetchImpl,7500,{retries:2});
    const bars=parseTrends(raw);
-   if(bars.length&&(!raw?.data?.code||String(raw.data.code)===code))return {bars,code,sampledAt,identityVerified:String(raw?.data?.code)===code,prevClose:validPrice(Number(raw?.data?.prePrice))?Number(raw.data.prePrice):null,source:"东方财富",period};
+   if(bars.length&&(!raw?.data?.code||String(raw.data.code)===code))return {bars,code,sampledAt,identityVerified:String(raw?.data?.code)===code,name:typeof raw?.data?.name==='string'?raw.data.name:null,prevClose:validPrice(Number(raw?.data?.prePrice))?Number(raw.data.prePrice):null,source:"东方财富",period};
   }catch{/* fallback to Tencent minute query */}
   const qq=await fetchTimeout("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code="+sym,"json",fetchImpl,8500);
   const parsed=parseTencentMinute(qq,sym);
   if(!parsed.bars.length)throw Error("分时接口未返回有效数据");
-  return {bars:parsed.bars,code,sampledAt,identityVerified:true,prevClose:parsed.prevClose,source:"腾讯财经",period};
+  return {bars:parsed.bars,code,sampledAt,identityVerified:true,name:typeof qq?.data?.[sym]?.qt?.[sym]?.[1]==='string'?qq.data[sym].qt[sym][1]:null,prevClose:parsed.prevClose,source:"腾讯财经",period};
  }
  const klt={day:101,week:102,month:103}[period];
  if(!klt)throw Error("不支持的K线周期");
