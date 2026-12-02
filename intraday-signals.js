@@ -14,6 +14,7 @@ export const SIGNALS=Object.freeze({
 });
 const pos=x=>Number.isFinite(x)&&x>0,volume=x=>Number.isFinite(x)&&x>=0,avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const pct=(a,b)=>100*(a/b-1),sum=a=>a.reduce((s,x)=>s+x,0),fmt=x=>x.toFixed(2);
+const volumeReady=a=>a.length>0&&a.every(y=>volume(y.volume)&&y.volumeValid!==false);
 function timeOf(b){
  if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(b?.date))return null;
  const t=Date.parse(b.date.replace(' ','T')+':00+08:00');
@@ -47,7 +48,6 @@ export function analyzeIntraday(input,{code='',name='',prevClose=null,now=Date.n
   lastAt=x.t;const b=x.b;segment.push(x);const n=segment.length,i=n-1,p=segment[i-1]?.b;
   const take=(a,z=n)=>segment.slice(a,z).map(v=>v.b);
   const recent=take(-3),prev5=n>=6?take(-6,-1):[],ten=n>=10?take(-10):[];
-  const volumeReady=a=>a.length>0&&a.every(y=>volume(y.volume)&&y.volumeValid!==false);
   const ratio=volumeReady(prev5)&&volumeReady([b])&&avg(prev5.map(v=>v.volume))>0?b.volume/avg(prev5.map(v=>v.volume)):null;
   const avGood=a=>a.every(y=>pos(y.avg));
   // Only minute closes at the theoretical limit are evidence; no claims about order queue.
@@ -109,8 +109,8 @@ export function analyzeIntraday(input,{code='',name='',prevClose=null,now=Date.n
  const last=bars.at(-1),asOf=last?last.t+60000:null,validVolume=bars.filter(x=>volumeReady([x.b])).length,validAvg=bars.filter(x=>pos(x.b.avg)).length;
  const current=day===chinaDay(now),fresh=current&&asOf!==null&&now-asOf<=3*60000;
  const available=bars.length>=6&&validVolume>=6;
- const latest=events.at(-1);
- return {version:SIGNAL_VERSION,date:day,source,asOf,bars:bars.length,validVolume,validAvg,limit,events,phase:available?phase:'样本不足',fresh,available,latest:latest||null};
+ const latest=events.filter(e=>last&&last.t+60000-e.confirmedAt<=10*60000&&e.confirmedAt>=segment[0].t+60000).at(-1);
+ return {version:SIGNAL_VERSION,date:day,source,asOf,bars:bars.length,validVolume,validAvg,limit,events,phase:available?(latest?phase:'观察中'):'样本不足',fresh,available,latest:latest||null};
 }
 export function intradayAdvice(data,{code,name,now=Date.now(),quote}={}){
  if(!data||data.period!=='minute'||!pos(data.prevClose)||!quote||quote.code!==code||quote.name!==name||!pos(quote.prevClose)||Math.abs(data.prevClose/quote.prevClose-1)>.001||!Number.isFinite(quote.time)||quote.time>now||now-quote.time>15000)return null;
