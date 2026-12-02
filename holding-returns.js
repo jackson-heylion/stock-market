@@ -36,7 +36,9 @@ export function holdingReturns({holdings=[],trades=[],quotes={},cash,initialCash
    realized=pnl;
   }
   const cumulative=unrealized===null||realized===null?null:round(unrealized+realized);
-  rows.push({code,name:h?.name||list.at(-1)?.name||code,quantity:qty,price,value,unrealized,realized,day,cumulative,previousValue,dayQuoteTime:sameDay?q.time:null,priceDate:sameDay?date:h?.priceDate??h?.lastPriceDate??null});
+  const totalCost=qty>0&&valid(cost)?cost:null,avgCost=totalCost===null?null:totalCost/qty;
+  const floatingRate=totalCost!==null&&Number.isFinite(unrealized)?unrealized/totalCost*100:null;
+  rows.push({code,name:h?.name||list.at(-1)?.name||code,quantity:qty,price,value,totalCost,avgCost,floatingRate,unrealized,realized,day,cumulative,previousValue,dayQuoteTime:sameDay?q.time:null,priceDate:sameDay?date:h?.priceDate??h?.lastPriceDate??null});
  }
  const total=Number.isFinite(cash)&&rows.every(r=>r.value!==null)?round(cash+rows.reduce((n,r)=>n+r.value,0)):null;
  const day=rows.every(r=>r.day!==null)?round(rows.reduce((n,r)=>n+r.day,0)):null;
