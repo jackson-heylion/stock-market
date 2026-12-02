@@ -74,12 +74,14 @@ export function quoteBatch(symbols,result,now=Date.now()){
  const requested=new Set(symbols.filter(code=>identity('stock',code))),incoming=Array.isArray(result?.quotes)?result.quotes:[],by=new Map();
  for(const q of incoming){
   if(!requested.has(q?.code)||!Number.isFinite(q.price)||q.price<=0)continue;
-  const captured=safeTime(q.receivedAt,now)??now,time=safeTime(q.time,captured);
+  const captured=q.receivedAt==null?now:safeTime(q.receivedAt,now);
+  if(captured===null)continue;
+  const time=safeTime(q.time,captured);
   if(q.time!=null&&time===null)continue;
   const old=by.get(q.code);if(!old||time!==null&&(old.time===null||time>old.time))by.set(q.code,{q,captured,time});
  }
  const items=[...by.values()].map(({q,captured,time})=>({id:'quote:'+q.code,identity:identity('stock',q.code),source:str(q.source,'公开报价'),fetchedAt:captured,time,quality:time!==null&&chinaDay(time)===chinaDay(now)&&quoteState(q,now).fresh?'verified':'reference',payload:{price:q.price,prevClose:Number.isFinite(q.prevClose)?q.prevClose:null}}));
- return contractBatch('quotes',str(result?.source,'公开报价'),now,items,{received:incoming.length,target:requested.size,mode:'live',error:(result?.errors||[]).join('；')||(!items.length?'无有效报价':'')});
+ return contractBatch('quotes',str(result?.source,'公开报价'),now,items,{received:incoming.length,target:requested.size,mode:'live',error:[...(result?.errors||[]),...(items.length<requested.size?['请求 '+requested.size+' 只，接受 '+items.length+' 只']:[]),...(!items.length?['无有效报价']:[])].join('；')});
 }
 export function createDataHealth({now=Date.now}={}){
  const clock=createMarketClock(now),state=new Map(),attempts=new Map();let pending=null;
