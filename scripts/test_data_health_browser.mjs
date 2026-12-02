@@ -98,7 +98,7 @@ try{
  await page.route(/\/api\/qt\/stock\/trends2\/get\?/,route=>{
   const prices=[10,10.04,10.09,10.07,10.04,10.03,10.12],volumes=[100,100,100,35,30,25,80];
   const trends=prices.map((p,i)=>'2026-11-26 09:'+String(31+i)+','+[p,p,p,p,volumes[i],volumes[i]*p*100,10].join(','));
-  return route.fulfill({json:{data:{code:'300502',prePrice:10,trends}}},);
+  return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{data:{code:'300502',name:'新易盛',prePrice:10,trends}}});
  });
  await page.locator('[data-action="workspace-tab"][data-group="charts"][data-value="chart"]').click();
  await page.locator('[data-action="chart-period"][data-period="minute"]').click();
