@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {chromium} from 'playwright';
+const publicUrl=process.env.PUBLIC_PAGE_URL;
+const root=process.cwd(),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'};
+let server,browser;
+try{
+ if(!publicUrl){
+  server=createServer(async(req,res)=>{
+   try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+sep))throw Error('outside root');const body=await readFile(p);res.writeHead(200,{'Content-Type':types[extname(p)]||'application/octet-stream'});res.end(body);}catch{res.writeHead(404);res.end();}
+  });
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+ }
+ const base=publicUrl||'http://127.0.0.1:'+server.address().port+'/',origin=new URL(base).origin;
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ await page.addInitScript(()=>{if(!localStorage.getItem('stock-market-ui-settings-v1'))localStorage.setItem('stock-market-ui-settings-v1',JSON.stringify({autoQuotes:false,autoBotRefresh:false}));});
+ // All third-party network requests are deliberately blocked in the browser acceptance test.
+ // The public URL mode does not replace the site's own production snapshot data.
+ await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+ let failure=false;
+ if(!publicUrl){
+  const t=Date.now()-1000,d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+  const raw={schema:1,checkedAt:t,feeds:{indices:{source:'腾讯财经 fixture',receivedAt:t,marketDate:d,rows:[{key:'sh000001',price:3600,pct:1,time:t-1000}]},breadth:{source:'腾讯财经 fixture',receivedAt:t,marketDate:d,rows:[{up:1000,down:3000,flat:100}]}}};
+  await page.route('**/data/radar-market.json*',route=>failure?route.abort():route.fulfill({json:raw}));
+ }
+ await page.goto(base,{waitUntil:'domcontentloaded'});
+ await page.locator('#main h1').waitFor();
+ const ledgerKey='stock-market-paper-mvp-v1';
+ const before=await page.evaluate(k=>localStorage.getItem(k),ledgerKey);
+ assert.ok(before,'initial ledger must be persisted');
+ await page.locator('[data-page="settings"]').first().click();
+ await page.locator('[data-action="workspace-tab"][data-value="data"]').click();
+ const panel=page.getByTestId('data-health');
+ await panel.waitFor();
+ await panel.locator('[data-action="health-refresh"]:not([disabled])').waitFor({timeout:60000});
+ const row=panel.locator('tr').filter({hasText:'主要指数'});
+ assert.equal(await row.count(),1);
+ assert.ok(await row.isVisible());
+ assert.match(await panel.innerText(),/最近成功采集/);
+ if(!publicUrl){
+  assert.match(await row.innerText(),/公开快照/);
+  assert.match(await row.innerText(),/1 \/ 1/);
+  await panel.locator('[data-action="health-save-indices"]').click();
+  await panel.getByRole('status').filter({hasText:'新增 1 条'}).waitFor();
+  await panel.locator('[data-action="health-save-indices"]').click();
+  await panel.getByRole('status').filter({hasText:'新增 0 条'}).waitFor();
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('stock-market-research-records-v1')));
+  assert.equal(stored.records.length,1);
+  failure=true;await panel.locator('[data-action="health-refresh"]').click();
+  await panel.locator('[data-action="health-refresh"]:not([disabled])').waitFor({timeout:60000});
+  assert.match(await row.innerText(),/回退旧快照/);
+ }else{
+  // Confirm the real same-origin fetch happened and at least one valid public dataset is visible.
+  assert.match(await panel.innerText(),/财经快讯/);
+  assert.match(await panel.innerText(),/社区快照/);
+  assert.ok(await panel.locator('tbody tr').count()>=10);
+  assert.ok((await panel.innerText()).includes('公开快照')||(await panel.innerText()).includes('部分可用')||(await panel.innerText()).includes('已过期'));
+ }
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before,'health view may not mutate trading ledger');
+ await page.locator('[data-page="overview"]').first().click();
+ await page.locator('#main h1').filter({hasText:'资产总览'}).waitFor();
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: data health browser path, original ledger unchanged'+(publicUrl?' (published site)':' (fixture, fallback and research storage)'));
+}finally{await browser?.close();if(server)await new Promise(ok=>server.close(ok));}

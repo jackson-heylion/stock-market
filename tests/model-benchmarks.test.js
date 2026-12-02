@@ -4,15 +4,17 @@ import {readFileSync} from 'node:fs';
 import {MODES} from '../dual-strategy.js';
 import {benchmarksFor} from '../model-benchmarks.js';
 import {MODEL_DEFINITIONS} from '../seed.js';
-test('each account has exactly one distinct historical example for every active mode',()=>{
+test('each active mode has sourced historical examples and each case is explicitly unverified',()=>{
  const all=[];
  for(const type of ['short','wave']){
   const rows=benchmarksFor(type);
-  assert.deepEqual(rows.map(r=>r.id),MODES[type].map(([id])=>id));
-  for(const row of rows){assert.match(row.code,/^\d{6}$/);assert.ok(row.name&&row.period&&row.fact&&row.verify);assert.equal(row.status,'待完整历史复核');assert.ok(row.sources.length&&row.sources.every(s=>new URL(s).protocol==='https:'));assert.ok(!MODEL_DEFINITIONS.some(m=>m.name===row.name));all.push(row);}
+  assert.deepEqual([...new Set(rows.map(r=>r.id))].sort(),MODES[type].map(([id])=>id).sort());
+  for(const row of rows){assert.match(row.code,/^\d{6}$/);assert.ok(row.name&&row.period&&row.fact&&row.verify);assert.ok(['待完整历史复核','经典研究样本 · 非已验证交易信号'].includes(row.status));assert.ok(row.sources.length&&row.sources.every(s=>new URL(s).protocol==='https:'));assert.ok(!MODEL_DEFINITIONS.some(m=>m.name===row.name));all.push(row);}
  }
- assert.equal(new Set(all.map(r=>r.code)).size,10);
- assert.equal(new Set(all.map(r=>r.name)).size,10);
+ assert.ok(all.length>=17,'retain original and added classic cases');
+ assert.equal(new Set(all.map(r=>[r.id,r.code,r.period].join(':'))).size,all.length);
+ assert.ok(all.some(r=>r.id==='W6'&&r.code==='300750'));
+ assert.ok(all.some(r=>r.id==='W4'&&r.code==='300750'));
  assert.deepEqual(benchmarksFor('unknown'),[]);
 });
 test('account benchmark display uses selected strategy and is separate from legacy and execution',()=>{

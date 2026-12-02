@@ -92,12 +92,17 @@ test('source-backed anomalies and radar UI never fabricate feeds, allow direct s
  assert.equal(info.rows[0].label,'快速反弹');assert.match(endpoint,/getAllStockChanges/);
  const old=radarState.changes.rows;
  radarState.changes.rows=info.rows;
- assert.match(renderRadar(),/盘口异动/);
- assert.match(renderRadar(),/生 意 宝/);
- let clicked='';
- handleRadarClick({dataset:{action:'radar-stock',code:'002095',name:'生 意 宝'}},{openStock:code=>clicked=code});
- assert.equal(clicked,'002095');
- radarState.changes.rows=old;
+ try{
+  handleRadarClick({dataset:{action:'radar-tab',value:'overview'}});
+  assert.match(renderRadar(),/盘口异动/);
+  assert.doesNotMatch(renderRadar(),/生 意 宝/);
+  handleRadarClick({dataset:{action:'radar-tab',value:'changes'}});
+  assert.match(renderRadar(),/生 意 宝/);
+  assert.match(renderRadar(),/10:38:18/);
+  let clicked='';
+  handleRadarClick({dataset:{action:'radar-stock',code:'002095',name:'生 意 宝'}},{openStock:code=>clicked=code});
+  assert.equal(clicked,'002095');
+ }finally{radarState.changes.rows=old;handleRadarClick({dataset:{action:'radar-tab',value:'overview'}});}
 });
 
 test('failed feed is clearly marked stale and never changes last success timestamp',()=>{
