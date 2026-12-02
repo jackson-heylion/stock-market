@@ -1,3 +1,4 @@
+import {tradeMarkerSvg,tradeMarkerLabel} from './trade-markers.js';
 export function movingAverage(bars,period){
  return bars.map((x,i)=>i+1<period?null:bars.slice(i+1-period,i+1).reduce((v,b)=>v+b.close,0)/period);
 }
@@ -11,7 +12,7 @@ export function minuteSlot(date){
 }
 const fmt=n=>Number.isFinite(n)?n.toFixed(2):'--';
 const shortVol=n=>n>=1e8?(n/1e8).toFixed(1)+'亿':n>=1e4?(n/1e4).toFixed(1)+'万':String(Math.round(n));
-export function minuteChartSvg(input,prevClose,signals=[]){
+export function minuteChartSvg(input,prevClose,signals=[],trades=[]){
  const dates=input.filter(b=>minuteSlot(b.date)!==null&&Number.isFinite(b.price)&&b.price>0).map(b=>b.date.slice(0,10)).sort();
  if(!dates.length)return '<div class="chart-empty">暂无真实交易时段分钟数据。</div>';
  const date=dates.at(-1),unique=new Map();
@@ -49,6 +50,7 @@ export function minuteChartSvg(input,prevClose,signals=[]){
   const reference=i?bars[i-1].price:prev??b.price,color=b.price>reference?'#e65f74':b.price<reference?'#4ac3a6':'#8491a3';
   svg+='<rect x="'+(xx-1.3)+'" y="'+(VB-h)+'" width="2.6" height="'+h+'" fill="'+color+'" opacity=".85"/>';
  });
+ const tradesByDate=new Map();for(const g of trades){if(!unique.has(g.date))continue;const list=tradesByDate.get(g.date)||[];list.push(g);tradesByDate.set(g.date,list);}
  const signalsByDate=new Map();for(const event of signals){if(!unique.has(event.date))continue;const list=signalsByDate.get(event.date)||[];list.push(event);signalsByDate.set(event.date,list);}
  const colors={strong:'#e65f74',risk:'#4ac3a6',warn:'#d89b45',observe:'#8eabd8'};
  for(const [date,list] of signalsByDate){const b=unique.get(date),xx=x(minuteSlot(date)),yy=y(b.price),color=colors[list.at(-1).tone]||colors.observe;svg+='<g class="minute-signal-marker" data-signal="'+list.at(-1).id+'" pointer-events="none"><circle cx="'+xx+'" cy="'+yy+'" r="6" fill="'+color+'" stroke="var(--chart-grid)" stroke-width="1.5"/><circle cx="'+xx+'" cy="'+yy+'" r="2" fill="white"/></g>';}
@@ -56,9 +58,10 @@ export function minuteChartSvg(input,prevClose,signals=[]){
  svg+='<circle cx="'+px+'" cy="'+py+'" r="4" fill="var(--chart-primary)" stroke="var(--chart-grid)"/><g class="minute-crosshair" visibility="hidden" pointer-events="none"><line class="minute-cross-x" y1="'+T+'" y2="'+VB+'" stroke="var(--chart-label)" stroke-dasharray="4 3"/><line class="minute-cross-y" x1="'+L+'" x2="'+(W-R)+'" stroke="var(--chart-label)" stroke-dasharray="4 3"/><circle class="minute-cross-dot" r="4" fill="var(--chart-primary)"/></g>';
  for(const b of bars){
   const xx=x(minuteSlot(b.date)),yy=y(b.price),pct=prev?fmt((b.price/prev-1)*100)+'%':'--';
-  const label=b.date.slice(11)+' · 价格 '+fmt(b.price)+' · 涨跌 '+pct+' · 均价 '+fmt(b.avg)+' · 量 '+(Number.isFinite(b.volume)?shortVol(b.volume):'--')+(signalsByDate.has(b.date)?' · '+signalsByDate.get(b.date).map(s=>s.label).join(' / '):'');
+  const label=b.date.slice(11)+' · 价格 '+fmt(b.price)+' · 涨跌 '+pct+' · 均价 '+fmt(b.avg)+' · 量 '+(Number.isFinite(b.volume)?shortVol(b.volume):'--')+(signalsByDate.has(b.date)?' · '+signalsByDate.get(b.date).map(s=>s.label).join(' / '):'')+(tradesByDate.has(b.date)?' · '+tradesByDate.get(b.date).map(tradeMarkerLabel).join(' / '):'');
   svg+='<rect class="minute-hit" x="'+(xx-1.8)+'" y="'+T+'" width="3.6" height="'+(VB-T)+'" fill="transparent" data-x="'+xx+'" data-y="'+yy+'" data-detail="'+label+'"><title>'+label+'</title></rect>';
  }
+ for(const [date,groups] of tradesByDate){const b=unique.get(date);for(const g of groups)svg+=tradeMarkerSvg(g,x(minuteSlot(date)),y(b.price));}
  return '<div class="minute-detail" aria-live="polite">'+date+' · '+last.date.slice(11)+' · 价格 '+fmt(last.price)+' · 涨跌 '+(prev?fmt((last.price/prev-1)*100)+'%':'--')+' · 均价 '+fmt(last.avg)+' · 成交量 '+(Number.isFinite(last.volume)?shortVol(last.volume):'--')+'</div>'+svg+'</svg><div class="minute-note">固定交易时段 · 午休压缩 · 未取得的时段留白 · 触碰/悬停查看真实分钟数据</div>';
 }
 export function showMinutePoint(target){
@@ -69,9 +72,9 @@ export function showMinutePoint(target){
  v.setAttribute('x1',x);v.setAttribute('x2',x);h.setAttribute('y1',y);h.setAttribute('y2',y);dot.setAttribute('cx',x);dot.setAttribute('cy',y);
  const detail=svg.previousElementSibling;if(detail?.classList.contains('minute-detail'))detail.textContent=target.dataset.detail;
 }
-export function chartSvg(bars,period="minute",prevClose=null,signals=[]){
+export function chartSvg(bars,period="minute",prevClose=null,signals=[],trades=[]){
  if(!Array.isArray(bars)||bars.length===0)return '<div class="chart-empty">暂无真实行情图表数据，请稍后刷新。</div>';
- if(period==='minute')return minuteChartSvg(bars,prevClose,signals);
+ if(period==='minute')return minuteChartSvg(bars,prevClose,signals,trades);
  const isMinute=period==="minute",W=960,H=384,left=58,right=16,top=20,bottom=38,volumeTop=300,priceBottom=276,plotW=W-left-right,plotH=priceBottom-top;
  const vals=isMinute?bars.map(b=>b.price):bars.flatMap(b=>[b.high,b.low]);
  const withPrev=isMinute&&Number.isFinite(prevClose)&&prevClose>0?[prevClose]:[];
@@ -117,6 +120,7 @@ export function chartSvg(bars,period="minute",prevClose=null,signals=[]){
  }
  out+='<line x1="'+left+'" y1="'+(volumeTop-5)+'" x2="'+(W-right)+'" y2="'+(volumeTop-5)+'" stroke="var(--chart-divider)"/>';
  out+='<text x="12" y="'+(volumeTop+11)+'" fill="var(--chart-label)" font-size="11">成交量</text>';
+ if(period==='day'){const idx=new Map(bars.map((b,i)=>[b.date,i]));for(const g of trades){const i=idx.get(g.date);if(i===undefined)continue;const b=bars[i];out+=tradeMarkerSvg(g,x(i),y(g.side==='BUY'?b.low:b.high));}}
  out+='</svg>';
  return out;
 }
