@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {marketIdentity,chinaDay,createMarketRecord,recordsAsOf,createResearchStore,createMarketClock} from '../data-contract.js';
+import {marketIdentity,chinaDay,createMarketRecord,recordsAsOf,createResearchStore,createMarketClock,utcTime} from '../data-contract.js';
 import {createDataHealth,publicSnapshotBatches,quoteBatch} from '../data-health.js';
 const now=Date.parse('2026-12-02T02:00:00Z'),observed=now-1000;
 const coverage={accepted:1,received:1,target:1};
@@ -48,4 +48,31 @@ test('health preserves last valid batch and original timestamps when latest acqu
 test('quote coverage counts requested securities not unrelated or duplicate rows',()=>{
  const b=quoteBatch(['600000','000001'],{quotes:[{code:'600000',price:10,time:observed,source:'腾讯财经'},{code:'600000',price:10,time:observed,source:'腾讯财经'},{code:'600001',price:11,time:observed,source:'腾讯财经'}],errors:['部分源失败']},now);
  assert.equal(b.coverage.target,2);assert.equal(b.coverage.accepted,1);assert.equal(b.records.length,1);
+});
+
+test('actual Python ISO microseconds accepted without moving source publication time',()=>{
+ const capture='2026-12-02T02:00:00.123456+00:00',at=Date.parse(capture);
+ assert.equal(utcTime(capture),at);assert.throws(()=>utcTime('2026-02-30T10:00:00Z'));
+ const news={schema:1,source:'东方财富7×24',fetchedAt:capture,state:'fresh',articles:[{id:'123',title:'真实格式测试标题',showTime:'2026-12-02 09:59:00'},{id:'124',title:'未来时间测试标题',showTime:'2026-12-02 10:00:01'}]};
+ const v=publicSnapshotBatches('news',news,at)[0];assert.equal(v.coverage.accepted,1);assert.equal(v.coverage.received,2);assert.equal(v.records[0].observedAt,Date.parse('2026-12-02T09:59:00+08:00'));assert.equal(v.records[0].availableAt,at);
+});
+test('a stale response or same-time conflict cannot overwrite the most recent valid batch',async()=>{
+ let t=now;const h=createDataHealth({now:()=>t}),load=raw=>async key=>{if(key==='radar')return raw;throw Error('offline');};
+ await h.refresh({load:load(radar)});t+=1000;
+ const f=radar.feeds.indices;
+ await h.refresh({load:load({...radar,feeds:{...radar.feeds,indices:{...f,rows:[{...f.rows[0],price:1}]}}})});
+ assert.equal(h.capture('indices')[0].payload.price,3600);assert.equal(h.status().find(b=>b.key==='indices').status,'fallback');
+ await h.refresh({load:load({...radar,feeds:{...radar.feeds,indices:{...f,receivedAt:now-10}}})});
+ assert.equal(h.capture('indices')[0].payload.price,3600);assert.equal(h.status().find(b=>b.key==='indices').lastSuccessAt,now);
+});
+test('community coverage discloses blocked boards and does not treat activity time as publication',()=>{
+ const raw={schema:1,fetchedAt:new Date(now).toISOString(),state:'fresh',boards:[{source:'东方财富股吧',code:'600000',status:'ok',count:1},{source:'虎扑',code:'hupu',status:'blocked',error:'robots',count:0}],posts:[{source:'东方财富股吧',id:'123456',code:'600000',title:'测试格式标题',publishedAt:new Date(observed).toISOString()},{source:'虎扑',id:'123456',code:'hupu',title:'测试活动时间',publishedAt:new Date(observed).toISOString()}]};
+ const v=publicSnapshotBatches('community',raw,now);assert.equal(v.find(x=>x.key==='community:hupu').error.includes('blocked'),true);
+ const c=v.find(x=>x.key==='community');assert.equal(c.records.find(x=>x.source==='虎扑').observedAt,null);assert.equal(recordsAsOf(c.records,now).length,1);
+});
+test('zero valid limit-up pool is a known empty collection, not missing data',async()=>{
+ const h=createDataHealth({now:()=>now});
+ const raw={...radar,limitUp:{date:'2026-12-02',dates:['2026-12-02'],receivedAt:now,rows:[],previous:null,broken:[],source:'东方财富涨停池'}};
+ await h.refresh({load:async key=>{if(key==='radar')return raw;throw Error('offline');}});
+ const row=h.status().find(b=>b.key==='limitUp');assert.equal(row.status,'snapshot');assert.equal(row.coverage.accepted,0);assert.equal(row.lastSuccessAt,now);assert.equal(row.usable,false);
 });
