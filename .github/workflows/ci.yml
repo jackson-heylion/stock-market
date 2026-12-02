@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
         run: python3 scripts/test_community_snapshot.py
       - name: Install browser test runner
         run: |
-          npm install --no-save --package-lock=false playwright@1.51.1
+          npm install --no-save --package-lock=false playwright@1.65.1
           npx playwright install --with-deps chromium
       - name: Data health browser acceptance
         run: node scripts/test_data_health_browser.mjs
