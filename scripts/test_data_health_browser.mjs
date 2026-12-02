@@ -113,6 +113,40 @@ try{
  assert.ok(await page.locator('.minute-signal-marker').count()>0);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before);
  console.log('PASS: minute chart causal signal markers, panel and toggle (deterministic minute fixture)');
+ // Use the real seeded local ledger; deterministic daily quotes are fixtures, not claimed live prices.
+ const seed=JSON.parse(before).trades.find(t=>t.side==='BUY');
+ assert.ok(seed);
+ const dates=[...new Set([seed.date,'2026-11-20','2026-11-23','2026-11-30','2026-12-01'])].sort();
+ await page.route(/\/api\/qt\/stock\/kline\/get\?/,route=>{
+  const code=new URL(route.request().url()).searchParams.get('secid')?.split('.').at(-1);
+  const klines=dates.map((d,i)=>[d,10+i,10+i,10.5+i,9.5+i,1000,100000].join(','));
+  return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{data:{code,klines}}});
+ });
+ await page.locator('[data-action="chart-select"]').selectOption(seed.code);
+ await page.locator('[data-action="chart-period"][data-period="day"]').click();
+ await page.locator('.personal-trade-marker[data-side="BUY"]').first().waitFor({timeout:60000});
+ const points=page.getByTestId('personal-trade-points');
+ assert.match(await points.innerText(),/个人买卖点/);
+ await points.locator('[data-action="trade-mark-toggle"]').click();
+ assert.equal(await page.locator('.personal-trade-marker').count(),0);
+ await points.locator('[data-action="trade-mark-toggle"]').click();
+ assert.ok(await page.locator('.personal-trade-marker').count()>0);
+ await points.locator('[data-action="trade-mark-account"][data-value="wave"]').click();
+ assert.equal(await page.locator('.personal-trade-marker').count(),0);
+ await points.locator('[data-action="trade-mark-account"][data-value="short"]').click();
+ assert.ok(await page.locator('.personal-trade-marker').count()>0);
+ await page.locator('[data-page="overview"]').first().click();
+ await page.locator('[data-action="workspace-tab"][data-group="overview"][data-value="daily-pnl"]').click();
+ const pnl=page.getByTestId('account-period-pnl');
+ await pnl.locator('[data-action="equity-refresh"]:not([disabled])').waitFor({timeout:60000});
+ await pnl.locator('[data-action="equity-refresh"]').click();
+ await pnl.locator('tbody tr').filter({hasText:'2026-11-19'}).waitFor({timeout:60000});
+ assert.match(await pnl.innerText(),/涨跌幅/);
+ await page.locator('[data-action="workspace-tab"][data-group="overview"][data-value="monthly-pnl"]').click();
+ assert.match(await pnl.innerText(),/2026-11/);
+ assert.match(await pnl.innerText(),/2026-12/);
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before);
+ console.log('PASS: personal trade markers, account filter and daily/monthly P&L on deterministic chart/valuation fixtures');
  assert.deepEqual(errors,[]);
  console.log('PASS: data health browser path, original ledger unchanged'+(publicUrl?' (published site)':' (fixture, fallback and research storage)'));
 }finally{await browser?.close();if(server)await new Promise(ok=>server.close(ok));}
