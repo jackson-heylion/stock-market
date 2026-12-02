@@ -114,3 +114,12 @@ test('short v6 does not force liquidation of a strong position held longer than 
  const p=planStrategy(held,{...snap,daily:{[code]:rising},quotes:{[code]:quote},ranks:{[code]:rank},stocks:[{...s,sectorPct:0}]},'short',now);
  assert.equal(p.rows[0].holdingStrength.state,'持续强势');assert.equal(p.rows[0].action,'HOLD');assert.match(p.rows[0].reason,/继续持有/);
 });
+
+test('minute evidence annotates the short plan, never overrides existing gates or authorizes a trade',()=>{
+ const bars=[10,10.04,10.09,10.07,10.04,10.03,10.12].map((price,i)=>({date:'2026-11-26 14:'+String(24+i),price,avg:10,volume:[100,100,100,35,30,25,80][i]}));
+ const intraday={[code]:{bars,code,identityVerified:true,sampledAt:now,prevClose:10,period:'minute',source:'fixture'}};
+ const original=planStrategy(empty(),snap,'short',now).rows[0],withSignal=planStrategy(empty(),{...snap,intraday},'short',now).rows[0];
+ assert.equal(withSignal.intraday.id,'recovery');assert.equal(withSignal.action,original.action);assert.equal(withSignal.executable,original.executable);assert.deepEqual(withSignal.gates,original.gates);
+ const stale=planStrategy(empty(),{...snap,intraday,quotes:{[code]:{...q,time:now-16000}}},'short',now).rows[0];
+ assert.equal(stale.intraday,null);assert.equal(stale.executable,false);
+});
