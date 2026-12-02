@@ -61,6 +61,8 @@ jobs:
           retention-days: 3
   deploy:
     needs: build
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -114,3 +116,30 @@ jobs:
           done
           echo "::error::Public URL has not served the expected release SHA"
           exit 1
+
+  verify-browser:
+    needs: [build, deploy]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'data:'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Verify deployed feature and release
+        env:
+          PUBLIC_PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$PUBLIC_PAGE_URL"
+          check_release() {
+            test "$(curl --fail --silent --show-error --max-time 10 "${PUBLIC_PAGE_URL%/}/data/version.json?v=$GITHUB_RUN_ID-$(date +%s)" | jq -r '.sha')" = "$EXPECTED_SHA"
+          }
+          check_release
+          node scripts/test_data_health_browser.mjs
+          check_release
