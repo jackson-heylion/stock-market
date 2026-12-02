@@ -29,3 +29,20 @@ test('robot realized P&L uses retained sale pnl and exact holding cost',()=>{
  const r=holdingReturns({holdings:[{code:'601133',quantity:100,cost:1005,lastPrice:12}],trades:[{...old,side:'SELL',pnl:120}],quotes:{601133:q()},cash:1115,initialCash:2000,date,now,robot:true});
  assert.equal(r.rows[0].cumulative,315);assert.equal(r.day,200);
 });
+
+test('current holding cost and floating return include acquisition fees, exclude realized profits',()=>{
+ const sale={code:'601133',side:'SELL',quantity:100,gross:1300,fee:6,date};
+ const before={...old,quantity:200,gross:1600,fee:10};
+ const r=holdingReturns({holdings:[h],trades:[before,sale],quotes:{601133:q()},cash:684,initialCash:1000,date,now}).rows[0];
+ assert.equal(r.totalCost,805);assert.equal(r.avgCost,8.05);assert.equal(r.unrealized,395);
+ assert.ok(Math.abs(r.floatingRate-395/805*100)<1e-10);assert.equal(r.realized,489);assert.equal(r.cumulative,884);
+});
+test('robot cost basis uses retained position cost, unavailable/closed positions never show invented percentage',()=>{
+ const args={cash:1000,initialCash:2000,date,now,robot:true};
+ const x=holdingReturns({...args,holdings:[{code:'601133',quantity:100,cost:1005,lastPrice:12}],quotes:{601133:q()}}).rows[0];
+ assert.equal(x.avgCost,10.05);assert.equal(x.totalCost,1005);assert.ok(Math.abs(x.floatingRate-195/1005*100)<1e-10);
+ const missing=holdingReturns({...args,holdings:[{code:'601133',quantity:100,cost:1005}]}).rows[0];
+ assert.equal(missing.avgCost,10.05);assert.equal(missing.floatingRate,null);
+ const closed=holdingReturns({...args,trades:[{...old,side:'SELL',date,pnl:5}]}).rows[0];
+ assert.equal(closed.totalCost,null);assert.equal(closed.avgCost,null);assert.equal(closed.floatingRate,null);
+});
