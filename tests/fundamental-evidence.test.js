@@ -4,7 +4,7 @@ import {normalizeDisclosure,mergeDisclosures,evaluateFundamentals,compileWaveEvi
 import {evidenceFor} from '../dual-strategy.js';
 const at=Date.parse('2026-12-02T02:00:00Z'),day='2026-10-30',base={code:'300502',name:'测试证券',id:'1234567890',url:'https://static.cninfo.com.cn/finalpage/2026-10-30/1234567890.PDF',title:'2026年第三季度报告',disclosedDate:day,fetchedAt:at-1000,kind:'report',origin:'reviewed',periodEnd:'2026-09-30',summary:'测试财报事实',metrics:{quarter:{revenue:100,netProfit:20,deductProfit:18,revenueYoY:40,netProfitYoY:30,deductProfitYoY:20},ytd:{revenue:300,netProfit:60,deductProfit:54,revenueYoY:40,netProfitYoY:30,deductProfitYoY:20}}};
 const rec=(p={})=>normalizeDisclosure({...base,...p});
-const state={state:'ok',checkedAt:at};
+const state={state:'ok',checkedAt:at-1000,coverageFrom:day};
 test('T1 source date only is not an invented disclosure time; captured availability protects as-of',()=>{
  const r=rec();assert.equal(r.observedAt,null);assert.equal(r.availableAt,at-1000);assert.equal(r.payload.disclosedDate,day);
  assert.equal(evaluateFundamentals([r],at-1001,state).growth.pass,null);
@@ -27,7 +27,7 @@ test('revision, conflicting same-document metrics and expiry fail closed; no his
  assert.equal(evaluateFundamentals([a],at,{state:'unavailable',checkedAt:at}).growth.pass,null);
 });
 test('structured evidence reaches existing wave gate but never grants the other four conditions',()=>{
- const e=compileWaveEvidence({records:[rec()],state:'ok',checkedAt:at},{},at);
+ const e=compileWaveEvidence({schema:1,records:[rec()],sources:{'300502':state}},{},at);
  const v=evidenceFor(e['300502'],at);assert.equal(v.growth.pass,true);assert.equal(v.valuation.pass,null);assert.equal(v.surprise.pass,null);
  assert.equal(evidenceFor(e['300502'],at+121*86400000).growth.pass,null);
 });
