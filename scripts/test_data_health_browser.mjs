@@ -64,6 +64,36 @@ try{
  await page.locator('[data-page="overview"]').first().click();
  await page.locator('#main h1').filter({hasText:'资产总览'}).waitFor();
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before);
+ // T1 production data path: both local and published tests consume the actual reviewed disclosure files.
+ await page.locator('[data-page="models"]').first().click();
+ await page.locator('[data-action="workspace-tab"][data-group="models"][data-value="fundamentals"]').click();
+ const evidence=page.getByTestId('fundamental-panel');
+ await evidence.waitFor();
+ await evidence.locator('[data-action="fundamental-refresh"]:not([disabled])').waitFor({timeout:60000});
+ assert.match(await evidence.innerText(),/中际旭创/);
+ assert.match(await evidence.innerText(),/业绩超预期/);
+ assert.match(await evidence.innerText(),/缺少公告前可取得的预期/);
+ assert.ok(await page.locator('a[href="https://static.cninfo.com.cn/finalpage/2026-10-30/1225643953.PDF"]').count()>0);
+ assert.match(await page.locator('#main').innerText(),/171.83%/);
+ await evidence.locator('[data-action="fundamental-select"][data-code="300502"]').click();
+ assert.match(await evidence.innerText(),/新易盛/);
+ assert.match(await page.locator('#main').innerText(),/80.30%/);
+ await page.getByLabel('来源类型',{exact:true}).selectOption('inference');
+ await page.getByLabel('来源日期',{exact:true}).fill('2026-11-30');
+ await page.getByLabel('证据标题',{exact:true}).fill('浏览器测试研究笔记');
+ await page.getByLabel('公开原文链接',{exact:true}).fill('https://example.com/research');
+ await page.getByLabel('证据摘要',{exact:true}).fill('人工推断，不能自动放行');
+ await page.locator('[data-action="fundamental-save"]').click();
+ await page.getByRole('status').filter({hasText:'已保存本地研究证据'}).waitFor();
+ assert.match(await page.locator('#main').innerText(),/浏览器测试研究笔记/);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('stock-market-fundamental-notes-v1')).records.length),1);
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before);
+ await evidence.locator('[data-action="fundamental-stock"]').click();
+ await page.getByTestId('fundamental-panel').locator('[data-action="fundamental-refresh"]:not([disabled])').waitFor({timeout:60000});
+ assert.match(await page.getByTestId('fundamental-panel').innerText(),/新易盛/);
+ assert.match(await page.locator('#main').innerText(),/浏览器测试研究笔记/);
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),ledgerKey),before);
+ console.log('PASS: actual fundamental disclosure, local note, gate explanation and stock navigation');
  assert.deepEqual(errors,[]);
  console.log('PASS: data health browser path, original ledger unchanged'+(publicUrl?' (published site)':' (fixture, fallback and research storage)'));
 }finally{await browser?.close();if(server)await new Promise(ok=>server.close(ok));}

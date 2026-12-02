@@ -29,6 +29,8 @@ jobs:
       - run: npm test && npm run check
       - name: Validate community parser
         run: python3 scripts/test_community_snapshot.py
+      - name: Validate fundamental evidence
+        run: python3 scripts/test_fundamental_snapshot.py && node scripts/check_fundamental_snapshot.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:

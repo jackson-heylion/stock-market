@@ -1,3 +1,4 @@
+import {combineFundamentalSnapshots,compileWaveEvidence} from '../fundamental-evidence.js';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {validateBot} from '../bot.js';
 import {collectStrategy,planStrategy,applyWave} from '../dual-strategy.js';
@@ -9,7 +10,10 @@ if(chosen.length>30||chosen.some(s=>!/^(?:60|68|00|30)\d{4}:(?:OPEN|ADD|REDUCE|C
 if(mode==='selected'&&!chosen.length)throw Error('未选中交易指令');
 let state=structuredClone(account);
 if(!state.waveMigratedAt){state.legacyPending=[...(state.legacyPending||[]),...state.pending];state.pending=[];state.waveMigratedAt=new Date().toISOString();}
-const evidence=JSON.parse(readFileSync('data/wave-evidence.json','utf8')).securities||{};
+const readJson=path=>{try{return JSON.parse(readFileSync(path,'utf8'));}catch{return null;}};
+const legacy=readJson('data/wave-evidence.json')?.securities||{};
+const fundamental=combineFundamentalSnapshots(readJson('data/fundamental-reviewed.json'),readJson('data/fundamental-notices.json'));
+const evidence=compileWaveEvidence(fundamental,legacy,Date.now());
 if(mode==='selected')state.waveIntent={selected:[...new Set(chosen)],createdAt:new Date().toISOString()};
 if(mode==='cancel')delete state.waveIntent;
 const pending=state.waveIntent;if(pending&&Date.now()-Date.parse(pending.createdAt)>96*3600000)delete state.waveIntent;

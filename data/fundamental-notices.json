@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "checkedAt": null,
+  "sources": {
+    "300308": {
+      "state": "unavailable",
+      "checkedAt": null,
+      "coverageFrom": null,
+      "error": "尚未完成官方公告自动复查"
+    },
+    "300502": {
+      "state": "unavailable",
+      "checkedAt": null,
+      "coverageFrom": null,
+      "error": "尚未完成官方公告自动复查"
+    }
+  },
+  "disclosures": []
+}

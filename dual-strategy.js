@@ -1,3 +1,4 @@
+import {evaluateFundamentals} from './fundamental-evidence.js';
 import {SECURITIES} from './seed.js';
 import {positions,registeredStock,registerSecurity,cloneState,validateState,executeTrade,budgetQuantity,fees,feeTotal,validSymbol} from './engine.js';
 import {session,getQuotes,getDailyBars} from './market.js';
@@ -24,6 +25,7 @@ export function limitStreak(bars,code,name){
  return count;
 }
 export function evidenceFor(e,now){
+ if(e?.structuredEvidence){try{return evaluateFundamentals(e.structuredEvidence.records,now,e.structuredEvidence.scan);}catch{return evidenceFor(null,now);}}
  const out={};
  for(const key of ['ai','surprise','growth','cycle','valuation','leader']){const x=e?.[key],date=Date.parse(x?.asOf||'');out[key]=x&&typeof x.pass==='boolean'&&/^https:\/\/[^\s]+$/.test(x.source||'')&&typeof x.note==='string'&&x.note.trim()&&Number.isFinite(date)&&date<=now&&now-date<=120*86400000?{pass:x.pass,detail:x.note,source:x.source,asOf:x.asOf}:{pass:null,detail:'缺少120日内带来源的可核验证据'};}
  return out;

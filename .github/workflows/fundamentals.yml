@@ -1,0 +1,47 @@
+name: Collect issuer fundamental evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build_fundamental_snapshot.py
+      - data/fundamental-reviewed.json
+      - .github/workflows/fundamentals.yml
+  schedule:
+    - cron: '10 23,10 * * *'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: fundamental-snapshots
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/test_fundamental_snapshot.py
+      - name: Fetch bounded official disclosure listings
+        run: python3 scripts/build_fundamental_snapshot.py
+      - name: Validate captured disclosure data contract
+        run: node scripts/check_fundamental_snapshot.mjs
+      - name: Publish evidence snapshot only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fundamental-notices.json
+          git diff --cached --quiet && exit 0
+          git commit -m "data: refresh issuer disclosure evidence"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main

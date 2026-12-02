@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "description": "人工复核巨潮公开披露原文的有限研究事实；非全市场覆盖；仅保存事实数值与原文链接，不保存全文。披露日期来自公告原文路径，未核实准确时分。",
+  "disclosures": [
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "id": "1225643953",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-10-30/1225643953.PDF",
+      "title": "中际旭创：2026年第三季度报告",
+      "disclosedDate": "2026-10-30",
+      "publishedAt": null,
+      "fetchedAt": "2026-12-02T00:50:53.012Z",
+      "kind": "report",
+      "origin": "reviewed",
+      "periodEnd": "2026-09-30",
+      "locator": "原文第1页证券身份、第2页主要财务数据",
+      "summary": "2026年三季度报告未审计；金额为人民币元；同比按原报告口径。",
+      "metrics": {
+        "quarter": {
+          "revenue": 27769195927.06,
+          "netProfit": 8586789313.48,
+          "deductProfit": 9018072770.64,
+          "revenueYoY": 171.83,
+          "netProfitYoY": 173.74,
+          "deductProfitYoY": 190.13
+        },
+        "ytd": {
+          "revenue": 69547057722.09,
+          "netProfit": 22237939006.75,
+          "deductProfit": 22109670247.43,
+          "revenueYoY": 178.13,
+          "netProfitYoY": 211.81,
+          "deductProfitYoY": 212.12
+        }
+      }
+    },
+    {
+      "code": "300502",
+      "name": "新易盛",
+      "id": "1225642947",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-10-30/1225642947.PDF",
+      "title": "新易盛：2026年第三季度报告",
+      "disclosedDate": "2026-10-30",
+      "publishedAt": null,
+      "fetchedAt": "2026-12-02T00:50:53.012Z",
+      "kind": "report",
+      "origin": "reviewed",
+      "periodEnd": "2026-09-30",
+      "locator": "原文第1页证券身份、第2页主要财务数据",
+      "summary": "2026年三季度报告未审计；金额为人民币元；同比使用报告的调整后口径。",
+      "metrics": {
+        "quarter": {
+          "revenue": 10940148779.03,
+          "netProfit": 3843162495.34,
+          "deductProfit": 3629746129.12,
+          "revenueYoY": 80.3,
+          "netProfitYoY": 61.15,
+          "deductProfitYoY": 53.32
+        },
+        "ytd": {
+          "revenue": 31849895741.23,
+          "netProfit": 11372330534.73,
+          "deductProfit": 11140484930.66,
+          "revenueYoY": 92.97,
+          "netProfitYoY": 79.74,
+          "deductProfitYoY": 76.79
+        }
+      }
+    }
+  ]
+}
