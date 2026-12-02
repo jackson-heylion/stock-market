@@ -88,7 +88,7 @@ export function createDataHealth({now=Date.now}={}){
   let error=b.error;
   if(old&&b.fetchedAt!==null&&b.fetchedAt<old.fetchedAt)error='收到较旧快照，保留最近有效版本'+(error?'；'+error:'');
   if(old&&b.fetchedAt===old.fetchedAt&&JSON.stringify(old.records)!==JSON.stringify(b.records))error='同一采集时点内容冲突，保留原版本';
-  attempts.set(b.key,{checkedAt:checked,error,meta:b.meta});
+  attempts.set(b.key,{checkedAt:checked,error,meta:b.meta,receivedAt:b.fetchedAt});
   if(b.fetchedAt===null||!b.records.length&&!b.completeEmpty)return;
   if(!old||b.fetchedAt>old.fetchedAt)state.set(b.key,b);
  }
@@ -107,10 +107,10 @@ export function createDataHealth({now=Date.now}={}){
    if(!b)return {...blank(key,a?.error||'尚未读取',a?.meta),checkedAt:a?.checkedAt??null,lastSuccessAt:null,status:'unavailable',usable:false,verified:0};
    const expired=at-b.fetchedAt>TTL[key]||b.fetchedAt>at;
    const failed=Boolean(a?.error);
-   const verified=recordsAsOf(b.records,at).length;
+   const verified=b.records.filter(r=>r.quality==='verified'&&r.availableAt<=at&&r.observedAt<=at).length;
    const usable=!expired&&!failed&&verified>0;
-   return {...b,records:undefined,checkedAt:a?.checkedAt??null,lastSuccessAt:b.fetchedAt,error:a?.error||b.error,status:expired?'expired':failed?'fallback':b.mode==='live'?'live':'snapshot',usable,verified};
+   return {...b,records:undefined,checkedAt:a?.checkedAt??null,lastSuccessAt:b.fetchedAt,error:a?.error||b.error,status:expired?'expired':failed?(a?.receivedAt===b.fetchedAt&&a?.error===b.error?'partial':'fallback'):b.mode==='live'?'live':'snapshot',usable,verified};
   });
  }
- return Object.freeze({refresh,ingestQuotes:(symbols,result)=>ingest(quoteBatch(symbols,result,clock.now())),status,recordsAsOf:(key,at)=>recordsAsOf(state.get(key)?.records||[],at),capture:key=>(state.get(key)?.records||[]).slice()});
+ return Object.freeze({refresh,ingestQuotes:(symbols,result)=>ingest(quoteBatch(symbols,result,clock.now())),status,recordsAsOf:(key,at)=>recordsAsOf(state.get(key)?.records||[],at),capture:key=>JSON.parse(JSON.stringify(state.get(key)?.records||[]))});
 }
