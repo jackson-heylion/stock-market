@@ -4,8 +4,10 @@ const finite=Number.isFinite;
 const text=(v,label,max=300)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw Error(label+'无效');return v;};
 export function utcTime(value){
  if(typeof value==='number'&&Number.isSafeInteger(value)&&value>0&&value<=8640000000000000)return value;
- if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)){
-  const t=Date.parse(value);if(finite(t)&&t>0)return t;
+ if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)){
+  const [y,m,d]=value.slice(0,10).split('-').map(Number),h=Number(value.slice(11,13)),mi=Number(value.slice(14,16)),s=Number(value.slice(17,19));
+  const calendar=new Date(Date.UTC(y,m-1,d));
+  const t=Date.parse(value);if(finite(t)&&t>0&&calendar.getUTCFullYear()===y&&calendar.getUTCMonth()===m-1&&calendar.getUTCDate()===d&&h<24&&mi<60&&s<60)return t;
  }
  throw Error('时间必须为UTC毫秒或带时区的ISO时间');
 }
