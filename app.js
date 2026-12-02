@@ -87,7 +87,7 @@ function persist(next){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(next)
 async function transaction(updater){
  const result=await editLedger(updater);
  if(!result.ok){toast(result.error);return false;}
- state=result.state;render();toast(result.message||'已保存到本地浏览器');return true;
+ state=result.state;render();toast(result.message||(globalThis.__JIANWEI_DATABASE__?'已保存到数据库':'已保存到本地浏览器'));return true;
 }
 const titleMap={settings:'设置',overview:'资产总览',watchlist:'持仓监控',models:'策略中心',trades:'成交流水',charts:'行情图表',market:'大盘市场',quotes:'行情中心',radar:'市场雷达'};
 const WORKSPACE_SECTIONS={overview:[['summary','资产走势'],['daily-pnl','每日盈亏'],['monthly-pnl','每月盈亏'],['holdings','持仓明细'],['allocation','资产配置']],models:[['held','持仓处理'],['candidates','新标的'],['results','执行结果'],['research','经典标杆'],['custom','自定义标杆'],['fundamentals','基本面证据'],['archive','历史档案']],charts:[['chart','行情走势'],['metrics','短线 / 波段指标'],['character','股性评分'],['boards','板块与涨跌停'],['community','社区舆情'],['fundamentals','基本面证据'],['account','关联账户']],market:[['indices','指数与温度'],['leaders','行业与领涨']],settings:[['account','账户资金'],['market','行情图表'],['display','显示更新'],['robot','策略任务'],['data','数据健康'],['backup','备份恢复']]};
@@ -1113,4 +1113,4 @@ function requestIndexChart(force=false){
  }).catch(err=>{if(key===indexKey+':'+indexPeriod)toast('指数图表：'+String(err.message).slice(0,80));})
  .finally(()=>{pendingIndexCharts.delete(key);if(page==='market'&&key===indexKey+':'+indexPeriod)render();});
 }
-bootstrap();
+export const ready = bootstrap();

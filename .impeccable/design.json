@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T16:45:23.327Z",
+  "title": "Design System: 见微",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "鼠尾草绿",
+        "canonical": "#92c9b3",
+        "tonalRamp": [
+          "#152d23",
+          "#234a3a",
+          "#376952",
+          "#538e71",
+          "#75af92",
+          "#92c9b3",
+          "#bce0d0",
+          "#e5f4ec"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "中文工作台标题",
+        "purpose": "说明当前任务分区。"
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog",
+        "value": "0 24px 70px #0006",
+        "purpose": "受保护的模拟下单任务。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": ".16s ease",
+        "purpose": "按钮和输入状态切换。"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "760px"
+      },
+      {
+        "name": "stacked",
+        "value": "1000px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary Button",
+      "html": "<button class=\"ds-primary\">模拟下单</button>",
+      "css": ".ds-primary{background:var(--accent,#92c9b3);color:var(--accent-text,#102c21);height:36px;padding:0 13px;border:0;border-radius:6px;font:500 14px sans-serif}.ds-primary:hover{filter:brightness(1.1)}.ds-primary:focus-visible{outline:2px solid var(--accent,#92c9b3);outline-offset:3px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Outline Button",
+      "html": "<button class=\"ds-outline\">导出账本</button>",
+      "css": ".ds-outline{background:transparent;color:var(--text,#ecf0f2);border:1px solid var(--line,#2a363d);height:36px;border-radius:6px;padding:0 13px;font:500 14px sans-serif}.ds-outline:hover{background:var(--surface-hover,#1e2b32)}.ds-outline:focus-visible{outline:2px solid var(--accent,#92c9b3)}"
+    },
+    {
+      "name": "Security Input",
+      "kind": "input",
+      "description": "Security Input",
+      "html": "<input class=\"ds-input\" placeholder=\"六位证券代码\" aria-label=\"证券代码\"/>",
+      "css": ".ds-input{background:var(--inset,#111b22);color:var(--text,#ecf0f2);border:1px solid var(--line,#2a363d);border-radius:6px;height:40px;padding:0 12px;font:14px sans-serif}.ds-input:focus{outline:2px solid var(--accent,#92c9b3)}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Navigation",
+      "html": "<button class=\"ds-nav\">资产总览</button>",
+      "css": ".ds-nav{background:var(--selected,#213a35);color:var(--accent,#92c9b3);border:0;border-radius:7px;padding:11px 13px;font:14px sans-serif}.ds-nav:hover{filter:brightness(1.1)}.ds-nav:focus-visible{outline:2px solid var(--accent,#92c9b3)}"
+    },
+    {
+      "name": "Account Badge",
+      "kind": "chip",
+      "description": "Account Badge",
+      "html": "<span class=\"ds-chip\">短线模拟账户</span>",
+      "css": ".ds-chip{display:inline-block;background:var(--inset,#111b22);color:var(--muted,#a2afb8);padding:3px 7px;border-radius:4px;font:12px sans-serif}"
+    },
+    {
+      "name": "Data Surface",
+      "kind": "card",
+      "description": "Data Surface",
+      "html": "<section class=\"ds-card\">我的持仓</section>",
+      "css": ".ds-card{background:var(--surface,#172128);color:var(--text,#ecf0f2);border-radius:12px;padding:24px;font:500 16px sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "研究手册索引",
+    "overview": "青黑背景承载长时间查看的数据，鼠尾草绿表示可执行动作和当前选择。布局优先说明账户状态，再提供持仓与研究入口。",
+    "keyCharacteristics": [
+      "资产与持仓优先。",
+      "数据对齐，来源可查。",
+      "深浅主题共享同一层级。"
+    ],
+    "rules": [
+      {
+        "name": "The Data Boundary Rule",
+        "body": "表格样式限定在数据表容器，图表库内部元素不继承表格布局。",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do 把实际使用的价格来源显示清楚。",
+      "Do 保持金额右对齐、证券身份左对齐。"
+    ],
+    "donts": [
+      "Don’t 把数据缺失画成零值或合成价格。",
+      "Don’t 用亮色装饰代替涨跌、风险和选择的语义。"
+    ]
+  }
+}
