@@ -240,6 +240,21 @@ function equityPanel(robot){
  const last=rows.at(-1),first=rows[0],change=last.total-a.initialCash;
  return head+'<div class="summary-grid">'+stat('最近收盘资产',money(last.total),last.date)+stat('累计收益',pnlMoney(change),pnlPct(a.initialCash>0?change/a.initialCash*100:null),false,cls(change))+stat('历史记录',rows.length+' 日',first.date+' 至 '+last.date)+'</div><div class="chart-legend"><span style="color:#d8a64e">● 总资产</span><span style="color:#48a9c5">● 可用现金</span></div>'+chart+'<details data-detail-key="daily-equity"><summary>每日资金明细</summary><div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>交易日</th><th>总资产</th><th>现金</th><th>持仓市值</th><th>累计盈亏</th></tr></thead><tbody>'+rows.slice().reverse().map(r=>'<tr><td>'+e(r.date)+'</td><td>'+money(r.total)+'</td><td>'+money(r.cash)+'</td><td>'+money(r.marketValue)+'</td><td class="'+cls(r.total-a.initialCash)+'">'+pnlMoney(r.total-a.initialCash)+'</td></tr>').join('')+'</tbody></table></div></details><p class="hint">'+(result.replay?'成交重放 + 未复权收盘价（最多250交易日）':'历史流水不完整，仅展示已保存且报价完整的历史估值')+(result.missing.length?' · '+result.missing.length+'日缺失行情，曲线断开':'')+(result.failed?' · 部分行情接口未返回数据':'')+(item.loading?' · 更新中':'')+'；不包含今日盘中未完成日线。</p></section>';
 }
+let periodPage=1;
+function periodPanel(robot,mode){
+ const a=equityInput(robot),item=equityCache.get(robot?'robot':'manual'),result=a&&item?.key===equityKey(a)?item.result:null;
+ const perf=periodReturns(result,a?.initialCash),monthly=mode==='monthly',all=(monthly?perf.monthly:perf.daily).slice().reverse(),max=Math.max(1,Math.ceil(all.length/25));
+ periodPage=Math.min(max,Math.max(1,periodPage));
+ const rows=all.slice((periodPage-1)*25,periodPage*25),latest=all[0],known=all.filter(x=>Number.isFinite(x.pnl)).length;
+ const cash=v=>Number.isFinite(v)?money(v):'--';
+ const state=x=>x.pnl===null?'缺少完整期初或期末估值':monthly&&x.partial?'截至最近完整交易日':'已核验端点';
+ return '<section class="panel" data-testid="account-period-pnl"><div class="panel-head"><div><h2>'+(monthly?'每月盈亏与收益率':'每日盈亏与收益率')+'</h2><p>'+(robot?'波段':'短线')+'账户 · 完整交易日收盘权益 · 含交易费用</p></div><button class="btn mini subtle" data-action="equity-refresh" '+(item?.loading?'disabled':'')+'>刷新收益</button></div>'+
+ (latest?'<div class="summary-grid">'+stat(monthly?'最近月份盈亏':'最近交易日盈亏',pnlMoney(latest.pnl),monthly?latest.month:latest.date,false,cls(latest.pnl))+stat('区间涨跌幅',pnlPct(latest.rate),state(latest),false,cls(latest.rate))+stat('有效统计',known+' / '+all.length,monthly?'月份':'交易日')+'</div>':'')+
+ '<div class="table-wrap workspace-table"><table class="data-table"><thead><tr><th>'+(monthly?'月份':'交易日')+'</th><th>期初资产</th><th>期末资产</th><th>盈亏金额</th><th>涨跌幅</th><th>数据状态</th></tr></thead><tbody>'+(rows.map(x=>'<tr><td>'+e(monthly?x.month:x.date)+(monthly?'<small>'+e(x.first)+' 至 '+e(x.last)+'</small>':'')+'</td><td>'+cash(x.opening)+'</td><td>'+cash(x.closing)+'</td><td class="'+cls(x.pnl)+'">'+pnlMoney(x.pnl)+'</td><td class="'+cls(x.rate)+'">'+pnlPct(x.rate)+'</td><td>'+e(state(x))+(monthly?'<small>估值 '+x.availableDays+'/'+x.expectedDays+' 日</small>':'')+'</td></tr>').join('')||'<tr><td colspan="6">'+e(item?.loading?'正在读取历史行情…':item?.error||'暂无可核验的历史权益')+'</td></tr>')+'</tbody></table></div>'+
+ '<div class="workspace-toolbar"><span>'+periodPage+' / '+max+' 页 · '+all.length+' 条</span><div class="action-row"><button class="btn mini subtle" data-action="period-page" data-value="prev" '+(periodPage<=1?'disabled':'')+'>上一页</button><button class="btn mini subtle" data-action="period-page" data-value="next" '+(periodPage>=max?'disabled':'')+'>下一页</button></div></div>'+
+ '<p class="hint">盈亏＝期末权益－期初权益；涨跌幅＝盈亏÷期初权益。'+(monthly?'月度以月初前一交易日收盘权益为基准，开户月以已核验的初始本金为基准；本月仅统计截至最近完整交易日，不含当日未收盘收益。':'日收益以紧邻的前一交易日收盘权益为基准，开户首日以初始本金为基准。缺失交易日不跨日合并。')+' '+(result?.replay?'成交重放和未复权收盘价，最多250个交易日。':'历史流水不足时仅使用已有完整估值，不推算缺失数据。')+(result?.failed?' 部分行情读取失败。':'')+'</p></section>';
+}
+
 function renderOverview(){
  const robot=accountView==='robot',head=heading('OVERVIEW','资产总览','短线与波段模拟账户完全独立','<button class="btn subtle" data-action="quotes-refresh">刷新报价</button>'+(robot?'':'<button class="btn primary" data-action="open-trade">＋ 模拟下单</button>'));
  if(robot&&!botAccount)return head+accountTabs()+'<section class="panel"><p>'+e(botError||'等待波段账本')+'</p><button class="btn mini" data-action="refresh-bot">刷新账本</button></section>';
