@@ -31,7 +31,7 @@ def allowed():
  if '<html' in raw.lower(): raise ValueError('robots response not verifiable')
  rp=urllib.robotparser.RobotFileParser();rp.parse(raw.splitlines())
  if not rp.can_fetch(UA,API): raise PermissionError('robots disallows announcement query')
- if rp.crawl_delay(UA) and rp.crawl_delay(UA)>10: raise PermissionError('source crawl delay exceeds bounded job')
+ if rp.crawl_delay(UA) and rp.crawl_delay(UA)>2: raise PermissionError('source crawl delay exceeds bounded job')
 
 def classify(title):
  # Titles describe what was disclosed, not that an event or financial claim is true.
