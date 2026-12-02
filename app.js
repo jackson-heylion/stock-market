@@ -445,7 +445,7 @@ const dataHealth=createDataHealth();
 let healthLoading=false,healthStorageMessage='';
 function localResearch(){return createResearchStore({storage:localStorage,maxRecords:1000});}
 function renderHealthPanel(){let stored=null,error=healthStorageMessage;try{stored=localResearch().read().length;}catch(e){error=String(e.message||e);}return renderDataHealth(dataHealth.status(),{loading:healthLoading,releaseVersion,stored,storageError:error});}
-async function refreshDataHealth(){if(healthLoading)return;healthLoading=true;if(page==='settings'&&workspaceView.settings==='data')render();try{await dataHealth.refresh();}finally{healthLoading=false;if(page==='settings'&&workspaceView.settings==='data')render();}}
+async function refreshDataHealth(){if(healthLoading)return;healthLoading=true;if(page==='settings'&&workspaceView.settings==='data')render();try{await Promise.all([dataHealth.refresh(),refreshQuotes()]);}finally{healthLoading=false;if(page==='settings'&&workspaceView.settings==='data')render();}}
 async function saveResearchIndices(){
  try{
   if(!navigator.locks)throw Error('当前浏览器缺少研究存储写入锁，避免跨标签覆盖');
@@ -821,8 +821,9 @@ const sel=evt.target;if(sel.dataset.action==='monitor-sort'){monitorSort=sel.val
 async function refreshQuotes(){
  if(polling||document.hidden)return;
  polling=true;
+ let symbols=[];
  try{
- const symbols=[...new Set([...SECURITIES.filter(s=>!s.halted).map(s=>s.code),...positions(state).map(s=>s.code),...state.trades.filter(t=>t.date===shDate()).map(t=>t.code),...(page==='charts'&&validSymbol(chartCode)?[chartCode]:[]),...Object.keys(botAccount?.holdings||{}),...(botAccount?.trades||[]).filter(t=>t.date===shDate()).map(t=>t.code)])];
+ symbols=[...new Set([...SECURITIES.filter(s=>!s.halted).map(s=>s.code),...positions(state).map(s=>s.code),...state.trades.filter(t=>t.date===shDate()).map(t=>t.code),...(page==='charts'&&validSymbol(chartCode)?[chartCode]:[]),...Object.keys(botAccount?.holdings||{}),...(botAccount?.trades||[]).filter(t=>t.date===shDate()).map(t=>t.code)])];
  const proxy=new URLSearchParams(location.search).get('proxy')||'';
  const result=await getQuotes(symbols,{proxy});
  try{dataHealth.ingestQuotes(symbols,result);}catch{/* independent health diagnostics never block existing valuation */}
@@ -833,7 +834,7 @@ async function refreshQuotes(){
  if(page==='quotes'||page==='market'){
   const status=$('#market-status');if(status){const fresh=Object.values(liveQuotes).filter(q=>quoteState(q).fresh).length;status.textContent=(fresh?'行情接入 '+fresh+'只 · ':'')+quotePath+(quoteError?' · 部分源异常':'');}
  }else render();
- }catch(err){quoteError=String(err.message);render();}finally{polling=false;}
+ }catch(err){quoteError=String(err.message);try{dataHealth.ingestQuotes(symbols,{quotes:[],errors:[quoteError]});}catch{}render();}finally{polling=false;}
 }
 function planPoll(){
  const delay=session()==='open'||session()==='auction'?uiPrefs.quoteInterval:60000;
