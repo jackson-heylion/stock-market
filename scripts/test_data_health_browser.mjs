@@ -39,7 +39,8 @@ try{
  await panel.locator('[data-action="health-refresh"]:not([disabled])').waitFor({timeout:60000});
  const row=panel.locator('tr').filter({hasText:'主要指数'});
  assert.equal(await row.count(),1);
- assert.ok((await row.innerText()).includes('最近')===false||await row.isVisible());
+ assert.ok(await row.isVisible());
+ assert.match(await panel.innerText(),/最近成功采集/);
  if(!publicUrl){
   assert.match(await row.innerText(),/公开快照/);
   assert.match(await row.innerText(),/1 \/ 1/);
