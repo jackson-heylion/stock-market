@@ -1,3 +1,6 @@
+import {createDataHealth} from './data-health.js';
+import {createResearchStore} from './data-contract.js';
+import {renderDataHealth} from './data-health-view.js';
 import {searchDirectoryStocks} from './stock-directory.js';
 import {manualQuoteCheck,applyManualOrder,manualPreviewCheck} from './manual-order.js';
 import {loadBenchmarkHistory,historicalModels} from './benchmark-research.js';
@@ -81,7 +84,7 @@ async function transaction(updater){
  state=result.state;render();toast(result.message||'已保存到本地浏览器');return true;
 }
 const titleMap={settings:'设置',overview:'资产总览',watchlist:'持仓监控',models:'策略中心',trades:'成交流水',charts:'行情图表',market:'大盘市场',quotes:'行情中心',radar:'市场雷达'};
-const WORKSPACE_SECTIONS={overview:[['summary','资产走势'],['holdings','持仓明细'],['allocation','资产配置']],models:[['held','持仓处理'],['candidates','新标的'],['results','执行结果'],['research','经典标杆'],['custom','自定义标杆'],['archive','历史档案']],charts:[['chart','行情走势'],['metrics','短线 / 波段指标'],['character','股性评分'],['boards','板块与涨跌停'],['community','社区舆情'],['account','关联账户']],market:[['indices','指数与温度'],['leaders','行业与领涨']],settings:[['account','账户资金'],['market','行情图表'],['display','显示更新'],['robot','策略任务'],['backup','备份恢复']]};
+const WORKSPACE_SECTIONS={overview:[['summary','资产走势'],['holdings','持仓明细'],['allocation','资产配置']],models:[['held','持仓处理'],['candidates','新标的'],['results','执行结果'],['research','经典标杆'],['custom','自定义标杆'],['archive','历史档案']],charts:[['chart','行情走势'],['metrics','短线 / 波段指标'],['character','股性评分'],['boards','板块与涨跌停'],['community','社区舆情'],['account','关联账户']],market:[['indices','指数与温度'],['leaders','行业与领涨']],settings:[['account','账户资金'],['market','行情图表'],['display','显示更新'],['robot','策略任务'],['data','数据健康'],['backup','备份恢复']]};
 const workspaceView=Object.fromEntries(Object.entries(WORKSPACE_SECTIONS).map(([k,v])=>[k,v[0][0]]));
 let ledgerPage=1,ledgerSide='all';
 const ledgerRows=rows=>rows.filter(t=>ledgerSide==='all'||t.side===ledgerSide).slice().reverse();
@@ -438,6 +441,22 @@ function applyUiPrefs(){
  document.documentElement.classList.toggle('compact-hints',!uiPrefs.showRiskHints);
  setTerminalPageSize(uiPrefs.tablePageSize);
 }
+const dataHealth=createDataHealth();
+let healthLoading=false,healthStorageMessage='';
+function localResearch(){return createResearchStore({storage:localStorage,maxRecords:1000});}
+function renderHealthPanel(){let stored=null,error=healthStorageMessage;try{stored=localResearch().read().length;}catch(e){error=String(e.message||e);}return renderDataHealth(dataHealth.status(),{loading:healthLoading,releaseVersion,stored,storageError:error});}
+async function refreshDataHealth(){if(healthLoading)return;healthLoading=true;if(page==='settings'&&workspaceView.settings==='data')render();try{await dataHealth.refresh();}finally{healthLoading=false;if(page==='settings'&&workspaceView.settings==='data')render();}}
+async function saveResearchIndices(){
+ try{
+  if(!navigator.locks)throw Error('当前浏览器缺少研究存储写入锁，避免跨标签覆盖');
+  const row=dataHealth.status().find(r=>r.key==='indices');
+  if(!row?.usable)throw Error('没有当前可用的指数快照，请重新读取');
+  const records=dataHealth.recordsAsOf('indices',Date.now());if(!records.length)throw Error('没有时点已核验的指数记录');
+  const v=await navigator.locks.request('stock-market-research-records-v1',()=>localResearch().append(records));
+  healthStorageMessage='新增 '+v.added+' 条，累计 '+v.total+' 条';
+ }catch(e){healthStorageMessage=String(e.message||e);}
+ if(page==='settings'&&workspaceView.settings==='data')render();
+}
 function renderSettings(){
  const opts=(values,current)=>values.map(([v,label])=>`<option value="${e(v)}" ${String(v)===String(current)?'selected':''}>${e(label)}</option>`).join('');
  const setting=(label,desc,control)=>`<div class="settings-row"><div><strong>${label}</strong><p>${desc}</p></div><div class="settings-control">${control}</div></div>`;
@@ -479,6 +498,7 @@ function renderSettings(){
  <div class="hint">GitHub Pages是静态网页，不能直接保存机器人配置回GitHub。浏览器里的设置不会暗中改变定时机器人参数。</div>
  </section>
 `: ''}
+ ${workspaceView.settings==='data'?renderHealthPanel():''}
  ${workspaceView.settings==='backup'?` <section class="panel settings-card"><div class="panel-head"><h2>备份、恢复和隐私</h2></div>
  ${setting('本地模拟账本','包含持仓、成交、手动参考价、模型人工核验结果。','<button class="btn mini subtle" data-action="export">导出JSON</button>')}
  ${setting('导入短线账本','兼容原80万元合法备份，自动补足至100万元。','<button class="btn mini subtle" data-action="import">导入JSON</button>')}
@@ -672,7 +692,7 @@ function exportFile(){const raw=JSON.stringify({exportedAt:new Date().toISOStrin
 async function importFile(file){if(!file)return;try{if(file.size>3_000_000)throw Error('文件过大');const data=JSON.parse(await file.text());if(data.kind!=='stock-market-paper-v1'||!migrateCapital(data.state))throw Error('账本不合法或版本不兼容');const upgraded=migrateCapital(data.state);if(!upgraded)throw Error('导入账本无法迁移到100万元');if(!confirm('导入将覆盖当前浏览器账本，是否继续？'))return;const write=await editLedger(()=>({state:upgraded}));if(!write.ok)throw Error(write.error);state=write.state;render();toast('已导入模拟账本'+(upgraded!==data.state?'（已补足100万初始资金）':''));}catch(err){toast('导入失败：'+err.message);}$('#import-file').value='';}
 async function bootstrap(){initTheme();state=load();const initialized=await editLedger(()=>({}));if(initialized.ok)state=initialized.state;applyUiPrefs();render();if(!initialized.ok)toast(initialized.error);refreshMorning(true);if(uiPrefs.autoBotRefresh)refreshBot(true);fetch('./data/version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(v?.sha){releaseVersion=String(v.sha).slice(0,8);render();}}).catch(()=>{});window.addEventListener('storage',evt=>{if(evt.key===STORAGE_KEY&&evt.newValue){try{const v=migrateCapital(JSON.parse(evt.newValue));if(v){state=v;render();}}catch{}}});
  document.addEventListener('change',evt=>{const key=evt.target.dataset?.strategySelect;if(key){const set=dualSelected[strategyType()];if(evt.target.checked)set.add(key);else set.delete(key);render();}});
- document.addEventListener('click',evt=>{const btn=evt.target.closest('button');if(!btn)return;if(btn.dataset.page){page=btn.dataset.page;render();if(page==='charts')requestChart();if(page==='market'){refreshMarket();requestIndexChart();}if(page==='quotes')refreshTerminal(false,()=>{if(page==='quotes')render();});if((page==='models'||page==='trades'||page==='watchlist'&&accountView==='robot')&&uiPrefs.autoBotRefresh)refreshBot();if(page==='watchlist'&&uiPrefs.autoQuotes)refreshQuotes();if(page==='models')refreshMorning();if(page==='radar')refreshRadar({onUpdate:()=>{if(page==='radar')render();}});window.scrollTo(0,0);return;}if(btn.dataset.close){$('#'+btn.dataset.close).close();return;}
+ document.addEventListener('click',evt=>{const btn=evt.target.closest('button');if(!btn)return;if(btn.dataset.page){page=btn.dataset.page;render();if(page==='charts')requestChart();if(page==='market'){refreshMarket();requestIndexChart();}if(page==='quotes')refreshTerminal(false,()=>{if(page==='quotes')render();});if((page==='models'||page==='trades'||page==='watchlist'&&accountView==='robot')&&uiPrefs.autoBotRefresh)refreshBot();if(page==='watchlist'&&uiPrefs.autoQuotes)refreshQuotes();if(page==='models')refreshMorning();if(page==='settings'&&workspaceView.settings==='data')void refreshDataHealth();if(page==='radar')refreshRadar({onUpdate:()=>{if(page==='radar')render();}});window.scrollTo(0,0);return;}if(btn.dataset.close){$('#'+btn.dataset.close).close();return;}
  if(btn.dataset.action?.startsWith('radar-')){
   handleRadarClick(btn,{
     onUpdate:()=>{if(page==='radar'){if(['radar-tab','radar-community-tab','radar-compass-topic','radar-ladder-tier'].includes(btn.dataset.action))$('#main').dataset.viewKey='';render();if(btn.dataset.action==='radar-tab')window.scrollTo(0,0);}},
@@ -700,7 +720,9 @@ async function bootstrap(){initTheme();state=load();const initialized=await edit
  }
  switch(btn.dataset.action){
 case'profile-refresh':requestProfile(chartCode,true);render();break;
-case'workspace-tab':{const group=btn.dataset.group,id=btn.dataset.value;if(group!==page||!WORKSPACE_SECTIONS[group]?.some(([key])=>key===id))break;workspaceView[group]=id;render();window.scrollTo(0,0);break;}
+case'workspace-tab':{const group=btn.dataset.group,id=btn.dataset.value;if(group!==page||!WORKSPACE_SECTIONS[group]?.some(([key])=>key===id))break;workspaceView[group]=id;render();if(group==='settings'&&id==='data')void refreshDataHealth();window.scrollTo(0,0);break;}
+case'health-refresh':void refreshDataHealth();break;
+case'health-save-indices':void saveResearchIndices();break;
 case'ledger-side':if(['all','BUY','SELL'].includes(btn.dataset.value)){ledgerSide=btn.dataset.value;ledgerPage=1;render();}break;
 case'ledger-page':ledgerPage+=btn.dataset.value==='prev'?-1:1;render();break;
 case'benchmark-search':void findBenchmark();break;
@@ -803,6 +825,7 @@ async function refreshQuotes(){
  const symbols=[...new Set([...SECURITIES.filter(s=>!s.halted).map(s=>s.code),...positions(state).map(s=>s.code),...state.trades.filter(t=>t.date===shDate()).map(t=>t.code),...(page==='charts'&&validSymbol(chartCode)?[chartCode]:[]),...Object.keys(botAccount?.holdings||{}),...(botAccount?.trades||[]).filter(t=>t.date===shDate()).map(t=>t.code)])];
  const proxy=new URLSearchParams(location.search).get('proxy')||'';
  const result=await getQuotes(symbols,{proxy});
+ try{dataHealth.ingestQuotes(symbols,result);}catch{/* independent health diagnostics never block existing valuation */}
  const refreshed={...liveQuotes};
  for(const q of result.quotes){const old=refreshed[q.code];if(q.price>0&&(!old||Number.isFinite(q.time)&&(!Number.isFinite(old.time)||q.time>=old.time)))refreshed[q.code]=q;}if(result.quotes.length)lastQuoteAt=Date.now();
  liveQuotes=refreshed;quotePath=result.source;quoteError=result.errors.join('；');
