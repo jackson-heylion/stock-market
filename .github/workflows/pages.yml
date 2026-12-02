@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     outputs:
       artifact_name: ${{ steps.release.outputs.artifact_name }}
@@ -63,7 +63,7 @@ jobs:
     needs: build
     outputs:
       page_url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
       name: github-pages
@@ -120,7 +120,7 @@ jobs:
   verify-browser:
     needs: [build, deploy]
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'data:'))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -128,7 +128,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          npm install --no-save --package-lock=false playwright@1.51.1
+          npm install --no-save --package-lock=false playwright@1.65.1
           npx playwright install --with-deps chromium
       - name: Verify deployed feature and release
         env:
