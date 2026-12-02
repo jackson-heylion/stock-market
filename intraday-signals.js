@@ -30,9 +30,9 @@ export function theoreticalLimit(code,name,prevClose){
 }
 // Research-only minute-close proxies. Inputs must be observed, completed bars.
 // No use of future pivots or future extrema, even when scanning historical arrays.
-export function analyzeIntraday(input,{code='',name='',prevClose=null,now=Date.now(),source='',limitPrice=null}={}){
- const raw=Array.isArray(input)?input:[],counts=new Map();
- const candidates=raw.map(b=>({b,t:timeOf(b)})).filter(x=>x.t!==null&&x.t+60000<=now);
+export function analyzeIntraday(input,{code='',name='',prevClose=null,now=Date.now(),source='',limitPrice=null,sampledAt=now}={}){
+ const raw=Array.isArray(input)?input:[],counts=new Map(),cutoff=Number.isFinite(sampledAt)?Math.min(now,sampledAt):now;
+ const candidates=raw.map(b=>({b,t:timeOf(b)})).filter(x=>x.t!==null&&x.t+60000<=cutoff);
  const day=candidates.map(x=>x.b.date.slice(0,10)).sort().at(-1)||null;
  for(const x of candidates)if(x.b.date.startsWith(day+' '))counts.set(x.t,(counts.get(x.t)||0)+1);
  const bars=candidates.filter(x=>x.b.date.startsWith(day+' ')&&counts.get(x.t)===1&&pos(x.b.price)).sort((a,b)=>a.t-b.t);
@@ -108,13 +108,13 @@ export function analyzeIntraday(input,{code='',name='',prevClose=null,now=Date.n
  }
  const last=bars.at(-1),asOf=last?last.t+60000:null,validVolume=bars.filter(x=>volumeReady([x.b])).length,validAvg=bars.filter(x=>pos(x.b.avg)).length;
  const current=day===chinaDay(now),fresh=current&&asOf!==null&&now-asOf<=3*60000;
- const available=bars.length>=6&&validVolume>=6;
+ const available=segment.length>=6&&segment.filter(x=>volumeReady([x.b])).length>=6;
  const latest=events.filter(e=>last&&last.t+60000-e.confirmedAt<=10*60000&&e.confirmedAt>=segment[0].t+60000).at(-1);
  return {version:SIGNAL_VERSION,date:day,source,asOf,bars:bars.length,validVolume,validAvg,limit,events,phase:available?(latest?phase:'观察中'):'样本不足',fresh,available,latest:latest||null};
 }
 export function intradayAdvice(data,{code,name,now=Date.now(),quote}={}){
- if(!data||data.period!=='minute'||!pos(data.prevClose)||!quote||quote.code!==code||quote.name!==name||!pos(quote.prevClose)||Math.abs(data.prevClose/quote.prevClose-1)>.001||!Number.isFinite(quote.time)||quote.time>now||now-quote.time>15000)return null;
- const r=analyzeIntraday(data.bars,{code,name,prevClose:data.prevClose,now,source:data.source});
+ if(!data||data.period!=='minute'||data.code!==code||data.identityVerified!==true||!Number.isFinite(data.sampledAt)||data.sampledAt>now||!pos(data.prevClose)||!quote||quote.code!==code||quote.name!==name||!pos(quote.prevClose)||Math.abs(data.prevClose/quote.prevClose-1)>.001||!Number.isFinite(quote.time)||quote.time>now||now-quote.time>15000)return null;
+ const r=analyzeIntraday(data.bars,{code,name,prevClose:data.prevClose,now,sampledAt:data.sampledAt,source:data.source});
  if(!r.available||!r.fresh||!r.latest||now-r.latest.confirmedAt>10*60000)return null;
  return {version:r.version,source:r.source,asOf:r.asOf,phase:r.phase,...r.latest};
 }
