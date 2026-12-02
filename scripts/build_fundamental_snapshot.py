@@ -17,7 +17,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def request(url, data=None):
  if urllib.parse.urlparse(url).netloc!='www.cninfo.com.cn': raise ValueError('unexpected host')
  body=urllib.parse.urlencode(data).encode() if data is not None else None
- req=urllib.request.Request(url,data=body,headers={'User-Agent':UA,'Accept':'application/json,text/plain','Content-Type':'application/x-www-form-urlencoded' if body else 'text/plain'})
+ req=urllib.request.Request(url,data=body,headers={'User-Agent':UA,'Accept':'application/json,text/plain','Content-Type':'application/x-www-form-urlencoded; charset=UTF-8' if body else 'text/plain',**({'Origin':ROOT,'Referer':ROOT+'/new/commonUrl/pageOfSearch?url=disclosure/list/search','X-Requested-With':'XMLHttpRequest'} if body else {})})
  with urllib.request.build_opener(NoRedirect()).open(req,timeout=12) as resp:
   raw=resp.read(2_000_001)
   if len(raw)>2_000_000: raise ValueError('response too large')
@@ -76,8 +76,8 @@ def collect(code,org,from_day,required_ids,now,loader=None,delay=time.sleep):
  records={}; total=None; received=0
  for page in range(1,MAX_PAGES+1):
   if page>1:delay(2)
-  raw=loader({'pageNum':page,'pageSize':30,'column':'szse' if code.startswith(('00','30')) else 'sse','plate':'','stock':code+','+org,'searchkey':'','secid':'','category':'','trade':'','seDate':from_day+'~'+now.astimezone(CN).date().isoformat(),'sortName':'','sortType':'','isHLtitle':'true'})
-  if not isinstance(raw,dict) or not isinstance(raw.get('announcements'),list) or type(raw.get('hasMore')) is not bool or type(raw.get('totalAnnouncement')) is not int: raise ValueError('unrecognized announcement response')
+  raw=loader({'pageNum':page,'pageSize':30,'column':'szse' if code.startswith(('00','30')) else 'sse','tabName':'fulltext','plate':'','stock':code+','+org,'searchkey':'','secid':'','category':'','trade':'','seDate':from_day+'~'+now.astimezone(CN).date().isoformat(),'sortName':'','sortType':'','isHLtitle':'true'})
+  if not isinstance(raw,dict) or not isinstance(raw.get('announcements'),list) or type(raw.get('hasMore')) is not bool or type(raw.get('totalAnnouncement')) is not int: raise ValueError('unrecognized announcement response: '+str({k:type(v).__name__ for k,v in raw.items()})[:180] if isinstance(raw,dict) else 'unrecognized announcement response type')
   if total is None:total=raw['totalAnnouncement']
   if total!=raw['totalAnnouncement'] or total<0:raise ValueError('pagination count changed')
   received+=len(raw['announcements'])
