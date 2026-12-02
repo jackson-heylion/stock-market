@@ -15,7 +15,7 @@ export interface Trade {
   /** 唯一成交编号。 */ id: string;
   /** 六位证券代码。 */ code: string;
   /** 旧成交允许缺省的证券简称。 */ name?: string;
-  /** BUY 买入，SELL 卖出。 */ side: 'BUY' | 'SELL';
+  /** BUY 买入，SELL 卖出。 */ side: "BUY" | "SELL";
   /** 股数。 */ quantity: number;
   /** 成交价，元。 */ price: number;
   /** 北京时间日期。 */ date: string;
@@ -41,7 +41,9 @@ export interface AccountDocument {
   /** 乐观锁版本。 */ revision: number;
   /** UTC 保存时间。 */ updatedAt: string;
 }
-export interface Account extends AccountDocument { /** 已通过原版规则校验的业务账本。 */ ledger: Ledger }
+export interface Account extends AccountDocument {
+  /** 已通过原版规则校验的业务账本。 */ ledger: Ledger;
+}
 export interface Quote {
   /** 证券或指数代码。 */ code: string;
   /** 源端证券简称。 */ name: string;
