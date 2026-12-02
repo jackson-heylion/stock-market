@@ -21,6 +21,12 @@ jobs:
         run: npm test && npm run check
       - name: Community parser
         run: python3 scripts/test_community_snapshot.py
+      - name: Fundamental collector regression and live source smoke
+        run: |
+          python3 scripts/test_fundamental_snapshot.py
+          node scripts/check_fundamental_snapshot.mjs
+          python3 scripts/build_fundamental_snapshot.py
+          node scripts/check_fundamental_snapshot.mjs
       - name: Install browser test runner
         run: |
           npm install --no-save --package-lock=false playwright@1.65.1
