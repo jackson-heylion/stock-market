@@ -63,16 +63,16 @@ export function evaluateFundamentals(records,now=Date.now(),scan={}){
  if(age>TTL)return invalid('财报披露已超过120日');
  const conflicting=reviewed.some(r=>r!==current&&r.sourceId===current.sourceId&&JSON.stringify(r.payload.metrics)!==JSON.stringify(p.metrics));
  if(conflicting)return invalid('同一原文数值冲突，待重新复核');
- const relevant=rows.filter(r=>r.identity.id===current.identity.id&&r.sourceId!==current.sourceId&&r.payload.disclosedDate>=p.disclosedDate);
- const superseded=relevant.some(r=>r.payload.supersedes.includes(current.sourceId)||(['revision','withdrawal'].includes(r.payload.kind)&&(!r.payload.periodEnd||r.payload.periodEnd===p.periodEnd))||r.payload.kind==='report'&&r.payload.periodEnd>=p.periodEnd&&r.payload.disclosedDate>p.disclosedDate);
+ const relevant=rows.filter(r=>r.identity.id===current.identity.id&&r.sourceId!==current.sourceId&&!p.supersedes.includes(r.sourceId)&&r.payload.disclosedDate>=p.disclosedDate);
+ const superseded=relevant.some(r=>r.payload.supersedes.includes(current.sourceId)||(['revision','withdrawal'].includes(r.payload.kind)&&(!r.payload.periodEnd||r.payload.periodEnd===p.periodEnd))||r.payload.kind==='report'&&r.payload.periodEnd&&r.payload.periodEnd>=p.periodEnd);
  if(superseded)return invalid('发现更正、撤回或更新财报，旧成长证据暂停');
- if(scan.state!=='ok'||!Number.isFinite(scan.checkedAt)||scan.checkedAt>now||now-scan.checkedAt>SCAN_TTL||scan.coverageFrom&&scan.coverageFrom>p.disclosedDate)return invalid('公告复查未成功、覆盖不足或超过48小时；保留财报事实但不放行');
+ if(scan.state!=='ok'||!Number.isFinite(scan.checkedAt)||scan.checkedAt>now||now-scan.checkedAt>SCAN_TTL||typeof scan.coverageFrom!=='string'||scan.coverageFrom>p.disclosedDate)return invalid('公告复查未成功、覆盖不足或超过48小时；保留财报事实但不放行');
  if(!positive(p.metrics.quarter)||!positive(p.metrics.ytd))return invalid('本季和累计收入、归母及扣非利润正值与正同比条件未全部满足；不自动判定基本面转坏');
  out.growth={pass:true,detail:'已复核财报成长代理：本季及累计收入、归母净利、扣非净利均为正且同比正增长；非持续成长保证',source:p.url,asOf:p.disclosedDate,availableAt:current.availableAt};
  return out;
 }
 export function compileWaveEvidence(snapshot,legacy={},now=Date.now()){
- const out={...legacy};if(snapshot?.schema!==1&&snapshot?.schema!==undefined)throw Error('公告快照版本不支持');
+ const out={...legacy};if(snapshot?.schema!==1)throw Error('公告快照版本不支持');
  const all=(snapshot?.records||[]).map(validRecord);
  const groups=new Map();
  for(const r of all){if(r.kind!=='disclosure'||!dated(r,now))continue;const code=r.identity.code;if(!groups.has(code))groups.set(code,[]);groups.get(code).push(r);}
@@ -92,12 +92,26 @@ export function createNoteStore(storage){
  const read=()=>{const v=JSON.parse(storage.getItem(KEY)||'{"schema":1,"records":[]}');if(v.schema!==1||!Array.isArray(v.records))throw Error('研究笔记格式异常，保留原内容');return v.records.map(validRecord).filter(r=>r.kind==='fundamental-note');};
  return {read,add(r){const rows=read(),next=mergeDisclosures(rows,[r]);if(r.kind!=='fundamental-note'||next.length>300)throw Error('笔记类型或容量超限');if(next.length!==rows.length)storage.setItem(KEY,JSON.stringify({schema:1,records:next}));return next.length;}};
 }
+export function combineFundamentalSnapshots(reviewed,notices,initialErrors=[]){
+ const rows=[],errors=[...initialErrors];
+ for(const x of [reviewed,notices]){
+  if(x?.schema!==1||!Array.isArray(x.disclosures)){errors.push('公告快照版本或结构无效');continue;}
+  for(const raw of x.disclosures)try{rows.push(normalizeDisclosure(raw));}catch(e){errors.push('无效公告：'+String(e.message||e));}
+ }
+ const sources={};
+ for(const [code,v] of Object.entries(notices?.sources||{})){
+  try{
+   marketIdentity('stock',code);
+   if(!['ok','unavailable','blocked'].includes(v.state))throw Error('来源状态无效');
+   const checkedAt=v.checkedAt===null?null:utcTime(v.checkedAt),coverageFrom=v.coverageFrom===null?null:date(v.coverageFrom);
+   sources[code]={...v,checkedAt,coverageFrom,lastSuccessAt:v.lastSuccessAt?utcTime(v.lastSuccessAt):null};
+  }catch(e){errors.push('公告复查状态无效 '+code);}
+ }
+ if(errors.length)for(const v of Object.values(sources)){v.state='unavailable';v.error=errors.join('；').slice(0,250);}
+ return {schema:1,records:mergeDisclosures([],rows),sources,state:'unavailable',checkedAt:notices?.checkedAt??null,errors};
+}
 export async function loadFundamentalSnapshot(fetchImpl=fetch){
- const [a,b]=await Promise.allSettled(['./data/fundamental-reviewed.json','./data/fundamental-notices.json'].map(async url=>{const r=await fetchImpl(url,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);const x=await r.json();if(x.schema!==1||!Array.isArray(x.disclosures))throw Error('快照版本或结构无效');return x;}));
- const rows=[],errors=[];
- for(const result of [a,b])if(result.status==='fulfilled'){for(const x of result.value.disclosures)try{rows.push(normalizeDisclosure(x));}catch(e){errors.push('无效公告：'+String(e.message||e));}}else errors.push(String(result.reason?.message||result.reason));
- const sources=b.status==='fulfilled'?b.value.sources||{}:{};
- // Invalid or unavailable snapshot invalidates verification, not retained facts.
- const checkedSources=Object.fromEntries(Object.entries(sources).map(([code,v])=>[code,errors.length?{...v,state:'unavailable',error:errors.join('；').slice(0,250)}:v]));
- return {schema:1,records:mergeDisclosures([],rows),sources:checkedSources,state:'unavailable',checkedAt:b.status==='fulfilled'?b.value.checkedAt:null,errors};
+ const results=await Promise.allSettled(['./data/fundamental-reviewed.json','./data/fundamental-notices.json'].map(async url=>{const r=await fetchImpl(url,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}));
+ const errors=results.filter(x=>x.status==='rejected').map(x=>String(x.reason?.message||x.reason));
+ return combineFundamentalSnapshots(...results.map(x=>x.status==='fulfilled'?x.value:null),errors);
 }
