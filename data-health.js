@@ -14,11 +14,11 @@ const safeTime=(x,at)=>{try{const t=utcTime(x);return t<=at?t:null;}catch{return
 const requiredTime=(x,at)=>{const t=safeTime(x,at);if(t===null)throw Error('缺少有效采集时间或快照来自未来');return t;};
 const str=(v,fallback)=>typeof v==='string'&&v.trim()?v.slice(0,250):fallback;
 function uniqueRows(rows,key){const seen=new Set();return rows.filter(r=>{const k=key(r);if(!k||seen.has(k))return false;seen.add(k);return true;});}
-function contractBatch(key,source,fetchedAt,items,{received=items.length,target=null,error='',mode='snapshot',marketDate=null,meta=null}={}){
+function contractBatch(key,source,fetchedAt,items,{received=items.length,target=null,error='',mode='snapshot',marketDate=null,meta=null,completeEmpty=false}={}){
  const coverage=normalizeCoverage({accepted:items.length,received,target});
  const records=items.map(i=>createMarketRecord({kind:i.kind||key,source:i.source||source,sourceId:i.id,identity:i.identity??null,observedAt:i.time??null,fetchedAt:i.fetchedAt??fetchedAt,quality:i.time==null?'unknown':i.quality||'verified',coverage,payload:i.payload}));
  const times=records.map(r=>r.observedAt).filter(Number.isFinite);
- return {key,label:LABELS[key]||key,source,fetchedAt,observedAt:times.length?Math.max(...times):null,marketDate,coverage,records,error:errText(error),mode,meta};
+ return {key,label:LABELS[key]||key,source,fetchedAt,observedAt:times.length?Math.max(...times):null,marketDate,coverage,records,error:errText(error),mode,meta,completeEmpty};
 }
 const blank=(key,error,meta=null)=>({key,label:LABELS[key]||key,source:'未取得',fetchedAt:null,observedAt:null,marketDate:null,coverage:{accepted:0,received:0,target:null},records:[],error:errText(error),mode:'unavailable',meta});
 const attempt=(key,fn)=>{try{return fn();}catch(e){return blank(key,e);}};
@@ -37,7 +37,7 @@ export function publicSnapshotBatches(group,raw,now=Date.now()){
   }));
   batches.push(attempt('limitUp',()=>{
    const v=raw.limitUp;if(!validLadderSnapshot(v,checked))throw Error('涨停池缺失或过期');
-   return contractBatch('limitUp',str(v.source,'东方财富涨停池'),requiredTime(v.receivedAt,checked),uniqueRows(v.rows,r=>r.code).map(r=>({id:'limit:'+v.date+':'+r.code,identity:identity('stock',r.code),payload:rowPayload(r)})),{received:v.rows.length,marketDate:v.date,error:v.historical?v.warning||'沿用旧涨停池':''});
+   return contractBatch('limitUp',str(v.source,'东方财富涨停池'),requiredTime(v.receivedAt,checked),uniqueRows(v.rows,r=>r.code).map(r=>({id:'limit:'+v.date+':'+r.code,identity:identity('stock',r.code),payload:rowPayload(r)})),{received:v.rows.length,marketDate:v.date,completeEmpty:true,error:v.historical?v.warning||'沿用旧涨停池':''});
   }));
   batches.push(attempt('hotRank',()=>{
    const v=raw.hotRank;if(!validHotSnapshot(v,checked))throw Error('人气榜缺失或过期');
@@ -66,7 +66,7 @@ export function publicSnapshotBatches(group,raw,now=Date.now()){
   const meta={boards:boards.length,okBoards:ok,truncated:v.truncated};
   const error=boards.filter(b=>b.status!=='ok').map(b=>b.status+':'+(b.error||b.board)).join('；');
   if(!ok){batches.push({...blank(key,error||'无成功采集讨论区',meta),source});continue;}
-  batches.push(contractBatch(key,source,captured,subset,{received:raw.posts.filter(p=>(p.source||'东方财富股吧')===source).length,error:raw.state!=='fresh'?String(raw.state||'未知')+'；'+error:error,meta}));
+  batches.push(contractBatch(key,source,captured,subset,{received:raw.posts.filter(p=>(p.source||'东方财富股吧')===source).length,error:raw.state!=='fresh'?String(raw.state||'未知')+'；'+error:error,meta,completeEmpty:true}));
  }
  return batches;
 }
@@ -78,19 +78,22 @@ export function quoteBatch(symbols,result,now=Date.now()){
   if(q.time!=null&&time===null)continue;
   const old=by.get(q.code);if(!old||time!==null&&(old.time===null||time>old.time))by.set(q.code,{q,captured,time});
  }
- const items=[...by.values()].map(({q,captured,time})=>({id:'quote:'+q.code,identity:identity('stock',q.code),source:str(q.source,'公开报价'),fetchedAt:captured,time,quality:time!==null&&quoteState(q,now).fresh?'verified':'reference',payload:{price:q.price,prevClose:Number.isFinite(q.prevClose)?q.prevClose:null}}));
+ const items=[...by.values()].map(({q,captured,time})=>({id:'quote:'+q.code,identity:identity('stock',q.code),source:str(q.source,'公开报价'),fetchedAt:captured,time,quality:time!==null&&chinaDay(time)===chinaDay(now)&&quoteState(q,now).fresh?'verified':'reference',payload:{price:q.price,prevClose:Number.isFinite(q.prevClose)?q.prevClose:null}}));
  return contractBatch('quotes',str(result?.source,'公开报价'),now,items,{received:incoming.length,target:requested.size,mode:'live',error:(result?.errors||[]).join('；')||(!items.length?'无有效报价':'')});
 }
 export function createDataHealth({now=Date.now}={}){
  const clock=createMarketClock(now),state=new Map(),attempts=new Map();let pending=null;
  function ingest(b,checked=clock.now()){
-  attempts.set(b.key,{checkedAt:checked,error:b.error,meta:b.meta});
-  if(b.fetchedAt===null||!b.records.length)return;
   const old=state.get(b.key);
-  if(!old||b.fetchedAt>=old.fetchedAt)state.set(b.key,b);
+  let error=b.error;
+  if(old&&b.fetchedAt!==null&&b.fetchedAt<old.fetchedAt)error='收到较旧快照，保留最近有效版本'+(error?'；'+error:'');
+  if(old&&b.fetchedAt===old.fetchedAt&&JSON.stringify(old.records)!==JSON.stringify(b.records))error='同一采集时点内容冲突，保留原版本';
+  attempts.set(b.key,{checkedAt:checked,error,meta:b.meta});
+  if(b.fetchedAt===null||!b.records.length&&!b.completeEmpty)return;
+  if(!old||b.fetchedAt>old.fetchedAt)state.set(b.key,b);
  }
  async function refresh({load=async key=>fetchTimeout('./data/'+({radar:'radar-market',news:'fast-news',community:'community'})[key]+'.json?v='+Math.floor(clock.now()/60000),'json',fetch,6500)}={}){
-  if(pending)return pending;
+  if(pending){await pending;return status();}
   pending=Promise.all(Object.keys(KEYS).map(async key=>{
    try{const raw=await load(key),checked=clock.now();for(const b of publicSnapshotBatches(key,raw,checked))ingest(b,checked);}
    catch(err){const checked=clock.now();for(const k of KEYS[key])ingest(blank(k,err),checked);}
@@ -103,11 +106,11 @@ export function createDataHealth({now=Date.now}={}){
    const b=state.get(key),a=attempts.get(key);
    if(!b)return {...blank(key,a?.error||'尚未读取',a?.meta),checkedAt:a?.checkedAt??null,lastSuccessAt:null,status:'unavailable',usable:false,verified:0};
    const expired=at-b.fetchedAt>TTL[key]||b.fetchedAt>at;
-   const failed=Boolean(a?.error)||a?.checkedAt>b.fetchedAt&&a?.meta===null&&b.error;
+   const failed=Boolean(a?.error);
    const verified=recordsAsOf(b.records,at).length;
    const usable=!expired&&!failed&&verified>0;
    return {...b,records:undefined,checkedAt:a?.checkedAt??null,lastSuccessAt:b.fetchedAt,error:a?.error||b.error,status:expired?'expired':failed?'fallback':b.mode==='live'?'live':'snapshot',usable,verified};
   });
  }
- return Object.freeze({refresh,ingestQuotes:(symbols,result)=>ingest(quoteBatch(symbols,result,clock.now())),status,recordsAsOf:(key,at)=>recordsAsOf(state.get(key)?.records||[],at)});
+ return Object.freeze({refresh,ingestQuotes:(symbols,result)=>ingest(quoteBatch(symbols,result,clock.now())),status,recordsAsOf:(key,at)=>recordsAsOf(state.get(key)?.records||[],at),capture:key=>(state.get(key)?.records||[]).slice()});
 }
