@@ -113,7 +113,7 @@ export function analyzeIntraday(input,{code='',name='',prevClose=null,now=Date.n
  return {version:SIGNAL_VERSION,date:day,source,asOf,bars:bars.length,validVolume,validAvg,limit,events,phase:available?(latest?phase:'观察中'):'样本不足',fresh,available,latest:latest||null};
 }
 export function intradayAdvice(data,{code,name,now=Date.now(),quote}={}){
- if(!data||data.period!=='minute'||data.code!==code||data.identityVerified!==true||!Number.isFinite(data.sampledAt)||data.sampledAt>now||!pos(data.prevClose)||!quote||quote.code!==code||quote.name!==name||!pos(quote.prevClose)||Math.abs(data.prevClose/quote.prevClose-1)>.001||!Number.isFinite(quote.time)||quote.time>now||now-quote.time>15000)return null;
+ if(!data||data.period!=='minute'||data.code!==code||data.identityVerified!==true||data.name&&data.name!==name||!Number.isFinite(data.sampledAt)||data.sampledAt>now||!pos(data.prevClose)||!quote||quote.code!==code||quote.name!==name||!pos(quote.prevClose)||Math.abs(data.prevClose/quote.prevClose-1)>.001||!Number.isFinite(quote.time)||quote.time>now||now-quote.time>15000)return null;
  const r=analyzeIntraday(data.bars,{code,name,prevClose:data.prevClose,now,sampledAt:data.sampledAt,source:data.source});
  if(!r.available||!r.fresh||!r.latest||now-r.latest.confirmedAt>10*60000)return null;
  return {version:r.version,source:r.source,asOf:r.asOf,phase:r.phase,...r.latest};
