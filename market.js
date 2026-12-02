@@ -201,7 +201,7 @@ export function parseTencentMinute(raw,sym){
    amount:diffAmt,
    avg
   });
-  if(Number.isFinite(cumVol)&&cumVol>=0)prevCumVol=cumVol;
+  prevCumVol=Number.isFinite(cumVol)&&cumVol>=0?cumVol:null;
   if(Number.isFinite(cumAmt)&&cumAmt>=0)prevCumAmt=cumAmt;
   prevPrice=price;
  }
@@ -228,16 +228,17 @@ export async function getHistory(code,period="day",fetchImpl=fetch){
  const sym=exchangePrefix(code)+code;
  const secid=marketPrefix(code)+code, fields1="f1,f2,f3,f4,f5,f6",fields2="f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61";
  if(period==="minute"){
+  const sampledAt=Date.now();
   const url="https://push2.eastmoney.com/api/qt/stock/trends2/get?secid="+secid+"&fields1="+fields1+"&fields2=f51,f52,f53,f54,f55,f56,f57,f58&ndays=1&iscr=0";
   try{
    const raw=await fetchEastmoneyJson(url,fetchImpl,7500,{retries:2});
    const bars=parseTrends(raw);
-   if(bars.length&&(!raw?.data?.code||String(raw.data.code)===code))return {bars,prevClose:validPrice(Number(raw?.data?.prePrice))?Number(raw.data.prePrice):null,source:"东方财富",period};
+   if(bars.length&&(!raw?.data?.code||String(raw.data.code)===code))return {bars,code,sampledAt,identityVerified:String(raw?.data?.code)===code,prevClose:validPrice(Number(raw?.data?.prePrice))?Number(raw.data.prePrice):null,source:"东方财富",period};
   }catch{/* fallback to Tencent minute query */}
   const qq=await fetchTimeout("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code="+sym,"json",fetchImpl,8500);
   const parsed=parseTencentMinute(qq,sym);
   if(!parsed.bars.length)throw Error("分时接口未返回有效数据");
-  return {bars:parsed.bars,prevClose:parsed.prevClose,source:"腾讯财经",period};
+  return {bars:parsed.bars,code,sampledAt,identityVerified:true,prevClose:parsed.prevClose,source:"腾讯财经",period};
  }
  const klt={day:101,week:102,month:103}[period];
  if(!klt)throw Error("不支持的K线周期");
