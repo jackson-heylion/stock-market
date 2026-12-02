@@ -3,6 +3,7 @@ const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const round=x=>Math.round(x*100)/100;
 const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
 export function accountHistory({initialCash,trades=[],cash,holdings=[],calendar=[],daily={},snapshots=[],through}){
+ const tradingDays=[...new Set(calendar.filter(d=>validDate(d)&&d<=through))].sort();
  const saved=new Map();
  for(const s of snapshots)if(validDate(s.date)&&s.date<=through&&s.missingQuotes===0&&finite(s.cash)&&finite(s.marketValue)&&finite(s.total)&&Math.abs(s.total-s.cash-s.marketValue)<0.02)saved.set(s.date,{date:s.date,cash:s.cash,marketValue:s.marketValue,total:s.total,source:'账本历史估值'});
  const ordered=[...trades].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -16,9 +17,9 @@ export function accountHistory({initialCash,trades=[],cash,holdings=[],calendar=
  for(const t of ordered)apply(t);
  const expected=new Map(holdings.map(h=>[h.code,h.quantity]));
  complete=complete&&Math.abs(balance-cash)<0.02&&[...new Set([...qty.keys(),...expected.keys()])].every(c=>(qty.get(c)||0)===(expected.get(c)||0));
- if(!complete)return {rows:[...saved.values()].sort((a,b)=>a.date.localeCompare(b.date)),missing:[],replay:false};
+ if(!complete)return {rows:[...saved.values()].sort((a,b)=>a.date.localeCompare(b.date)),missing:[],replay:false,calendar:tradingDays,inception:null};
  const start=ordered[0]?.date||[...saved.keys()].sort()[0];
- if(!start)return {rows:[],missing:[],replay:true};
+ if(!start)return {rows:[],missing:[],replay:true,calendar:tradingDays,inception:null};
  const dates=[...new Set(calendar.filter(d=>validDate(d)&&d>=start&&d<=through))].sort();
  const priceMaps=new Map(Object.entries(daily).map(([c,bars])=>[c,new Map(bars.filter(b=>validDate(b.date)&&finite(b.close)&&b.close>0).map(b=>[b.date,b.close]))]));
  qty.clear();balance=initialCash;let index=0;const missing=[];
@@ -34,7 +35,7 @@ export function accountHistory({initialCash,trades=[],cash,holdings=[],calendar=
   if(ok){value=round(value);saved.set(date,{date,cash:balance,marketValue:value,total:round(balance+value),source:'历史成交 + 未复权收盘价'});}
   else if(!saved.has(date))missing.push(date);
  }
- return {rows:[...saved.values()].sort((a,b)=>a.date.localeCompare(b.date)),missing,replay:true};
+ return {rows:[...saved.values()].sort((a,b)=>a.date.localeCompare(b.date)),missing,replay:true,calendar:tradingDays,inception:start};
 }
 export function completedThrough(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
