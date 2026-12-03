@@ -1,7 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState, useMemo, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useMemo, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  Bell,
+  ChartNoAxesCombined,
+  GitCompareArrows,
+  NotebookPen,
   ChartCandlestick,
   ChevronLeft,
   ChevronRight,
@@ -44,7 +48,9 @@ import {
   fees,
   feeTotal,
 } from "../../engine.js";
-import { loadAccountHistory } from "../../account-history.js";
+import { getAccountEquity } from "./analysis-data";
+import { useWorkspace, type Workspace } from "./workspace";
+import TradeReviewDialog, { tradeReviewKey } from "./TradeReviewDialog";
 import { session } from "../../market.js";
 import { holdingReturns } from "../../holding-returns.js";
 import { manualPreviewCheck } from "../../manual-order.js";
@@ -67,7 +73,6 @@ import {
 import type {
   Account,
   AccountDocument,
-  EquityPoint,
   Ledger,
   Price,
   Quote,
@@ -96,15 +101,6 @@ interface Portfolio {
   /** 相对本金累计盈亏，元。 */ profit: number;
   /** 相对本金收益率，百分比。 */ profitRate: number;
 }
-interface DailyBar {
-  /** 交易日。 */ date: string;
-  /** 未复权收盘价，元。 */ close: number;
-}
-interface History {
-  /** 成功复核的历史资产。 */ rows: EquityPoint[];
-  /** 缺少价格的交易日。 */ missing: string[];
-  /** 上游请求失败标记。 */ failed: boolean;
-}
 const computePortfolio = legacyPortfolio as (ledger: Ledger) => Portfolio;
 const computeIntraday = holdingReturns as unknown as (input: {
   holdings: Holding[];
@@ -118,15 +114,6 @@ const findSecurities = searchDirectoryStocks as unknown as (
   term: string, options: { knownRows: SecurityChoice[] },
 ) => Promise<{ rows: SecurityChoice[] }>;
 
-const computeHistory = loadAccountHistory as unknown as (
-  account: {
-    initialCash: number;
-    cash: number;
-    trades: Trade[];
-    holdings: Holding[];
-  },
-  loader: (code: string) => Promise<DailyBar[]>,
-) => Promise<History>;
 const money = (n: number) =>
   n.toLocaleString("zh-CN", {
     minimumFractionDigits: 2,
@@ -154,14 +141,24 @@ const labels: Record<string, string> = {
   market: "行情中心",
   preferences: "研究设置",
   history: "资产记录",
+  performance: "账户基准对比",
+  watch: "自选与提醒",
+  compare: "个股对比",
 };
 const ResearchWorkspace = lazy(() => import("./ResearchWorkspace"));
+const WatchWorkspace = lazy(() => import("./WatchWorkspace"));
+const StockComparison = lazy(() => import("./ReturnWorkbench").then(module => ({ default: module.StockComparison })));
+const BenchmarkComparison = lazy(() => import("./ReturnWorkbench").then(module => ({ default: module.BenchmarkComparison })));
+
 const nav = [
   { key: "overview", label: "资产总览", icon: LayoutDashboard },
   { key: "holdings", label: "我的持仓", icon: Wallet },
   { key: "trades", label: "成交流水", icon: FileClock },
   { key: "wave", label: "波段账户", icon: Wallet },
+  { key: "performance", label: "账户基准对比", icon: ChartNoAxesCombined },
   { key: "quotes", label: "行情中心", icon: ChartCandlestick },
+  { key: "watch", label: "自选与提醒", icon: Star },
+  { key: "compare", label: "个股对比", icon: GitCompareArrows },
   { key: "radar", label: "市场雷达", icon: Radar },
   { key: "models", label: "策略中心", icon: SlidersHorizontal },
   { key: "charts", label: "个股研究", icon: Search },
@@ -183,6 +180,10 @@ function readPage(hash: string) {
 
 export default function App() {
   const client = useQueryClient();
+  const workspace = useWorkspace();
+  const workspaceData = workspace.query.data;
+  const checkAlerts = workspace.checkAlerts;
+  const unreadAlerts = workspaceData?.profile.alerts.filter(alert => alert.trigger && !alert.seen).length || 0;
   const [hash, setHash] = useState(() => window.location.hash);
   const { page, location: researchLocation } = useMemo(() => readPage(hash), [hash]);
   const [mobileNav, setMobileNav] = useState(false);
@@ -283,6 +284,10 @@ export default function App() {
   function openChart(code: string) {
     go("charts", { code, section: "chart" });
   }
+  function openCompare(code?: string) {
+    go("compare", { code });
+  }
+
   function researchNavigate(next: string, location: ResearchLocation) {
     if (next === "overview") go(location.account === "robot" ? "wave" : location.section ? "history" : "overview", location);
     else if (location.account === "robot" && (next === "watchlist" || next === "trades")) go("wave", { section: next });
@@ -304,10 +309,34 @@ export default function App() {
     setNotice(message);
   }
   useEffect(() => {
+    const armed = new Set(workspaceData?.profile.alerts.filter(alert => !alert.trigger).map(alert => alert.id));
+    if (!armed.size) return;
+    let active = true;
+    let busy = false;
+    async function tick() {
+      if (busy || !active || document.hidden || session() !== "open") return;
+      busy = true;
+      try {
+        const latest = await checkAlerts();
+        const hits = latest.profile.alerts.filter(alert => alert.trigger && armed.delete(alert.id) && !alert.seen);
+        if (hits.length) setNotice(hits.length === 1 ? `${hits[0].symbol.name} 已到价` : `${hits.length} 条价格提醒已触发`);
+      } catch { /* 提醒页的手动核验会显示行情错误。 */ }
+      finally { busy = false; }
+    }
+    const timer = window.setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", tick);
+    void tick();
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [workspaceData, checkAlerts]);
+  useEffect(() => {
     const id = setTimeout(() => setNotice(""), 6000);
     return () => clearTimeout(id);
   }, [notice]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyTheme(theme, {
       root: document.documentElement,
       meta: document.querySelector('meta[name="theme-color"]'),
@@ -343,6 +372,7 @@ export default function App() {
   const marketPage = page === "quotes" || page === "market";
   const settingsPage = page === "settings" || page === "preferences";
   const accountPage = ["overview", "holdings", "trades"].includes(page) && !research;
+  const validCode = /^(60|68|00|30)\d{4}$/.test(researchLocation.code || "") ? researchLocation.code : undefined;
   const activeNav = page === "market" ? "quotes" : page === "history" ? "overview" : page;
   const refreshed = quotesQuery.isFetching || accountQuery.isFetching;
   function refresh() {
@@ -369,9 +399,9 @@ export default function App() {
         </a>
         <nav aria-label="主导航">
           <div className="nav-group-label">账户</div>
-          {nav.map((item, i) => (
+          {nav.map((item) => (
             <div key={item.key}>
-              {i === 4 && (
+              {item.key === "quotes" && (
                 <div className="nav-group-label market-label">市场研究</div>
               )}
               <button
@@ -381,6 +411,7 @@ export default function App() {
               >
                 <item.icon size={19} />
                 {item.label}
+                {item.key === "watch" && unreadAlerts > 0 && <span className="nav-count" aria-label={`${unreadAlerts} 条未读提醒`}>{unreadAlerts}</span>}
                 {item.key === "holdings" && value && (
                   <span className="nav-count">{value.holds.length}</span>
                 )}
@@ -434,6 +465,10 @@ export default function App() {
             />
           </form>}
           <div className="topbar-end">
+            <Button variant="ghost" size="icon" className="top-alert-button" aria-label={unreadAlerts ? `到价提醒，${unreadAlerts} 条未读` : "打开到价提醒"}
+              title="到价提醒" onClick={() => go("watch", { section: "alerts" })}>
+              <Bell size={17} />{unreadAlerts > 0 && <span className="unread-dot" />}
+            </Button>
             <span className="session-status">
               <span
                 className={cn(
@@ -517,6 +552,7 @@ export default function App() {
                     {marketPage && <nav className="route-tabs" aria-label="行情分区">
                       <button aria-pressed={page === "quotes"} onClick={() => go("quotes")}>全市场</button>
                       <button aria-pressed={page === "market"} onClick={() => go("market")}>大盘指数</button>
+                      <button aria-pressed={false} onClick={() => go("watch")}>自选清单</button>
                     </nav>}
                     {page === "wave" && <nav className="route-tabs" aria-label="波段账户分区">
                       <button aria-pressed={researchLocation.section !== "watchlist" && researchLocation.section !== "trades"} onClick={() => go("wave")}>资产与盈亏</button>
@@ -531,6 +567,23 @@ export default function App() {
                   </>
                 ) : (
                   <>
+                    {["watch", "compare", "performance"].includes(page) && (
+                      <Suspense fallback={<div className="page-loading" role="status">正在加载研究工具…</div>}>
+                        {page === "watch" && (
+                          <WatchWorkspace key={`${researchLocation.section || "groups"}:${validCode || ""}`}
+                            section={researchLocation.section === "alerts" ? "alerts" : "groups"} initialCode={validCode}
+                            autoQuotes={preferences.autoQuotes} workspace={workspace} openChart={openChart}
+                            openCompare={openCompare}
+                            navigate={(section, code) => go("watch", {section, code})} />
+                        )}
+                        {page === "compare" && (
+                          <StockComparison key={validCode || "selection"} initialCode={validCode}
+                            candidates={value.holds.length >= 2 ? value.holds : SECURITIES.filter(item => !item.halted)}
+                            theme={theme} openChart={openChart} />
+                        )}
+                        {page === "performance" && <BenchmarkComparison account={account} holdings={value.holds} theme={theme} />}
+                      </Suspense>
+                    )}
                     {page === "overview" && (
                       <>
                         <div className="overview-grid">
@@ -576,6 +629,7 @@ export default function App() {
                               holdings={value.holds}
                               theme={theme}
                               onDailyDetails={() => go("history", { section: "summary" })}
+                              onBenchmark={() => go("performance")}
                             />
                           </div>
                           <aside className="account-side">
@@ -628,7 +682,7 @@ export default function App() {
                         </div>
                     )}
                     {page === "trades" && (
-                      <Trades securities={securities} onChart={openChart}
+                      <Trades securities={securities} workspace={workspace} onChart={openChart}
                         onManage={() => go("settings")} />
                     )}
                     {page === "settings" && (
@@ -737,29 +791,20 @@ function EquityChart({
   holdings,
   theme,
   onDailyDetails,
+  onBenchmark,
 }: {
   account: Account;
   holdings: Holding[];
   theme: string;
   onDailyDetails: () => void;
+  onBenchmark: () => void;
 }) {
   const [range, setRange] = useState("全部");
   const [series, setSeries] = useState<"both" | "total" | "cash">("both");
   const container = useRef<HTMLDivElement>(null);
   const history = useQuery({
     queryKey: ["equity", account.revision],
-    queryFn: () =>
-      computeHistory(
-        {
-          initialCash: account.ledger.initialCash,
-          cash: account.ledger.cash,
-          trades: account.ledger.trades,
-          holdings,
-        },
-        async (code) =>
-          (await request<{ bars: DailyBar[] }>("/api/history?code=" + code))
-            .bars,
-      ),
+    queryFn: () => getAccountEquity(account, holdings),
     staleTime: 600000,
     retry: false,
   });
@@ -910,7 +955,10 @@ function EquityChart({
             ? `${history.data.missing.length} 个交易日数据缺失`
             : "以已完成交易日为准"}
         </span>
-        <button className="asset-record-link" onClick={onDailyDetails}>每日资金明细</button>
+        <div className="tool-actions">
+          <button className="asset-record-link" onClick={onDailyDetails}>每日资金明细</button>
+          <button className="asset-record-link" onClick={onBenchmark}>基准对比</button>
+        </div>
       </div>
     </section>
   );
@@ -1116,15 +1164,20 @@ function Holdings({
 
 function Trades({
   securities,
+  workspace,
   onChart,
   onManage,
 }: {
   securities: Security[];
+  workspace: Workspace;
   onChart: (code: string) => void;
   onManage: () => void;
 }) {
   const [page, setPage] = useState(1);
   const [side, setSide] = useState("");
+  const [reviewTrade, setReviewTrade] = useState<Trade | null>(null);
+  const reviewNotes = new Map(workspace.query.data?.profile.reviews.map(note => [note.key, note]));
+  const tradeName = (trade: Trade) => trade.name || securities.find(item => item.code === trade.code)?.name || trade.code;
   const query = useQuery({
     queryKey: ["trades", page, side],
     queryFn: () => getTrades(page, side),
@@ -1194,15 +1247,14 @@ function Trades({
                       </small>
                     </td>
                     <td>
-                      <button
-                        className="stock-name"
-                        onClick={() => onChart(t.code)}
-                      >
-                        {t.name ||
-                          securities.find((s) => s.code === t.code)?.name ||
-                          t.code}
-                        <small>{t.code}</small>
-                      </button>
+                      <div className="trade-symbol-cell">
+                        <button className="stock-name" onClick={() => onChart(t.code)}>{tradeName(t)}<small>{t.code}</small></button>
+                        <Button variant="ghost" size="icon" disabled={!workspace.query.data}
+                          className={reviewNotes.has(tradeReviewKey(t)) ? "trade-noted" : ""}
+                          aria-label={`复盘 ${tradeName(t)} ${t.id}`} title={reviewNotes.has(tradeReviewKey(t)) ? "查看复盘" : "添加复盘"}
+                          onClick={() => setReviewTrade(t)}><NotebookPen size={16} /></Button>
+                      </div>
+                      {reviewNotes.get(tradeReviewKey(t))?.tags.map(tag => <span className="trade-note-tag" key={tag}>{tag}</span>)}
                     </td>
                     <td>
                       <span
@@ -1260,6 +1312,11 @@ function Trades({
             </div>
           </div>
         </>
+      )}
+      {reviewTrade && (
+        <TradeReviewDialog key={tradeReviewKey(reviewTrade)} trade={reviewTrade}
+          name={tradeName(reviewTrade)} note={reviewNotes.get(tradeReviewKey(reviewTrade))}
+          workspace={workspace} close={() => setReviewTrade(null)} />
       )}
     </section>
   );

@@ -38,7 +38,7 @@ func TestSinaRankingRelay(t *testing.T) {
 			Body:       io.NopCloser(strings.NewReader(gbk)),
 		}, nil
 	})}}
-	handler := Handler(nil, market, "test", "test")
+	handler := Handler(nil, market, nil, "test", "test")
 	result := httptest.NewRecorder()
 	handler.ServeHTTP(result, httptest.NewRequest(http.MethodGet, path+"hs_a", nil))
 	var rows []model.SinaRankingRow
@@ -71,7 +71,7 @@ func TestWorkspaceQuotesPreserveIntradayEvidence(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}}
 	recorder := httptest.NewRecorder()
-	Handler(nil, market, "test", "test").ServeHTTP(recorder, httptest.NewRequest("GET", "/api/quotes?codes=688001", nil))
+	Handler(nil, market, nil, "test", "test").ServeHTTP(recorder, httptest.NewRequest("GET", "/api/quotes?codes=688001", nil))
 	var payload model.QuoteBatch
 	if err := json.Unmarshal(recorder.Body.Bytes(), &payload); err != nil || recorder.Code != http.StatusOK || len(payload.Quotes) != 1 {
 		t.Fatalf("quote response: %d %s (%v)", recorder.Code, recorder.Body, err)

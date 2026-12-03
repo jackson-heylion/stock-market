@@ -27,12 +27,13 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := db.AutoMigrate(&model.AccountRow{}); err != nil {
+	if err := db.AutoMigrate(&model.AccountRow{}, &model.WorkspaceRow{}); err != nil {
 		log.Fatal(err)
 	}
 	market := &service.MarketService{Client: &http.Client{Timeout: 6 * time.Second}}
 	accounts := service.New(repository.New(db), market)
-	api := controller.Handler(accounts, market, "Go native", "SQLite")
+	workspace := service.NewWorkspace(repository.NewWorkspace(db), market)
+	api := controller.Handler(accounts, market, workspace, "Go native", "SQLite")
 	static := http.FileServer(http.Dir("../dist/client"))
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {

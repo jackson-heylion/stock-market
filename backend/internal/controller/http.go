@@ -11,8 +11,24 @@ import (
 	"strings"
 )
 
-func Handler(accounts *service.AccountService, market *service.MarketService, runtime, storage string) http.Handler {
+func Handler(accounts *service.AccountService, market *service.MarketService, workspace *service.WorkspaceService, runtime, storage string) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/workspace", func(w http.ResponseWriter, r *http.Request) {
+		doc, err := workspace.Get(r.Context())
+		respond(w, doc, err)
+	})
+	mux.HandleFunc("PUT /api/workspace", func(w http.ResponseWriter, r *http.Request) {
+		var doc model.WorkspaceDocument
+		if !decode(w, r, &doc) {
+			return
+		}
+		result, err := workspace.Save(r.Context(), doc)
+		respond(w, result, err)
+	})
+	mux.HandleFunc("POST /api/workspace/check-alerts", func(w http.ResponseWriter, r *http.Request) {
+		doc, err := workspace.CheckAlerts(r.Context())
+		respond(w, doc, err)
+	})
 	mux.HandleFunc("GET /api/holdings", func(w http.ResponseWriter, r *http.Request) {
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 		if page == 0 {
@@ -122,7 +138,7 @@ func Handler(accounts *service.AccountService, market *service.MarketService, ru
 		mux.ServeHTTP(w, r)
 	})
 }
-func decode[T model.SaveRequest | model.OrderRequest](w http.ResponseWriter, r *http.Request, into *T) bool {
+func decode[T model.SaveRequest | model.OrderRequest | model.WorkspaceDocument](w http.ResponseWriter, r *http.Request, into *T) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 3*1024*1024)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
@@ -132,10 +148,10 @@ func decode[T model.SaveRequest | model.OrderRequest](w http.ResponseWriter, r *
 	}
 	return true
 }
-func respond[T model.AccountDocument | model.TradePage | model.OrderResult](w http.ResponseWriter, value T, err error) {
+func respond[T model.AccountDocument | model.TradePage | model.OrderResult | model.WorkspaceDocument](w http.ResponseWriter, value T, err error) {
 	if err != nil {
 		status := 400
-		if errors.Is(err, service.ErrConflict) {
+		if errors.Is(err, service.ErrConflict) || errors.Is(err, service.ErrWorkspaceConflict) {
 			status = 409
 		}
 		send(w, status, model.APIError{Error: err.Error()})
@@ -143,7 +159,7 @@ func respond[T model.AccountDocument | model.TradePage | model.OrderResult](w ht
 	}
 	send(w, 200, value)
 }
-func send[T model.AccountDocument | model.TradePage | model.OrderResult | model.QuoteBatch | model.APIError | model.Health | model.HistoryBatch | model.PositionPage | []model.SinaRankingRow](w http.ResponseWriter, status int, value T) {
+func send[T model.AccountDocument | model.TradePage | model.OrderResult | model.QuoteBatch | model.APIError | model.Health | model.HistoryBatch | model.PositionPage | []model.SinaRankingRow | model.WorkspaceDocument](w http.ResponseWriter, status int, value T) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)

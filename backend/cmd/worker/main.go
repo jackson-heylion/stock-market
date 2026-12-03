@@ -29,5 +29,6 @@ func main() {
 	client.Timeout = 6 * time.Second
 	market := &service.MarketService{Client: client}
 	accounts := service.New(repository.New(db), market)
-	workers.Serve(controller.Handler(accounts, market, "Go WebAssembly", "Cloudflare D1 (SQLite)"))
+	workspace := service.NewWorkspace(repository.NewWorkspace(db), market)
+	workers.Serve(controller.Handler(accounts, market, workspace, "Go WebAssembly", "Cloudflare D1 (SQLite)"))
 }

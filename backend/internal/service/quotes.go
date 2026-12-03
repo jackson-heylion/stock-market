@@ -31,7 +31,7 @@ type tencentDays struct {
 func (s *MarketService) History(ctx context.Context, code string) (model.HistoryBatch, error) {
 	result := model.HistoryBatch{Bars: []model.DailyBar{}, Source: "腾讯财经", Adjustment: "未复权"}
 	sym := code
-	if code != "sh000001" {
+	if !indexSymbols[code] {
 		if !symbol.MatchString(code) {
 			return result, fmt.Errorf("证券代码无效")
 		}

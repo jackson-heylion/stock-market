@@ -9,3 +9,12 @@ export const accounts = sqliteTable("accounts", {
   // 最后成功保存时间，UTC。
   updatedAt: text("updated_at").notNull(),
 });
+
+export const workspaceProfiles = sqliteTable("workspace_profiles", {
+  // 私有站点的研究资料标识。
+  id: text("id").primaryKey().notNull(),
+  // 自选分组、到价规则和成交笔记。
+  profileJson: text("profile_json").notNull(),
+  // 防止多页面覆盖彼此研究资料的版本。
+  revision: integer("revision").notNull(),
+});

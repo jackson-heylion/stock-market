@@ -980,7 +980,11 @@ case'index-refresh':refreshMarket(true);requestIndexChart(true);break;
 case'rank-mode':ranked.mode=btn.dataset.mode;ranked.search='';ranked.rows=[];ranked.total=null;ranked.updatedAt=0;render();refreshRankings(true);break;
 case'rank-scope':ranked.scope=btn.dataset.scope;ranked.search='';ranked.rows=[];ranked.total=null;ranked.updatedAt=0;render();refreshRankings(true);break;
 case'rank-refresh':refreshRankings(true);break;case'chart-period':navigateWorkspace('charts',{code:chartCode,period:btn.dataset.period,section:'chart'});break;
-case'chart-symbol':navigateWorkspace('charts',{code:btn.dataset.code,period:chartPeriod,section:'chart'});break;case'trade-mark-toggle':tradeMarkersEnabled=!tradeMarkersEnabled;render();break;case'trade-mark-account':if(['all','short','wave'].includes(btn.dataset.value)){tradeMarkerAccount=btn.dataset.value;render();}break;case'minute-signals-toggle':minuteSignalsEnabled=!minuteSignalsEnabled;render();break;case'chart-refresh':requestChart(true);break;case'quotes-refresh':refreshQuotes();break;case'refresh-bot':refreshBot(true);break;case'tail-sell':executeTailRecommendation(btn.dataset.code);break;
+case'chart-symbol':navigateWorkspace('charts',{code:btn.dataset.code,period:chartPeriod,section:'chart'});break;
+case'chart-watch':navigateWorkspace('watch',{code:chartCode,section:'groups'});break;
+case'chart-alert':navigateWorkspace('watch',{code:chartCode,section:'alerts'});break;
+case'chart-compare':navigateWorkspace('compare',{code:chartCode});break;
+case'trade-mark-toggle':tradeMarkersEnabled=!tradeMarkersEnabled;render();break;case'trade-mark-account':if(['all','short','wave'].includes(btn.dataset.value)){tradeMarkerAccount=btn.dataset.value;render();}break;case'minute-signals-toggle':minuteSignalsEnabled=!minuteSignalsEnabled;render();break;case'chart-refresh':requestChart(true);break;case'quotes-refresh':refreshQuotes();break;case'refresh-bot':refreshBot(true);break;case'tail-sell':executeTailRecommendation(btn.dataset.code);break;
 case'tail-refresh':refreshQuotes();break;
 case'open-trade':if(researchHost)researchHost.onOrder(btn.dataset.code,btn.dataset.side);else openTrade(btn.dataset.code,btn.dataset.side,btn.dataset.name);break;
 case'open-quote':if(researchHost)researchHost.onNavigate('account-settings',{code:btn.dataset.code});else openQuote(btn.dataset.code);break;
@@ -1145,6 +1149,11 @@ function renderCharts(){
   <div class="action-row">
    <button class="btn primary" data-action="open-trade" data-code="${e(chartCode)}" data-name="${e(s.name)}" data-side="BUY" ${buyDisabled?'disabled':''}>模拟买入</button>
    <button class="btn subtle" data-action="open-trade" data-code="${e(chartCode)}" data-name="${e(s.name)}" data-side="SELL" ${sellDisabled?'disabled':''}>模拟卖出</button>
+   ${researchHost?`<div class="chart-research-actions" aria-label="标的研究操作">
+    <button class="section-action" data-action="chart-watch">自选</button>
+    <button class="section-action" data-action="chart-alert">提醒</button>
+    <button class="section-action" data-action="chart-compare">对比</button>
+   </div>`:''}
   </div>
  </div>`;
  const output=active==='account'?chartAccountHoldings():active==='fundamentals'?fundamentalPanel(chartCode,false):active!=='chart'?renderStockProfile(active):`<section class="panel chart-panel">
