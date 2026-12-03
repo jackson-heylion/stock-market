@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { validateState, migrateCapital } from "../../engine.js";
+import { validateState } from "../../engine.js";
+export { importLedger } from "../../ledger-backup.js";
 import type {
   Account,
   AccountDocument,
@@ -51,11 +52,6 @@ export async function saveAccount(stateJson: string, revision: number) {
       body: JSON.stringify({ stateJson, revision }),
     }),
   );
-}
-export function importLedger(text: string): string {
-  const migrated = migrateCapital(JSON.parse(text));
-  if (!migrated) throw new Error("文件未通过原版账本校验，当前数据未更改");
-  return JSON.stringify(migrated);
 }
 export function exportLedger(account: Account) {
   const blob = new Blob([account.stateJson], { type: "application/json" });
