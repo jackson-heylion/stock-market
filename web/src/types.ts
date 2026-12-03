@@ -24,6 +24,9 @@ export interface Trade {
   /** 历史初始建仓标记。 */ seed: boolean;
   /** 真实模拟执行时间，可为空。 */ executedAt?: string;
   /** 行情参考来源。 */ source?: string;
+  /** 行情源端时间，可为空。 */ quoteTime?: string;
+  /** 触发成交的策略版本，手动成交允许为空。 */ strategyVersion?: string;
+  /** 账本保留的模拟成交理由。 */ reason?: string;
 }
 export interface Ledger {
   /** 原版账本格式。 */ version: number;

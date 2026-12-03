@@ -36,6 +36,9 @@ import { SECURITIES } from "../../seed.js";
 import {
   portfolio as legacyPortfolio,
   sellableQuantity,
+  initialState,
+  STORAGE_KEY,
+  budgetQuantity,
   markPrice,
   shDate,
   fees,
@@ -43,6 +46,10 @@ import {
 } from "../../engine.js";
 import { loadAccountHistory } from "../../account-history.js";
 import { session } from "../../market.js";
+import { holdingReturns } from "../../holding-returns.js";
+import { manualPreviewCheck } from "../../manual-order.js";
+import { PREF_KEY, readPrefs } from "../../preferences.js";
+import { searchDirectoryStocks } from "../../stock-directory.js";
 import { applyTheme, readTheme, THEME_KEY } from "../../theme.js";
 import type { ResearchLocation } from "./ResearchWorkspace";
 import { Button, Dialog, cn } from "./components/ui";
@@ -99,6 +106,18 @@ interface History {
   /** 上游请求失败标记。 */ failed: boolean;
 }
 const computePortfolio = legacyPortfolio as (ledger: Ledger) => Portfolio;
+const computeIntraday = holdingReturns as unknown as (input: {
+  holdings: Holding[];
+  trades: Trade[];
+  quotes: Record<string, Quote>;
+  cash: number;
+  initialCash: number;
+}) => { day: number | null; dayRate: number | null };
+type SecurityChoice = Pick<Security, "code" | "name">;
+const findSecurities = searchDirectoryStocks as unknown as (
+  term: string, options: { knownRows: SecurityChoice[] },
+) => Promise<{ rows: SecurityChoice[] }>;
+
 const computeHistory = loadAccountHistory as unknown as (
   account: {
     initialCash: number;
@@ -157,6 +176,7 @@ function readPage(hash: string) {
       section: params.get("section") || undefined,
       account: params.get("account") === "robot" ? "robot" : undefined,
       period: params.get("period") || undefined,
+      query: params.get("query")?.trim().slice(0, 40) || undefined,
     } satisfies ResearchLocation,
   };
 }
@@ -173,6 +193,10 @@ export default function App() {
   } | null>(null);
   const [search, setSearch] = useState("");
   const [theme, setTheme] = useState(() => readTheme(localStorage));
+  const [preferences, setPreferences] = useState(readPrefs);
+  function preferencesChanged() {
+    setPreferences(readPrefs());
+  }
   const accountQuery = useQuery({
     queryKey: ["account"],
     queryFn: getAccount,
@@ -199,8 +223,12 @@ export default function App() {
   const quotesQuery = useQuery({
     queryKey: ["quotes", codes.join(",")],
     queryFn: () => getQuotes(codes),
-    refetchInterval: () =>
-      document.hidden ? false : session() === "open" ? 15000 : 60000,
+    enabled: preferences.autoQuotes,
+    refetchInterval: () => {
+      if (document.hidden) return false;
+      const phase = session();
+      return phase === "open" || phase === "auction" ? preferences.quoteInterval : 60000;
+    },
     staleTime: 10000,
   });
   const quotes = useMemo(
@@ -233,6 +261,16 @@ export default function App() {
       })),
     };
   }, [account, quotes]);
+  const intraday = useMemo(() => {
+    if (!account || !value || page !== "overview") return null;
+    return computeIntraday({
+      holdings: value.holds,
+      trades: account.ledger.trades,
+      quotes: Object.fromEntries(quotes),
+      cash: value.cash,
+      initialCash: account.ledger.initialCash,
+    });
+  }, [account, page, quotes, value]);
   function go(key: string, location: ResearchLocation = {}) {
     const params = new URLSearchParams();
     for (const [name, value] of Object.entries(location)) if (value) params.set(name, value);
@@ -246,7 +284,7 @@ export default function App() {
     go("charts", { code, section: "chart" });
   }
   function researchNavigate(next: string, location: ResearchLocation) {
-    if (next === "overview") go(location.account === "robot" ? "wave" : "overview", location);
+    if (next === "overview") go(location.account === "robot" ? "wave" : location.section ? "history" : "overview", location);
     else if (location.account === "robot" && (next === "watchlist" || next === "trades")) go("wave", { section: next });
     else if (next === "watchlist") go("holdings", { section: "monitor" });
     else if (next === "settings") go("preferences", location);
@@ -278,8 +316,15 @@ export default function App() {
   }, [theme]);
   useEffect(() => {
     const change = () => setHash(window.location.hash);
+    const syncPreferences = (event: StorageEvent) => {
+      if (event.key === PREF_KEY || event.key === null) preferencesChanged();
+    };
     window.addEventListener("hashchange", change);
-    return () => window.removeEventListener("hashchange", change);
+    window.addEventListener("storage", syncPreferences);
+    return () => {
+      window.removeEventListener("hashchange", change);
+      window.removeEventListener("storage", syncPreferences);
+    };
   }, []);
   function searchStock(event: FormEvent) {
     event.preventDefault();
@@ -290,7 +335,7 @@ export default function App() {
     );
     if (stock) openChart(stock.code);
     else if (/^(60|68|00|30)\d{4}$/.test(term)) openChart(term);
-    else notify("请输入完整证券代码，或已关注股票的名称");
+    else go("quotes", { query: term.slice(0, 40) });
     setSearch("");
   }
   const research = ["quotes", "market", "radar", "models", "charts", "wave", "preferences", "history"].includes(page) ||
@@ -480,7 +525,7 @@ export default function App() {
                     </nav>}
                     <Suspense fallback={<div className="page-loading" role="status">正在打开{labels[page]}…</div>}>
                       <ResearchWorkspace page={page} location={researchLocation} ledger={account.ledger} theme={theme}
-                        onNavigate={researchNavigate} onOrder={showOrder} onTheme={setTheme}
+                        onNavigate={researchNavigate} onOrder={showOrder} onTheme={setTheme} onPreferencesChange={preferencesChanged}
                         onSaved={(document) => accountSaved(parseAccount(document))} notify={notify} />
                     </Suspense>
                   </>
@@ -503,6 +548,13 @@ export default function App() {
                               </div>
                               <div className="asset-metrics">
                                 <div>
+                                  <span>当日盈亏</span>
+                                  <strong className={tone(intraday?.day ?? 0)}>
+                                    {intraday?.day == null ? "待核验" : signed(intraday.day)}
+                                    {intraday?.dayRate != null && <small>{signed(intraday.dayRate)}%</small>}
+                                  </strong>
+                                </div>
+                                <div>
                                   <span>累计盈亏</span>
                                   <strong className={tone(value.profit)}>
                                     {signed(value.profit)}
@@ -523,6 +575,7 @@ export default function App() {
                               account={account}
                               holdings={value.holds}
                               theme={theme}
+                              onDailyDetails={() => go("history", { section: "summary" })}
                             />
                           </div>
                           <aside className="account-side">
@@ -537,9 +590,10 @@ export default function App() {
                         value={value}
                         quotes={quotes}
                         quotesError={quotesQuery.isError}
+                        quotesPaused={!preferences.autoQuotes}
                         onChart={openChart}
                         onOrder={(code, side) => setOrder({ code, side })}
-                        onWatch={() => go("quotes")}
+                        onWatch={() => go("quotes", { section: "follow" })}
                         onMonitor={page === "holdings" ? () => go("holdings", { section: "monitor" }) : () => go("holdings")}
                         monitorLabel={page === "holdings" ? "持仓监控" : "查看持仓"}
                       />
@@ -574,14 +628,17 @@ export default function App() {
                         </div>
                     )}
                     {page === "trades" && (
-                      <Trades securities={securities} onChart={openChart} />
+                      <Trades securities={securities} onChart={openChart}
+                        onManage={() => go("settings")} />
                     )}
                     {page === "settings" && (
                       <Settings
+                        key={researchLocation.section || researchLocation.code || "settings"}
                         account={account}
                         securities={securities}
                         onSaved={accountSaved}
                         initialCode={researchLocation.code}
+                        showReset={researchLocation.section === "reset"}
                         notify={notify}
                         health={health.data}
                       />
@@ -619,6 +676,7 @@ export default function App() {
           onClose={() => setOrder(null)}
           securities={securities}
           quotes={quotes}
+          preferences={preferences}
           notify={notify}
           onSaved={accountSaved}
         />
@@ -678,13 +736,15 @@ function EquityChart({
   account,
   holdings,
   theme,
+  onDailyDetails,
 }: {
   account: Account;
   holdings: Holding[];
   theme: string;
+  onDailyDetails: () => void;
 }) {
   const [range, setRange] = useState("全部");
-  const [series, setSeries] = useState<"total" | "cash">("total");
+  const [series, setSeries] = useState<"both" | "total" | "cash">("both");
   const container = useRef<HTMLDivElement>(null);
   const history = useQuery({
     queryKey: ["equity", account.revision],
@@ -742,16 +802,24 @@ function EquityChart({
       handleScroll: false,
       handleScale: false,
     });
-    const line = chart.addSeries(LineSeries, {
-      color: styles.getPropertyValue("--accent").trim(),
-      lineWidth: 2,
-      priceLineVisible: false,
-      lastValueVisible: false,
-      crosshairMarkerRadius: 4,
-    });
-    line.setData(
-      points.map((row) => ({ time: row.date as Time, value: row[series] })),
-    );
+    const amountByDay = new Map(points.map((row) => [row.date, row]));
+    const rangeStarts = points[0].date;
+    const rangeEnds = points[points.length - 1].date;
+    const gaps = (history.data?.missing || []).filter((date) => date >= rangeStarts && date <= rangeEnds);
+    const allDays = [...new Set([...amountByDay.keys(), ...gaps])].sort();
+    for (const key of series === "both" ? (["total", "cash"] as const) : [series]) {
+      const line = chart.addSeries(LineSeries, {
+        color: styles.getPropertyValue(key === "total" ? "--accent" : "--quiet").trim(),
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerRadius: 4,
+      });
+      line.setData(allDays.map((date) => {
+        const point = amountByDay.get(date);
+        return point ? { time: date as Time, value: point[key] } : { time: date as Time };
+      }));
+    }
     chart.timeScale().fitContent();
     const observer = new ResizeObserver((entries) => {
       chart.applyOptions({ width: Math.floor(entries[0].contentRect.width) });
@@ -762,22 +830,31 @@ function EquityChart({
       observer.disconnect();
       chart.remove();
     };
-  }, [points, theme, series]);
+  }, [points, theme, series, history.data?.missing]);
   return (
     <section className="equity-section">
       <div className="section-heading">
-        <div className="chart-series">
+        <div className="chart-series" aria-label="图表指标">
+          <button
+            className={series === "both" ? "selected" : ""}
+            aria-pressed={series === "both"}
+            onClick={() => setSeries("both")}
+          >
+            资产/现金
+          </button>
           <button
             className={series === "total" ? "selected" : ""}
+            aria-pressed={series === "total"}
             onClick={() => setSeries("total")}
           >
-            资产走势
+            总资产
           </button>
           <button
             className={series === "cash" ? "selected" : ""}
+            aria-pressed={series === "cash"}
             onClick={() => setSeries("cash")}
           >
-            可用资金
+            现金
           </button>
         </div>
         <div className="segmented-control" aria-label="历史图表时间范围">
@@ -825,13 +902,15 @@ function EquityChart({
       <div className="chart-caption">
         <span>
           <i className="legend-dot stock-dot" />
-          {series === "total" ? "账户总资产" : "可用资金"} · 未复权收盘估值
+          {series === "cash" ? "可用资金" : "账户总资产"} · 未复权收盘估值
         </span>
+        {series === "both" && <span><i className="legend-dot cash-dot" />可用资金</span>}
         <span>
           {history.data?.missing.length
             ? `${history.data.missing.length} 个交易日数据缺失`
             : "以已完成交易日为准"}
         </span>
+        <button className="asset-record-link" onClick={onDailyDetails}>每日资金明细</button>
       </div>
     </section>
   );
@@ -842,6 +921,7 @@ function Holdings({
   value,
   quotes,
   quotesError,
+  quotesPaused,
   onChart,
   onOrder,
   onWatch,
@@ -852,6 +932,7 @@ function Holdings({
   value: Portfolio;
   quotes: Map<string, Quote>;
   quotesError: boolean;
+  quotesPaused: boolean;
   onChart: (code: string) => void;
   onOrder: (code: string, side: "BUY" | "SELL") => void;
   onWatch: () => void;
@@ -995,7 +1076,9 @@ function Holdings({
           ? "行情连接异常，当前使用账本参考价；不影响已保存成交。"
           : quotes.size
             ? "公开行情仅供参考，源端时间可在价格提示中查看。"
-            : "正在获取公开行情，当前显示账本参考价。"}
+            : quotesPaused
+              ? "自动行情已暂停，当前显示账本参考价。"
+              : "正在获取公开行情，当前显示账本参考价。"}
       </div>
       <div className="table-footer">
         <span>成本包含模拟费用 · 当日买入数量遵循 T+1</span>
@@ -1034,9 +1117,11 @@ function Holdings({
 function Trades({
   securities,
   onChart,
+  onManage,
 }: {
   securities: Security[];
   onChart: (code: string) => void;
+  onManage: () => void;
 }) {
   const [page, setPage] = useState(1);
   const [side, setSide] = useState("");
@@ -1048,6 +1133,7 @@ function Trades({
     <section className="trades-section">
       <div className="section-heading">
         <h2>模拟成交记录</h2>
+        <Button variant="ghost" size="small" onClick={onManage}>账本备份与恢复</Button>
         <div className="segmented-control">
           {[
             ["", "全部"],
@@ -1088,6 +1174,7 @@ function Trades({
                   <th>数量</th>
                   <th>成交金额</th>
                   <th>费用</th>
+                  <th>成交明细</th>
                 </tr>
               </thead>
               <tbody>
@@ -1131,6 +1218,15 @@ function Trades({
                     <td>{integer(t.quantity)}</td>
                     <td>{money(t.gross)}</td>
                     <td>{money(t.fee)}</td>
+                    <td>
+                      <details className="trade-details">
+                        <summary>{t.strategyVersion || (t.seed ? "初始建仓" : "查看明细")}</summary>
+                        <small>成交编号 {t.id}</small>
+                        {t.source && <small>{t.source}</small>}
+                        {t.quoteTime && <small>报价时点 {quoteDate(Date.parse(t.quoteTime))}</small>}
+                        {t.reason && <small>{t.reason}</small>}
+                      </details>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1175,6 +1271,7 @@ function OrderDialog({
   onClose,
   securities,
   quotes,
+  preferences,
   onSaved,
   notify,
 }: {
@@ -1183,12 +1280,15 @@ function OrderDialog({
   onClose: () => void;
   securities: Security[];
   quotes: Map<string, Quote>;
+  preferences: ReturnType<typeof readPrefs>;
   onSaved: (account: Account) => void;
   notify: (text: string) => void;
 }) {
   const [code, setCode] = useState("601133");
   const [side, setSide] = useState<"BUY" | "SELL">("BUY");
-  const [quantity, setQuantity] = useState("100");
+  const [quantity, setQuantity] = useState<string | null>(null);
+  const [term, setTerm] = useState("");
+  const [criteria, setCriteria] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const token = useRef(crypto.randomUUID());
@@ -1196,11 +1296,45 @@ function OrderDialog({
     if (order) {
       setCode(order.code);
       setSide(order.side);
-      setQuantity("100");
+      setQuantity(null);
+      setTerm("");
+      setCriteria("");
       setError("");
       token.current = crypto.randomUUID();
     }
   }, [order]);
+  const matches = useQuery({
+    queryKey: ["order-symbols", criteria],
+    queryFn: () => findSecurities(criteria, { knownRows: securities }),
+    enabled: !!order && !!criteria,
+    staleTime: 60000,
+    retry: false,
+  });
+  function selectSecurity(next: string) {
+    setCode(next);
+    setQuantity(null);
+    setError("");
+    token.current = crypto.randomUUID();
+  }
+  function search() {
+    const input = term.trim();
+    if (!input) {
+      setCriteria("");
+      return;
+    }
+    const exact = input.replace(/^(sh|sz)(?=\d{6}$)/i, "");
+    if (/^(60|68|00|30)\d{4}$/.test(exact)) {
+      setCriteria("");
+      selectSecurity(exact);
+      return;
+    }
+    selectSecurity("");
+    setCriteria(input);
+  }
+  useEffect(() => {
+    if (order && criteria && !code && matches.data?.rows.length === 1)
+      selectSecurity(matches.data.rows[0].code);
+  }, [order, criteria, code, matches.data]);
   const fresh = useQuery({
     queryKey: ["order-quote", code],
     queryFn: () => getQuotes([code]),
@@ -1209,12 +1343,30 @@ function OrderDialog({
     retry: false,
   });
   const q = fresh.data?.quotes.find((q) => q.code === code) || quotes.get(code);
+  const available = sellableQuantity(account.ledger, code);
+  const minimum = side === "BUY" && code.startsWith("688") ? 200 : 100;
+  useEffect(() => {
+    if (quantity !== null || !code) return;
+    const shares = side === "SELL" ? available
+      : q ? budgetQuantity(Math.min(preferences.defaultBudget, account.ledger.cash), q.price) : null;
+    if (shares !== null) setQuantity(shares >= minimum ? String(shares) : "");
+  }, [account.ledger.cash, available, code, minimum, preferences.defaultBudget, q, quantity, side]);
   const gross = (q?.price || 0) * Number(quantity);
-  const fee = feeTotal(fees(side, gross));
-  const open = session() === "open";
+  const fee = gross > 0 ? feeTotal(fees(side, gross)) : 0;
+  const preview = manualPreviewCheck(account.ledger, {
+    security: q && code ? { code, name: q.name } : null,
+    quote: q,
+    side,
+    quantity: Number(quantity),
+    previewPrice: q?.price,
+  });
+  const choices = matches.data?.rows || securities.filter((security) => !security.halted);
+  const selectedName = q?.name || securities.find((security) => security.code === code)?.name || code;
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy || !q) return;
+    if (busy || !q || !preview.ok) return;
+    if (preferences.confirmTrades &&
+      !window.confirm(`确认模拟${side === "BUY" ? "买入" : "卖出"} ${q.name} ${quantity} 股？系统会重新核验报价。`)) return;
     setBusy(true);
     setError("");
     try {
@@ -1261,8 +1413,12 @@ function OrderDialog({
                   : ""
               }
               key={value}
+              disabled={busy}
               onClick={() => {
+                if (side === value) return;
                 setSide(value);
+                setQuantity(null);
+                setError("");
                 token.current = crypto.randomUUID();
               }}
             >
@@ -1270,27 +1426,42 @@ function OrderDialog({
             </button>
           ))}
         </div>
-        <label>
-          证券代码
+        <label htmlFor="order-search">搜索证券</label>
+        <div className="order-search">
           <input
-            list="order-securities"
-            inputMode="numeric"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              token.current = crypto.randomUUID();
+            id="order-search"
+            value={term}
+            disabled={busy}
+            maxLength={40}
+            placeholder="代码、名称或拼音"
+            onChange={(event) => setTerm(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                search();
+              }
             }}
-            maxLength={6}
-            required
-            placeholder="输入六位证券代码"
           />
-          <datalist id="order-securities">
-            {securities.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.name}
-              </option>
+          <Button type="button" variant="outline" onClick={search} disabled={busy || !term.trim()}>
+            搜索
+          </Button>
+        </div>
+        {criteria && (
+          <small className="muted" role="status">
+            {matches.isFetching ? "正在搜索证券…" : matches.error ? "搜索暂不可用，请重试"
+              : matches.data?.rows.length ? `找到 ${matches.data.rows.length} 只证券` : "没有匹配的证券"}
+          </small>
+        )}
+        <label>
+          选择证券
+          <select value={code} disabled={busy} onChange={(event) => selectSecurity(event.target.value)} required>
+            <option value="">选择证券</option>
+            {code && !choices.some((security) => security.code === code) &&
+              <option value={code}>{selectedName} {selectedName !== code ? code : ""}</option>}
+            {choices.map((security) => (
+              <option key={security.code} value={security.code}>{security.name} {security.code}</option>
             ))}
-          </datalist>
+          </select>
         </label>
         <div className="order-quote">
           <div>
@@ -1304,7 +1475,7 @@ function OrderDialog({
             variant="outline"
             type="button"
             size="small"
-            disabled={fresh.isFetching}
+            disabled={busy || !code || fresh.isFetching}
             onClick={() => void fresh.refetch()}
           >
             <RefreshCw size={14} className={fresh.isFetching ? "spin" : ""} />
@@ -1316,17 +1487,19 @@ function OrderDialog({
             ? `${q.source} · ${quoteDate(q.time)}`
             : fresh.isError
               ? "行情暂不可用，请重试"
-              : "正在读取公开行情"}
+              : code ? "正在读取公开行情" : "选择证券后核验报价"}
         </small>
         <label>
           数量（股）
           <input
             type="number"
-            min={side === "BUY" && code.startsWith("688") ? 200 : 100}
+            min={minimum}
             step="100"
-            value={quantity}
+            value={quantity ?? ""}
+            disabled={busy}
             onChange={(e) => {
               setQuantity(e.target.value);
+              setError("");
               token.current = crypto.randomUUID();
             }}
             required
@@ -1337,18 +1510,16 @@ function OrderDialog({
           <strong>
             {side === "BUY"
               ? "¥ " + money(account.ledger.cash)
-              : integer(sellableQuantity(account.ledger, code)) + " 股"}
+              : integer(available) + " 股"}
           </strong>
           <span>预计成交金额</span>
           <strong>¥ {money(gross)}</strong>
           <span>预计模拟费用</span>
           <strong>¥ {money(fee)}</strong>
+          <span>{side === "BUY" ? "预计支出" : "预计到账"}</span>
+          <strong>¥ {money(side === "BUY" ? gross + fee : gross - fee)}</strong>
         </div>
-        {!open && (
-          <p className="notice-panel">
-            当前非连续交易时段，可查看参考价。模拟成交需在交易日连续交易时段核验。
-          </p>
-        )}
+        {!preview.ok && "error" in preview && <p className="notice-panel">{String(preview.error)}</p>}
         {error && (
           <p className="inline-error" role="alert">
             {error}
@@ -1357,7 +1528,7 @@ function OrderDialog({
         <Button
           type="submit"
           className="order-submit"
-          disabled={!open || !q || busy || !Number(quantity)}
+          disabled={!preview.ok || busy}
         >
           {busy ? (
             <LoaderCircle className="spin" size={17} />
@@ -1371,6 +1542,29 @@ function OrderDialog({
   );
 }
 
+interface LedgerReplacement {
+  /** 预览过的合法账本 JSON。 */ serialized: string;
+  /** 打开预览时的数据库版本。 */ revision: number;
+  /** 替换后的成交笔数。 */ trades: number;
+  /** 替换后的可用资金，元。 */ cash: number;
+  /** 从文件导入或恢复初始账本。 */ kind: "import" | "reset";
+}
+
+function replacementPreview(serialized: string, revision: number, kind: LedgerReplacement["kind"]): LedgerReplacement {
+  const ledger: Ledger = JSON.parse(serialized);
+  return { serialized, revision, trades: ledger.trades.length, cash: ledger.cash, kind };
+}
+
+function browserLedgerBackup() {
+  try {
+    const preserved = localStorage.getItem("jianwei-before-cloud-backup");
+    if (preserved) return preserved;
+    return localStorage.getItem("jianwei-cloud-initialized") ? null : localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function Settings({
   account,
   securities,
@@ -1378,6 +1572,7 @@ function Settings({
   notify,
   health,
   initialCode,
+  showReset,
 }: {
   account: Account;
   securities: Security[];
@@ -1385,19 +1580,25 @@ function Settings({
   notify: (text: string) => void;
   health?: { runtime: string; storage: string };
   initialCode?: string;
+  showReset: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<string | null>(null);
+  const [pending, setPending] = useState<LedgerReplacement | null>(() =>
+    showReset ? replacementPreview(JSON.stringify(initialState()), account.revision, "reset") : null);
+  function prepareReset() {
+    setError("");
+    setPending(replacementPreview(JSON.stringify(initialState()), account.revision, "reset"));
+  }
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState(initialCode || "601133");
   const [price, setPrice] = useState("");
   const [date, setDate] = useState(shDate());
-  async function commit(serialized: string) {
+  async function commit(serialized: string, revision = account.revision) {
     setBusy(true);
     setError("");
     try {
-      onSaved(await saveAccount(serialized, account.revision));
+      onSaved(await saveAccount(serialized, revision));
       notify("账本已保存到数据库");
       setPending(null);
     } catch (err) {
@@ -1406,12 +1607,22 @@ function Settings({
       setBusy(false);
     }
   }
+  const [localBackup] = useState(browserLedgerBackup);
+  function prepareImport(text: string, revision: number) {
+    setPending(null);
+    try {
+      setPending(replacementPreview(importLedger(text), revision, "import"));
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "账本校验失败");
+    }
+  }
   async function fileSelected(file?: File) {
     if (!file) return;
+    setPending(null);
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("账本文件不能超过 2 MB");
-      setPending(importLedger(await file.text()));
-      setError("");
+      prepareImport(await file.text(), account.revision);
     } catch (err) {
       setError(err instanceof Error ? err.message : "读取失败");
     }
@@ -1443,6 +1654,14 @@ function Settings({
             <Upload size={16} />
             选择账本文件
           </Button>
+          {localBackup && (
+            <Button variant="outline" disabled={busy} onClick={() => prepareImport(localBackup, account.revision)}>
+              读取此浏览器的旧账本
+            </Button>
+          )}
+          <Button variant="outline" disabled={busy} onClick={prepareReset}>
+            恢复初始盘
+          </Button>
         </div>
         <input
           ref={input}
@@ -1453,19 +1672,18 @@ function Settings({
         />
         {pending && (
           <div className="import-preview">
-            <strong>文件校验通过</strong>
+            <strong>{pending.kind === "reset" ? "恢复初始短线盘" : "文件校验通过"}</strong>
             <p>
-              含 {JSON.parse(pending).trades.length} 笔成交，可用资金 ¥{" "}
-              {money(JSON.parse(pending).cash)}
-              。建议先导出当前账本，再确认替换。
+              {pending.kind === "reset" ? "当前短线成交和策略记录将被替换。" : ""}
+              替换后含 {pending.trades} 笔成交，可用资金 ¥ {money(pending.cash)}。
             </p>
             <div className="settings-actions">
               <Button
                 variant="danger"
                 disabled={busy}
-                onClick={() => void commit(pending)}
+                onClick={() => void commit(pending.serialized, pending.revision)}
               >
-                确认替换当前账本
+                {pending.kind === "reset" ? "确认恢复初始盘" : "确认替换当前账本"}
               </Button>
               <Button variant="ghost" onClick={() => setPending(null)}>
                 取消

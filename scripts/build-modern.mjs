@@ -20,6 +20,11 @@ execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], {
 cpSync(resolve(root, "data"), resolve(root, "dist/client/data"), {
   recursive: true,
 });
+const commit = execFileSync("git", ["rev-parse", "HEAD"], {
+  cwd: root, encoding: "utf8",
+}).trim();
+writeFileSync(resolve(root, "dist/client/data/version.json"), JSON.stringify({ sha: commit }));
+
 execFileSync(
   go,
   ["run", "github.com/syumai/workers-go/cmd/workers-assets-gen", "-mode=go"],

@@ -1,4 +1,4 @@
-import {fetchTimeout,fetchEastmoneyJson,parseTrends,parseKline,parseTencentMinute,parseTencentKline,validPrice,chinaTimestamp,getHistory} from './market.js';
+import {fetchTimeout,fetchEastmoneyJson,parseTrends,parseKline,parseTencentMinute,parseTencentKline,validPrice,chinaTimestamp,getHistory,getServerQuotes} from './market.js';
 
 // Stable exchange-qualified index keys: 000001 alone is ambiguous between the SSE index and an SZ stock.
 export const INDEXES=Object.freeze([
@@ -152,6 +152,19 @@ export async function getRankings(mode='gainers',scope='all',{fetchImpl=fetch,pa
   }
   return {...parsed,mode,scope,receivedAt:Date.now(),source:'东方财富',page,size,sortKey:sortKey||mode,descending:po===1};
  }catch(err){
+  const interval=sortKey==='fiveDayPct'?5:sortKey==='tenDayPct'?10:null;
+  if(sinaRelay&&interval&&scope==='all'&&!sector&&po===1){
+   try{
+    const snapshot=await fetchTimeout('./data/radar-market.json','json',fetchImpl,6500);
+    const market=snapshot?.marketStyles,saved=market?.rankings?.[interval],current=Date.now();
+    if(Array.isArray(saved)&&/^\d{4}-\d{2}-\d{2}$/.test(market.date)&&Number.isFinite(market.receivedAt)&&market.receivedAt<=current&&current-market.receivedAt<=48*3600000){
+     const ranked=saved.filter(row=>/^(60|68|00|30)\d{4}$/.test(row?.code)&&typeof row.name==='string'&&validPrice(row.price)&&Number.isFinite(row[sortKey]));
+     if(ranked.length&&ranked.every((row,i)=>i===0||row[sortKey]<=ranked[i-1][sortKey]+.01)){
+      return {rows:ranked.slice((page-1)*size,page*size),total:ranked.length,mode,scope,receivedAt:market.receivedAt,source:'东方财富排名快照',page,size,sortKey,descending:true,warning:`实时区间榜单暂不可用，显示 ${market.date} 留存的排名样本`};
+     }
+    }
+   }catch{/* 实时榜单与有时点的排名快照都不可用时，保留来源异常提示。 */}
+  }
   return getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sectorCode,sinaRelay,primaryErr:err});
  }
 }
@@ -231,13 +244,14 @@ export async function getSectorLeaders({
  filter=s=>s.pct>0&&s.turnover>0,
  limit=3,
  size=30,
- requireSuccess=false
+ requireSuccess=false,
+ sinaRelay=false
 }={}){
  let sectors=(await sectorLoader(fetchImpl)).rows.filter(filter).slice(0,limit);
- let settled=await Promise.allSettled(sectors.map(s=>rankingLoader('turnover','all',{fetchImpl,sectorCode:s.code,size})));
+ let settled=await Promise.allSettled(sectors.map(s=>rankingLoader('turnover','all',{fetchImpl,sectorCode:s.code,size,sinaRelay})));
  if(sectors.length&&settled.every(r=>r.status==='rejected')&&sectors.some(s=>!/^pt\d{6,10}$/.test(s.code))&&fallbackSectorLoader){
   sectors=(await fallbackSectorLoader(fetchImpl)).rows.filter(filter).slice(0,limit);
-  settled=await Promise.allSettled(sectors.map(s=>rankingLoader('turnover','all',{fetchImpl,sectorCode:s.code,size})));
+  settled=await Promise.allSettled(sectors.map(s=>rankingLoader('turnover','all',{fetchImpl,sectorCode:s.code,size,sinaRelay})));
  }
  if(requireSuccess&&sectors.length&&settled.every(r=>r.status==='rejected'))throw settled[0].reason;
  return sectors.map((sector,i)=>settled[i]?.status==='fulfilled'?{sector,rows:settled[i].value.rows}:null).filter(Boolean);
@@ -287,10 +301,11 @@ export async function getSectors(fetchImpl=fetch){
  }catch{/* fallback to Tencent Shenwan industry boards */}
  return getTencentSectors(fetchImpl);
 }
-export async function getWatchQuotes(codes,fetchImpl=fetch){
- const cleaned=[...new Set(codes)].filter(x=>/^\d{6}$/.test(x)).slice(0,100);
+export async function getWatchQuotes(codes,fetchImpl=fetch,{workspace=false}={}){
+ const requested=[...new Set(codes)].filter(x=>/^\d{6}$/.test(x));
+ const cleaned=workspace?requested:requested.slice(0,100);
  if(!cleaned.length)return [];
- const secids=cleaned.map(code=>(code.startsWith('6')?'1.':'0.')+code);
+ const secids=cleaned.slice(0,100).map(code=>(code.startsWith('6')?'1.':'0.')+code);
  const q=new URLSearchParams({fltt:'2',secids:secids.join(','),
   fields:'f2,f3,f4,f5,f6,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f23,f25,f109,f160,f124'});
  let rows=[];
@@ -299,13 +314,24 @@ export async function getWatchQuotes(codes,fetchImpl=fetch){
   rows=parseRanking(raw).rows;
  }catch{/* fallback to Tencent batch quotes */}
  const got=new Set(rows.map(x=>x.code));
- const missing=cleaned.filter(c=>!got.has(c));
- if(missing.length){
-  for(let i=0;i<missing.length;i+=50){
-   const batch=missing.slice(i,i+50).map(c=>(c.startsWith('6')?'sh':'sz')+c).join(',');
+ let missing=cleaned.filter(c=>!got.has(c));
+ if(workspace&&missing.length){
+  try{
+   const response=await getServerQuotes(missing,fetchImpl);
+   for(const quote of response.quotes){
+    if(!missing.includes(quote.code)||got.has(quote.code)||!quote.name||!validPrice(quote.price))continue;
+    rows.push({...quote,exchange:quote.code.startsWith('6')?'SH':'SZ',quoteTime:quote.time,change:quote.price-quote.prevClose});
+    got.add(quote.code);
+   }
+   missing=missing.filter(code=>!got.has(code));
+  }catch{/* 同域服务异常时，仍尝试浏览器直连。 */}
+ }
+ for(let i=0;i<missing.length;i+=50){
+  const batch=missing.slice(i,i+50).map(c=>(c.startsWith('6')?'sh':'sz')+c).join(',');
+  try{
    const raw=await fetchTimeout('https://qt.gtimg.cn/q='+batch,'text',fetchImpl,7500);
-   rows=[...rows,...parseTencentWatchQuotes(raw)];
-  }
+   rows.push(...parseTencentWatchQuotes(raw));
+  }catch(err){if(!workspace)throw err;}
  }
  return rows;
 }

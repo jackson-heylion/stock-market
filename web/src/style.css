@@ -526,7 +526,7 @@ kbd {
 }
 .asset-metrics {
   display: grid;
-  grid-template-columns: 1.1fr 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 .asset-metrics > div {
@@ -550,7 +550,8 @@ kbd {
 }
 .asset-metrics strong small {
   font-size: 0.8125rem;
-  margin-left: 8px;
+  display: block;
+  margin-top: 3px;
 }
 .section-heading {
   display: flex;
@@ -1004,6 +1005,21 @@ select {
   background-size: 16px;
   background-position: right 10px center;
   padding-right: 32px;
+}
+.order-search {
+  display: flex;
+  gap: 8px;
+}
+.order-search input {
+  flex: 1;
+}
+.trade-details summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.trade-details small {
+  white-space: normal;
+  max-width: 26rem;
 }
 .order-sides {
   display: flex;
@@ -1524,23 +1540,12 @@ select {
   .asset-metrics > div + div {
     padding-left: 16px;
   }
-  .asset-metrics > div:first-child {
-    grid-column: 1/-1;
-  }
-  .asset-metrics > div:nth-child(2) {
+  .asset-metrics > div:nth-child(odd) {
     border-left: 0;
     padding-left: 0;
   }
-  .asset-metrics > div:first-child > span {
-    display: inline;
-    margin-right: 10px;
-  }
   .asset-metrics strong {
     font-size: 0.875rem;
-  }
-  .asset-metrics > div:first-child strong small {
-    display: inline;
-    margin-left: 8px;
   }
   .asset-metrics > div > span {
     font-size: 0.8125rem;

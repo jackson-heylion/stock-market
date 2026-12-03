@@ -105,14 +105,20 @@ type OrderResult struct {
 }
 
 type Quote struct {
-	Code       string  `json:"code"`       // 证券代码或带交易所的指数代码。
-	Name       string  `json:"name"`       // 源端证券简称。
-	Price      float64 `json:"price"`      // 当前参考价，单位元。
-	PrevClose  float64 `json:"prevClose"`  // 昨收价，单位元。
-	Pct        float64 `json:"pct"`        // 相对昨收涨跌幅，单位百分比。
-	Time       int64   `json:"time"`       // 源端报价时间，UTC 毫秒。
-	ReceivedAt int64   `json:"receivedAt"` // 服务器接收时间，UTC 毫秒。
-	Source     string  `json:"source"`     // 公开行情来源。
+	Code         string   `json:"code"`                   // 证券代码或带交易所的指数代码。
+	Name         string   `json:"name"`                   // 源端证券简称。
+	Price        float64  `json:"price"`                  // 当前参考价，单位元。
+	PrevClose    float64  `json:"prevClose"`              // 昨收价，单位元。
+	Open         *float64 `json:"open,omitempty"`         // 当日开盘价，元。源端缺失时为空。
+	High         *float64 `json:"high,omitempty"`         // 当日最高价，元。源端缺失时为空。
+	Low          *float64 `json:"low,omitempty"`          // 当日最低价，元。源端缺失时为空。
+	Volume       *float64 `json:"volume,omitempty"`       // 累计成交量，统一为手。源端缺失时为空。
+	Turnover     *float64 `json:"turnover,omitempty"`     // 累计成交额，元。源端缺失时为空。
+	TurnoverRate *float64 `json:"turnoverRate,omitempty"` // 换手率，百分比。源端缺失时为空。
+	Pct          float64  `json:"pct"`                    // 相对昨收涨跌幅，单位百分比。
+	Time         int64    `json:"time"`                   // 源端报价时间，UTC 毫秒。
+	ReceivedAt   int64    `json:"receivedAt"`             // 服务器接收时间，UTC 毫秒。
+	Source       string   `json:"source"`                 // 公开行情来源。
 }
 
 type QuoteBatch struct {

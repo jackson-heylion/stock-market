@@ -15,6 +15,8 @@ export interface ResearchLocation {
   account?: "manual" | "robot";
   /** 进入图表时指定的周期。 */
   period?: string;
+  /** 从全局入口提交给行情中心的证券查询。 */
+  query?: string;
 }
 
 interface ResearchWorkspaceProps {
@@ -32,6 +34,8 @@ interface ResearchWorkspaceProps {
   onOrder: (code?: string, side?: "BUY" | "SELL") => void;
   /** 同步设置页中的主题选择。 */
   onTheme: (theme: string) => void;
+  /** 让 React 页面同步浏览器交易与行情偏好。 */
+  onPreferencesChange: () => void;
   /** 同步研究流程提交后的账本。 */
   onSaved: (document: AccountDocument) => void;
   /** 向工作台展示操作反馈。 */
@@ -52,6 +56,7 @@ export default function ResearchWorkspace(props: ResearchWorkspaceProps) {
       onOrder: (code?: string, side?: "BUY" | "SELL") =>
         callbacks.current.onOrder(code, side),
       onTheme: (theme: string) => callbacks.current.onTheme(theme),
+      onPreferencesChange: () => callbacks.current.onPreferencesChange(),
       onSaved: (document: AccountDocument) => callbacks.current.onSaved(document),
       notify: (message: string) => callbacks.current.notify(message),
     });

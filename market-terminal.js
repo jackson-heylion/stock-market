@@ -202,7 +202,7 @@ export function refreshTerminal(force=false,rerender=()=>{},sinaRelay=false){
  rerender();
  const view=mt.view,scope=mt.scope,sectorCode=mt.sectorCode,sortKey=mt.sortKey,descending=mt.descending,page=mt.page,size=mt.size;
  const codes=view==='follow'?[...terminalFollowed()]:view==='recent'?terminalRecent().map(x=>x.code):view==='lookup'?mt.lookupCode?[mt.lookupCode]:[]:null;
- const request=view==='hot'?getHotRankWithFallback():view==='search'?searchDirectoryStocks(mt.search,{knownRows:[...mt.knownRows.values(),...terminalRecent()]}):codes!==null?codes.length?getWatchQuotes(codes):Promise.resolve([]):
+ const request=view==='hot'?getHotRankWithFallback():view==='search'?searchDirectoryStocks(mt.search,{knownRows:[...mt.knownRows.values(),...terminalRecent()]}):codes!==null?codes.length?getWatchQuotes(codes,fetch,{workspace:sinaRelay}):Promise.resolve([]):
  getRankings('gainers',scope,{page,size,sortKey,descending,sectorCode:view==='sector'?sectorCode:null,sinaRelay});
  return Promise.resolve(request).then(result=>{
   if(seq!==mt.seq)return;
@@ -214,7 +214,10 @@ export function refreshTerminal(force=false,rerender=()=>{},sinaRelay=false){
   }else if(codes!==null){
    const byCode=new Map(result.map(x=>[x.code,x]));
    mt.lookupRows=result;
-   mt.rows=codes.map(code=>byCode.get(code)).filter(Boolean).sort((a,b)=> {
+   const savedNames=new Map([...SECURITIES,...terminalRecent(),...mt.knownRows.values()].map(row=>[row.code,row.name]));
+   mt.rows=codes.map(code=>byCode.get(code)||(sinaRelay?{
+    code,name:savedNames.get(code)||code,exchange:code.startsWith('6')?'SH':'SZ',price:null,
+   }:null)).filter(Boolean).sort((a,b)=> {
     const one=a[sortKey],two=b[sortKey];
     return (typeof one==='number'&&typeof two==='number'?(one-two):String(one||'').localeCompare(String(two||'')))*(descending?-1:1);
    });
@@ -225,13 +228,13 @@ export function refreshTerminal(force=false,rerender=()=>{},sinaRelay=false){
   }
   for(const row of mt.rows)mt.knownRows.set(row.code,row);
   mt.sourceLabel=result.source||(view==='search'?(mt.searchSource||'东财/腾讯'):mt.rows[0]?.source||'东财/新浪/腾讯');
-  mt.error=result.warning||'';mt.updatedAt=Date.now();
+  mt.error=result.warning||(codes?.length&&!result.length?'暂无有效报价，保留证券名称':'');mt.updatedAt=Date.now();
   const visible=mt.rows.slice();
   // Keep globally sorted interval lists in server order; only enrich ordinary visible pages.
   if(!(view==='rank'||view==='sector')||!['fiveDayPct','tenDayPct'].includes(sortKey)){
    void (async()=>{let rows=visible;
     const missing=rows.filter(x=>Number.isFinite(x.price)&&!Number.isFinite(x.quoteTime)&&(!Number.isFinite(x.fiveDayPct)||!Number.isFinite(x.tenDayPct)));
-    if(missing.length){try{const batch=await getWatchQuotes(missing.map(x=>x.code)),by=new Map(batch.map(x=>[x.code,x]));rows=rows.map(x=>{const q=by.get(x.code);return q&&Math.abs(q.price/x.price-1)<=.005?{...x,quoteTime:q.quoteTime,fiveDayPct:x.fiveDayPct??q.fiveDayPct,tenDayPct:x.tenDayPct??q.tenDayPct}:x;});}catch{}}
+    if(missing.length){try{const batch=await getWatchQuotes(missing.map(x=>x.code),fetch,{workspace:sinaRelay}),by=new Map(batch.map(x=>[x.code,x]));rows=rows.map(x=>{const q=by.get(x.code);return q&&Math.abs(q.price/x.price-1)<=.005?{...x,quoteTime:q.quoteTime,fiveDayPct:x.fiveDayPct??q.fiveDayPct,tenDayPct:x.tenDayPct??q.tenDayPct}:x;});}catch{}}
     if(seq!==mt.seq)return;
     const enriched=await enrichIntervalReturns(rows);if(seq!==mt.seq)return;
     mt.rows=enriched;for(const row of enriched)mt.knownRows.set(row.code,row);rerender();

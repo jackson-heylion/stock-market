@@ -10,6 +10,10 @@ export default {
     const snapshot = url.pathname.match(
       /^\/(?:research\/)?data\/([a-z0-9-]+\.json)$/,
     );
+    if (snapshot?.[1] === "version.json" && request.method === "GET") {
+      url.pathname = "/data/version.json";
+      return env.ASSETS.fetch(new Request(url, request));
+    }
     if (snapshot && request.method === "GET") {
       try {
         // 继续读取原仓库已有定时任务发布的公开快照，不把 Site 构建时间当行情时间。

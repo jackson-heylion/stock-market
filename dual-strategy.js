@@ -228,9 +228,9 @@ async function workerPool(items,limit,fn){
  let next=0;
  await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(next<items.length){const item=items[next++];try{await fn(item);}catch{/* missing data remains missing; do not fabricate bars */}}}));
 }
-export async function collectStrategy(account,type,{proxy='',evidence={},extraCodes=[],now=()=>Date.now(),dailyLoader=getDailyBars,sectorLoader=getSectorLeaders,rankingLoader=getRankings,quoteLoader=getQuotes,rankLoader=getWatchQuotes,indexLoader=getMarketIndices,hotLoader=rankingLoader===getRankings?getHotRank:async()=>({rows:[]}),breadthLoader=indexLoader===getMarketIndices?getMarketBreadth:async()=>null,communityLoader=rankingLoader===getRankings?getCommunity:async()=>null,minuteLoader=dailyLoader===getDailyBars?code=>getHistory(code,'minute'):null}={}){
+export async function collectStrategy(account,type,{proxy='',workspace=false,evidence={},extraCodes=[],now=()=>Date.now(),dailyLoader=getDailyBars,sectorLoader=getSectorLeaders,rankingLoader=getRankings,quoteLoader=getQuotes,rankLoader=getWatchQuotes,indexLoader=getMarketIndices,hotLoader=rankingLoader===getRankings?getHotRank:async()=>({rows:[]}),breadthLoader=indexLoader===getMarketIndices?getMarketBreadth:async()=>null,communityLoader=rankingLoader===getRankings?getCommunity:async()=>null,minuteLoader=dailyLoader===getDailyBars?code=>getHistory(code,'minute'):null}={}){
  const holds=holdRows(account,type),size=150;
- const [benchmarkResult,groupsResult,rankingResult,gainersResult,hotResult,communityResult]=await Promise.allSettled([dailyLoader('sh000001',{limit:size}),sectorLoader({filter:s=>s.pct>0&&s.turnover>0,limit:3,size:30}),rankingLoader('turnover','all',{size:30}),type==='short'?rankingLoader('gainers','all',{size:30}):Promise.resolve({rows:[]}),type==='short'?hotLoader():Promise.resolve({rows:[]}),communityLoader()]);
+ const [benchmarkResult,groupsResult,rankingResult,gainersResult,hotResult,communityResult]=await Promise.allSettled([dailyLoader('sh000001',{limit:size}),sectorLoader({filter:s=>s.pct>0&&s.turnover>0,limit:3,size:30,sinaRelay:workspace}),rankingLoader('turnover','all',{size:30,sinaRelay:workspace}),type==='short'?rankingLoader('gainers','all',{size:30,sinaRelay:workspace}):Promise.resolve({rows:[]}),type==='short'?hotLoader():Promise.resolve({rows:[]}),communityLoader()]);
  const benchmark=benchmarkResult.status==='fulfilled'?benchmarkResult.value:[],groups=groupsResult.status==='fulfilled'?groupsResult.value:[],ranking=rankingResult.status==='fulfilled'?rankingResult.value.rows:[];
  const community=communityResult.status==='fulfilled'?communityResult.value:null,compass=sentimentCompass(community,{now:now(),hours:6});
  const stocks=new Map();
@@ -248,7 +248,7 @@ export async function collectStrategy(account,type,{proxy='',evidence={},extraCo
  const intraday={},minuteCodes=type==='short'&&minuteLoader&&session(start)==='open'?[...new Set([...holds.map(h=>h.code),...extraCodes,...(hotResult.status==='fulfilled'?hotResult.value.rows:[]).slice(0,3).map(s=>s.code),...priority])].filter(c=>stocks.has(c)).slice(0,6):[];
  await Promise.all([workerPool(priority,8,async c=>{daily[c]=await cachedDaily(dailyLoader,c,size,completedDate,now,stats);}),workerPool(minuteCodes,3,async c=>{intraday[c]=await minuteLoader(c);})]);
  // Keep live market requests last, in parallel, so waiting for daily history cannot age quotes.
- let [qr,rr,ir,br]=await Promise.allSettled([quoteLoader(codes,{proxy}),rankLoader(codes),indexLoader(),type==='short'?breadthLoader().then(x=>x?{...x,checkedAt:now()}:null):Promise.resolve(null)]);
+ let [qr,rr,ir,br]=await Promise.allSettled([quoteLoader(codes,{proxy}),rankLoader(codes,undefined,{workspace}),indexLoader(),type==='short'?breadthLoader().then(x=>x?{...x,checkedAt:now()}:null):Promise.resolve(null)]);
  const t=now();
  if(session(t)==='open'&&qr.status==='fulfilled'&&qr.value.quotes.some(q=>!fresh(q,t,12000))){
   [qr]=await Promise.allSettled([quoteLoader(codes,{proxy})]);

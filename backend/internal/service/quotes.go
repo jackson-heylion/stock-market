@@ -8,6 +8,7 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 	"golang.org/x/text/transform"
 	"io"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -138,10 +139,35 @@ func (s *MarketService) Quotes(ctx context.Context, codes []string) (model.Quote
 		if err != nil || !validPrice(price) || !validPrice(prev) {
 			continue
 		}
-		result.Quotes = append(result.Quotes, model.Quote{Code: code, Name: fields[1], Price: price, PrevClose: prev, Pct: (price/prev - 1) * 100, Time: qt.UnixMilli(), ReceivedAt: result.ReceivedAt, Source: "腾讯财经"})
+		volumeFactor := 1.0
+		if strings.HasPrefix(code, "688") || strings.HasPrefix(code, "689") {
+			volumeFactor = .01
+		}
+		result.Quotes = append(result.Quotes, model.Quote{
+			Code: code, Name: strings.TrimSpace(fields[1]), Price: price, PrevClose: prev,
+			Open:         tencentQuoteField(fields, 5, 1, .01, 1000000),
+			High:         tencentQuoteField(fields, 33, 1, .01, 1000000),
+			Low:          tencentQuoteField(fields, 34, 1, .01, 1000000),
+			Volume:       tencentQuoteField(fields, 36, volumeFactor, 0, math.MaxFloat64),
+			Turnover:     tencentQuoteField(fields, 37, 10000, 0, math.MaxFloat64),
+			TurnoverRate: tencentQuoteField(fields, 38, 1, 0, 10000),
+			Pct:          (price/prev - 1) * 100, Time: qt.UnixMilli(), ReceivedAt: result.ReceivedAt, Source: "腾讯财经",
+		})
 	}
 	if len(result.Quotes) == 0 {
 		return result, fmt.Errorf("源端未返回有效报价")
 	}
 	return result, nil
+}
+
+func tencentQuoteField(fields []string, index int, factor, min, max float64) *float64 {
+	if index >= len(fields) {
+		return nil
+	}
+	value, err := strconv.ParseFloat(fields[index], 64)
+	scaled := value * factor
+	if err != nil || math.IsNaN(scaled) || scaled < min || scaled > max {
+		return nil
+	}
+	return &scaled
 }

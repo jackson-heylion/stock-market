@@ -54,3 +54,32 @@ func TestSinaRankingRelay(t *testing.T) {
 		t.Fatalf("invalid node got %d, outbound requests %d", rejected.Code, requests)
 	}
 }
+
+func TestWorkspaceQuotesPreserveIntradayEvidence(t *testing.T) {
+	fields := make([]string, 39)
+	fields[1], fields[3], fields[4], fields[5] = "科创测试", "11.20", "10.00", "10.40"
+	fields[30], fields[33], fields[34] = "20261203103100", "11.80", "-"
+	fields[36], fields[37], fields[38] = "55000", "139.6", "1.25"
+	body, err := simplifiedchinese.GBK.NewEncoder().String(`v_sh688001="` + strings.Join(fields, "~") + `";`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	market := &service.MarketService{Client: &http.Client{Transport: rankTransport(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Host != "qt.gtimg.cn" || req.URL.Path != "/q=sh688001" {
+			t.Fatalf("unexpected quote request: %s", req.URL)
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}}
+	recorder := httptest.NewRecorder()
+	Handler(nil, market, "test", "test").ServeHTTP(recorder, httptest.NewRequest("GET", "/api/quotes?codes=688001", nil))
+	var payload model.QuoteBatch
+	if err := json.Unmarshal(recorder.Body.Bytes(), &payload); err != nil || recorder.Code != http.StatusOK || len(payload.Quotes) != 1 {
+		t.Fatalf("quote response: %d %s (%v)", recorder.Code, recorder.Body, err)
+	}
+	quote := payload.Quotes[0]
+	if quote.Open == nil || *quote.Open != 10.4 || quote.High == nil || *quote.High != 11.8 ||
+		quote.Low != nil || quote.Volume == nil || *quote.Volume != 550 ||
+		quote.Turnover == nil || *quote.Turnover != 1396000 || quote.TurnoverRate == nil || *quote.TurnoverRate != 1.25 {
+		t.Fatalf("intraday evidence was not normalized: %s", recorder.Body)
+	}
+}

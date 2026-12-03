@@ -213,3 +213,33 @@ test('interval daily fallback matches quote date and uses trading-bar counts',()
  assert.deepEqual(dailyIntervalReturns(bars,'2026-11-20',21),{});
  assert.deepEqual(dailyIntervalReturns(bars,'2026-11-21',20),{});
 });
+
+
+test('workspace falls back to same-origin quotes with usable opening, high and volume evidence',async()=>{
+ const time=Date.parse('2026-12-03T10:31:00+08:00');
+ const rows=await getWatchQuotes(['688001'],async url=>{
+  assert.ok(typeof url==='string');
+  if(url.startsWith('/api/quotes?')){
+   assert.equal(url,'/api/quotes?codes=688001');
+   return fakeReply({receivedAt:time,errors:[],quotes:[{code:'688001',name:'科创测试',price:11.2,prevClose:10,pct:12,time,open:10.4,high:11.8,volume:550,source:'腾讯财经'}]});
+  }
+  throw Error('direct provider unavailable');
+ },{workspace:true});
+ assert.equal(rows[0].volume,550);
+ assert.equal(rows[0].quoteTime,time);
+ assert.equal(rows[0].open,10.4);
+ assert.equal(rows[0].high,11.8);
+});
+
+test('5-day market ranking can display a dated, verified saved ranking sample',async()=>{
+ const today=Date.now()-1000;
+ const rows=[{code:'601133',name:'柏诚股份',price:18.02,fiveDayPct:12},{code:'300829',name:'金丹科技',price:30.4,fiveDayPct:10}];
+ const result=await getRankings('gainers','all',{size:30,sortKey:'fiveDayPct',sinaRelay:true,fetchImpl:async url=>{
+  if(String(url).startsWith('./data/radar-market.json'))return fakeReply({marketStyles:{date:'2026-12-02',receivedAt:today,rankings:{5:rows}}});
+  throw Error('direct provider unavailable');
+ }});
+ assert.deepEqual(result.rows.map(row=>row.code),['601133','300829']);
+ assert.match(result.warning,/2026-12-02/);
+ assert.equal(result.total,2);
+ assert.equal(result.source,'东方财富排名快照');
+});

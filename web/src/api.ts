@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { validateState } from "../../engine.js";
+import { getServerQuotes } from "../../market.js";
 export { importLedger } from "../../ledger-backup.js";
 import type {
   Account,
@@ -39,10 +40,8 @@ export function parseAccount(document: AccountDocument): Account {
 export const getAccount = async () =>
   parseAccount(await request<AccountDocument>("/api/account"));
 export const getHealth = () => request<Health>("/api/health");
-export const getQuotes = (codes: string[]) =>
-  request<QuoteBatch>(
-    "/api/quotes?codes=" + encodeURIComponent(codes.join(",")),
-  );
+export const getQuotes = (codes: string[]): Promise<QuoteBatch> =>
+  getServerQuotes(codes);
 export const getTrades = (page: number, side: string) =>
   request<TradePage>(`/api/trades?page=${page}&pageSize=25&side=${side}`);
 export async function saveAccount(stateJson: string, revision: number) {
