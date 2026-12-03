@@ -235,6 +235,24 @@ func (s *AccountService) Save(ctx context.Context, input model.SaveRequest) (mod
 	if err != nil {
 		return model.AccountDocument{}, err
 	}
+	if input.Replace {
+		doc, orders, err := s.repo.GetWithConditions(ctx, seed)
+		if err != nil {
+			return model.AccountDocument{}, err
+		}
+		if input.Revision != doc.Revision {
+			return model.AccountDocument{}, ErrConflict
+		}
+		for i := range orders {
+			if orders[i].Status == model.ConditionPending {
+				orders[i].Status = model.ConditionCancelled
+				orders[i].UpdatedAt = s.now().UnixMilli()
+				orders[i].Reason = "账本已替换"
+			}
+		}
+		doc.StateJSON = prepared
+		return s.saveConditions(ctx, doc, orders)
+	}
 	ok, err := s.repo.Save(ctx, prepared, input.Revision)
 	if err != nil {
 		return model.AccountDocument{}, err
@@ -288,70 +306,10 @@ func (s *AccountService) Order(ctx context.Context, input model.OrderRequest) (m
 			}
 		}
 		current := s.now()
-		age := current.UnixMilli() - q.Time
-		today := current.In(shanghai).Format("2006-01-02")
-		if !isOpen(current) || age < 0 || age > 15000 || !validPrice(q.Price) || !validPrice(q.PrevClose) || time.UnixMilli(q.Time).In(shanghai).Format("2006-01-02") != today || q.Source == "" || q.Name == "" {
+		if !freshOrderQuote(q, current) {
 			return model.OrderResult{}, errors.New("未取得 15 秒内有效报价，请刷新后重新确认")
 		}
-		upper := strings.ToUpper(q.Name)
-		if strings.Contains(upper, "ST") || strings.Contains(q.Name, "退") || strings.HasPrefix(upper, "N") || strings.HasPrefix(upper, "C") {
-			return model.OrderResult{}, errors.New("暂不支持 ST、退市及上市初期证券")
-		}
-		stock, known := s.security(ledger, input.Code)
-		if known && (stock.Halted || stock.Name != q.Name) {
-			return model.OrderResult{}, errors.New("证券身份变化或账本标记停牌，请核验")
-		}
-		limit := .10
-		if strings.HasPrefix(input.Code, "30") || strings.HasPrefix(input.Code, "68") {
-			limit = .20
-		}
-		if q.Price >= Round(q.PrevClose*(1+limit))-.01 || q.Price <= Round(q.PrevClose*(1-limit))+.01 {
-			return model.OrderResult{}, errors.New("接近涨跌停，无法核验可成交性")
-		}
-		if math.Abs(q.Price/input.PreviewPrice-1) > .005 {
-			return model.OrderResult{}, errors.New("报价较预览变动超过 0.5%，请重新确认")
-		}
-		if !known {
-			if input.Side != "BUY" {
-				return model.OrderResult{}, errors.New("未持有该证券，不可卖出")
-			}
-			market := "SZ"
-			if strings.HasPrefix(input.Code, "6") {
-				market = "SH"
-			}
-			stock = model.Security{Code: input.Code, Name: q.Name, Market: market, AdmittedAt: current.Format(time.RFC3339), Models: []string{}, Tags: []string{}}
-			if ledger.Securities == nil {
-				ledger.Securities = map[string]model.Security{}
-			}
-			ledger.Securities[input.Code] = stock
-		}
-		trade := model.Trade{ID: "O" + input.RequestID, RequestID: input.RequestID, Code: input.Code, Name: q.Name, Side: input.Side, Quantity: input.Quantity, Price: Round(q.Price), Date: today, Gross: Round(q.Price * float64(input.Quantity)), Source: q.Source + " · 手动报价模拟", QuoteTime: time.UnixMilli(q.Time).Format(time.RFC3339), ExecutedAt: current.Format(time.RFC3339)}
-		trade.Fee = Fees(trade.Side, trade.Gross)
-		ledger.Trades = append(ledger.Trades, trade)
-		ledger.Cash = Round(ledger.Cash - trade.Gross - trade.Fee)
-		if input.Side == "SELL" {
-			ledger.Cash = Round(ledger.Cash + 2*trade.Gross)
-		}
-		// 只替换明确的账本字段，原版的策略计划、执行档案等扩展保持原样。
-		serialized := doc.StateJSON
-		for _, change := range []struct {
-			path  string
-			value string
-		}{{"trades", mustJSON(ledger.Trades)}, {"cash", mustJSON(ledger.Cash)}, {"securities", mustJSON(ledger.Securities)}} {
-			serialized, err = sjson.SetRaw(serialized, change.path, change.value)
-			if err != nil {
-				return model.OrderResult{}, err
-			}
-		}
-		price := model.Price{Price: trade.Price, Date: today, Source: q.Source, MarkedAt: q.Time}
-		serialized, err = sjson.SetRaw(serialized, "prices."+input.Code, mustJSON(price))
-		if err != nil {
-			return model.OrderResult{}, err
-		}
-		if _, err = s.Parse(serialized); err != nil {
-			return model.OrderResult{}, err
-		}
-		serialized, err = projectPositions(serialized, ledger)
+		serialized, trade, err := s.simulateOrder(doc.StateJSON, ledger, input, q, current, "手动报价模拟")
 		if err != nil {
 			return model.OrderResult{}, err
 		}
@@ -367,6 +325,80 @@ func (s *AccountService) Order(ctx context.Context, input model.OrderRequest) (m
 	}
 	return model.OrderResult{}, ErrConflict
 }
+func freshOrderQuote(q model.Quote, current time.Time) bool {
+	age := current.UnixMilli() - q.Time
+	today := current.In(shanghai).Format("2006-01-02")
+	return isOpen(current) && age >= 0 && age <= 15000 && validPrice(q.Price) && validPrice(q.PrevClose) &&
+		time.UnixMilli(q.Time).In(shanghai).Format("2006-01-02") == today && q.Source != "" && q.Name != ""
+}
+
+func (s *AccountService) simulateOrder(serialized string, ledger model.LegacyLedger, input model.OrderRequest, q model.Quote, current time.Time, source string) (string, model.Trade, error) {
+	today := current.In(shanghai).Format("2006-01-02")
+	upper := strings.ToUpper(q.Name)
+	if strings.Contains(upper, "ST") || strings.Contains(q.Name, "退") || strings.HasPrefix(upper, "N") || strings.HasPrefix(upper, "C") {
+		return "", model.Trade{}, errors.New("暂不支持 ST、退市及上市初期证券")
+	}
+	stock, known := s.security(ledger, input.Code)
+	if known && (stock.Halted || stock.Name != q.Name) {
+		return "", model.Trade{}, errors.New("证券身份变化或账本标记停牌，请核验")
+	}
+	limit := .10
+	if strings.HasPrefix(input.Code, "30") || strings.HasPrefix(input.Code, "68") {
+		limit = .20
+	}
+	if q.Price >= Round(q.PrevClose*(1+limit))-.01 || q.Price <= Round(q.PrevClose*(1-limit))+.01 {
+		return "", model.Trade{}, errors.New("接近涨跌停，无法核验可成交性")
+	}
+	if math.Abs(q.Price/input.PreviewPrice-1) > .005 {
+		return "", model.Trade{}, errors.New("报价较预览变动超过 0.5%，请重新确认")
+	}
+	if !known {
+		if input.Side != "BUY" {
+			return "", model.Trade{}, errors.New("未持有该证券，不可卖出")
+		}
+		market := "SZ"
+		if strings.HasPrefix(input.Code, "6") {
+			market = "SH"
+		}
+		stock = model.Security{Code: input.Code, Name: q.Name, Market: market, AdmittedAt: current.Format(time.RFC3339), Models: []string{}, Tags: []string{}}
+		if ledger.Securities == nil {
+			ledger.Securities = map[string]model.Security{}
+		}
+		ledger.Securities[input.Code] = stock
+	}
+	trade := model.Trade{ID: "O" + input.RequestID, RequestID: input.RequestID, Code: input.Code, Name: q.Name, Side: input.Side, Quantity: input.Quantity, Price: Round(q.Price), Date: today, Gross: Round(q.Price * float64(input.Quantity)), Source: q.Source + " · " + source, QuoteTime: time.UnixMilli(q.Time).Format(time.RFC3339), ExecutedAt: current.Format(time.RFC3339)}
+	trade.Fee = Fees(trade.Side, trade.Gross)
+	ledger.Trades = append(ledger.Trades, trade)
+	ledger.Cash = Round(ledger.Cash - trade.Gross - trade.Fee)
+	if input.Side == "SELL" {
+		ledger.Cash = Round(ledger.Cash + 2*trade.Gross)
+	}
+	// 只替换明确的账本字段，原版的策略计划、执行档案等扩展保持原样。
+	var err error
+	for _, change := range []struct {
+		path  string
+		value string
+	}{{"trades", mustJSON(ledger.Trades)}, {"cash", mustJSON(ledger.Cash)}, {"securities", mustJSON(ledger.Securities)}} {
+		serialized, err = sjson.SetRaw(serialized, change.path, change.value)
+		if err != nil {
+			return "", model.Trade{}, err
+		}
+	}
+	price := model.Price{Price: trade.Price, Date: today, Source: q.Source, MarkedAt: q.Time}
+	serialized, err = sjson.SetRaw(serialized, "prices."+input.Code, mustJSON(price))
+	if err != nil {
+		return "", model.Trade{}, err
+	}
+	if _, err = s.Parse(serialized); err != nil {
+		return "", model.Trade{}, err
+	}
+	serialized, err = projectPositions(serialized, ledger)
+	if err != nil {
+		return "", model.Trade{}, err
+	}
+	return serialized, trade, nil
+}
+
 func mustJSON[T model.Trade | []model.Trade | float64 | map[string]model.Security | model.Price](value T) string {
 	b, err := json.Marshal(value)
 	if err != nil {

@@ -14,14 +14,19 @@ type AccountRepository struct{ db *gorm.DB }
 
 func New(db *gorm.DB) *AccountRepository { return &AccountRepository{db: db} }
 func (r *AccountRepository) Get(ctx context.Context, seed string) (model.AccountDocument, error) {
+	row, err := r.getRow(ctx, seed)
+	return model.AccountDocument{StateJSON: row.StateJSON, Revision: row.Revision, UpdatedAt: row.UpdatedAt}, err
+}
+
+func (r *AccountRepository) getRow(ctx context.Context, seed string) (model.AccountRow, error) {
 	row := model.AccountRow{ID: "manual", StateJSON: seed, Revision: 1, UpdatedAt: time.Now().UTC().Format(time.RFC3339)}
 	if err := r.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error; err != nil {
-		return model.AccountDocument{}, err
+		return model.AccountRow{}, err
 	}
 	if err := r.db.WithContext(ctx).First(&row, "id = ?", "manual").Error; err != nil {
-		return model.AccountDocument{}, err
+		return model.AccountRow{}, err
 	}
-	return model.AccountDocument{StateJSON: row.StateJSON, Revision: row.Revision, UpdatedAt: row.UpdatedAt}, nil
+	return row, nil
 }
 
 func (r *AccountRepository) Positions(ctx context.Context, page, size int) (model.PositionPage, error) {

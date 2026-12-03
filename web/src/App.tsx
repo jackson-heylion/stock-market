@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useMemo, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -15,6 +15,7 @@ import {
   ExternalLink,
   FileClock,
   LayoutDashboard,
+  ListFilter,
   LoaderCircle,
   Menu,
   Moon,
@@ -50,6 +51,7 @@ import {
 } from "../../engine.js";
 import { getAccountEquity } from "./analysis-data";
 import { useWorkspace, type Workspace } from "./workspace";
+import { conditionQueryKey, useConditionCheck, type OrderSide } from "./conditional-orders";
 import TradeReviewDialog, { tradeReviewKey } from "./TradeReviewDialog";
 import { session } from "../../market.js";
 import { holdingReturns } from "../../holding-returns.js";
@@ -132,6 +134,7 @@ const labels: Record<string, string> = {
   overview: "资产总览",
   holdings: "我的持仓",
   trades: "成交流水",
+  conditions: "条件单",
   quotes: "行情中心",
   charts: "个股研究",
   radar: "市场雷达",
@@ -147,12 +150,14 @@ const labels: Record<string, string> = {
 };
 const ResearchWorkspace = lazy(() => import("./ResearchWorkspace"));
 const WatchWorkspace = lazy(() => import("./WatchWorkspace"));
+const ConditionalOrders = lazy(() => import("./ConditionalOrders"));
 const StockComparison = lazy(() => import("./ReturnWorkbench").then(module => ({ default: module.StockComparison })));
 const BenchmarkComparison = lazy(() => import("./ReturnWorkbench").then(module => ({ default: module.BenchmarkComparison })));
 
 const nav = [
   { key: "overview", label: "资产总览", icon: LayoutDashboard },
   { key: "holdings", label: "我的持仓", icon: Wallet },
+  { key: "conditions", label: "条件单", icon: ListFilter },
   { key: "trades", label: "成交流水", icon: FileClock },
   { key: "wave", label: "波段账户", icon: Wallet },
   { key: "performance", label: "账户基准对比", icon: ChartNoAxesCombined },
@@ -299,14 +304,17 @@ export default function App() {
   function showOrder(code = "601133", side: "BUY" | "SELL" = "BUY") {
     setOrder({ code, side });
   }
-  function accountSaved(next: Account) {
+  const accountSaved = useCallback((next: Account) => {
     client.setQueryData<Account>(["account"], (current) =>
       current && current.revision > next.revision ? current : next,
     );
     void client.invalidateQueries({ queryKey: ["trades"] });
-  }
-  function notify(message: string) {
-    setNotice(message);
+  }, [client]);
+  const notify = setNotice;
+  const conditions = useConditionCheck(accountSaved, notify);
+  function showCondition(code: string, side: OrderSide) {
+    setOrder(null);
+    go("conditions", { code, section: side === "SELL" ? "sell" : "buy" });
   }
   useEffect(() => {
     const armed = new Set(workspaceData?.profile.alerts.filter(alert => !alert.trigger).map(alert => alert.id));
@@ -411,6 +419,7 @@ export default function App() {
               >
                 <item.icon size={19} />
                 {item.label}
+                {item.key === "conditions" && conditions.pending > 0 && <span className="nav-count" aria-label={`${conditions.pending} 笔待触发`}>{conditions.pending}</span>}
                 {item.key === "watch" && unreadAlerts > 0 && <span className="nav-count" aria-label={`${unreadAlerts} 条未读提醒`}>{unreadAlerts}</span>}
                 {item.key === "holdings" && value && (
                   <span className="nav-count">{value.holds.length}</span>
@@ -567,8 +576,14 @@ export default function App() {
                   </>
                 ) : (
                   <>
-                    {["watch", "compare", "performance"].includes(page) && (
-                      <Suspense fallback={<div className="page-loading" role="status">正在加载研究工具…</div>}>
+                    {["watch", "compare", "performance", "conditions"].includes(page) && (
+                      <Suspense fallback={<div className="page-loading" role="status">正在加载{labels[page]}…</div>}>
+                        {page === "conditions" && (
+                          <ConditionalOrders key={`${researchLocation.section || "list"}:${validCode || ""}`}
+                            initialCode={validCode} initialSymbol={securities.find(s => s.code === validCode) || (validCode ? quotes.get(validCode) : undefined)}
+                            initialSide={researchLocation.section === "sell" ? "SELL" : researchLocation.section === "buy" ? "BUY" : undefined}
+                            onSaved={accountSaved} notify={notify} openChart={openChart} check={conditions.check} />
+                        )}
                         {page === "watch" && (
                           <WatchWorkspace key={`${researchLocation.section || "groups"}:${validCode || ""}`}
                             section={researchLocation.section === "alerts" ? "alerts" : "groups"} initialCode={validCode}
@@ -728,6 +743,7 @@ export default function App() {
           account={account}
           order={order}
           onClose={() => setOrder(null)}
+          onCondition={showCondition}
           securities={securities}
           quotes={quotes}
           preferences={preferences}
@@ -1326,6 +1342,7 @@ function OrderDialog({
   account,
   order,
   onClose,
+  onCondition,
   securities,
   quotes,
   preferences,
@@ -1335,6 +1352,7 @@ function OrderDialog({
   account: Account;
   order: { code: string; side: "BUY" | "SELL" } | null;
   onClose: () => void;
+  onCondition: (code: string, side: OrderSide) => void;
   securities: Security[];
   quotes: Map<string, Quote>;
   preferences: ReturnType<typeof readPrefs>;
@@ -1582,18 +1600,23 @@ function OrderDialog({
             {error}
           </p>
         )}
-        <Button
-          type="submit"
-          className="order-submit"
-          disabled={!preview.ok || busy}
-        >
-          {busy ? (
-            <LoaderCircle className="spin" size={17} />
-          ) : (
-            <ShieldCheck size={17} />
-          )}
-          确认模拟{side === "BUY" ? "买入" : "卖出"}
-        </Button>
+        <div className="order-submit-actions">
+          <Button type="button" variant="outline" disabled={!code || busy} onClick={() => onCondition(code, side)}>
+            设为条件单
+          </Button>
+          <Button
+            type="submit"
+            className="order-submit"
+            disabled={!preview.ok || busy}
+          >
+            {busy ? (
+              <LoaderCircle className="spin" size={17} />
+            ) : (
+              <ShieldCheck size={17} />
+            )}
+            确认模拟{side === "BUY" ? "买入" : "卖出"}
+          </Button>
+        </div>
       </form>
     </Dialog>
   );
@@ -1639,6 +1662,7 @@ function Settings({
   initialCode?: string;
   showReset: boolean;
 }) {
+  const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<LedgerReplacement | null>(() =>
     showReset ? replacementPreview(JSON.stringify(initialState()), account.revision, "reset") : null);
@@ -1651,11 +1675,12 @@ function Settings({
   const [code, setCode] = useState(initialCode || "601133");
   const [price, setPrice] = useState("");
   const [date, setDate] = useState(shDate());
-  async function commit(serialized: string, revision = account.revision) {
+  async function commit(serialized: string, revision = account.revision, replace = false) {
     setBusy(true);
     setError("");
     try {
-      onSaved(await saveAccount(serialized, revision));
+      onSaved(await saveAccount(serialized, revision, replace));
+      if (replace) void client.invalidateQueries({ queryKey: conditionQueryKey });
       notify("账本已保存到数据库");
       setPending(null);
     } catch (err) {
@@ -1733,12 +1758,13 @@ function Settings({
             <p>
               {pending.kind === "reset" ? "当前短线成交和策略记录将被替换。" : ""}
               替换后含 {pending.trades} 笔成交，可用资金 ¥ {money(pending.cash)}。
+              待触发条件单会被撤销。
             </p>
             <div className="settings-actions">
               <Button
                 variant="danger"
                 disabled={busy}
-                onClick={() => void commit(pending.serialized, pending.revision)}
+                onClick={() => void commit(pending.serialized, pending.revision, true)}
               >
                 {pending.kind === "reset" ? "确认恢复初始盘" : "确认替换当前账本"}
               </Button>

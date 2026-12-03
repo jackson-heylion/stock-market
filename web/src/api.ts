@@ -44,11 +44,11 @@ export const getQuotes = (codes: string[]): Promise<QuoteBatch> =>
   getServerQuotes(codes);
 export const getTrades = (page: number, side: string) =>
   request<TradePage>(`/api/trades?page=${page}&pageSize=25&side=${side}`);
-export async function saveAccount(stateJson: string, revision: number) {
+export async function saveAccount(stateJson: string, revision: number, replace = false) {
   return parseAccount(
     await request<AccountDocument>("/api/account", {
       method: "PUT",
-      body: JSON.stringify({ stateJson, revision }),
+      body: JSON.stringify({ stateJson, revision, replace }),
     }),
   );
 }

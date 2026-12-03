@@ -101,6 +101,44 @@
 }
 .tool-status { margin-top: 8px; }
 .tool-message { margin: 10px 20px; }
+.tool-toolbar .condition-tabs { margin: 0; }
+.condition-table th[scope="col"] { border-bottom: 1px solid var(--line); }
+.condition-symbol { text-align: start; color: var(--accent); }
+.condition-mobile-label { display: none; }
+.condition-reason { display: block; white-space: normal; max-width: 16rem; margin-inline-start: auto; }
+.condition-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.condition-selection { margin-bottom: 14px; }
+.condition-editor { margin-top: 14px; }
+.condition-editor .condition-submit { justify-self: stretch; }
+.order-submit-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+
+@media (max-width: 730px) {
+  .condition-toolbar { flex-wrap: wrap; padding: 12px; }
+  .condition-toolbar .tool-actions { margin-inline-start: auto; }
+  .condition-table { display: block; min-width: 0; }
+  .condition-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .condition-table tbody { display: block; }
+  .condition-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "symbol status" "side target" "date result";
+    align-items: center;
+    gap: 8px 12px;
+    padding: 14px;
+  }
+  .condition-table tbody tr + tr { border-top: 1px solid var(--line); }
+  .condition-table tbody :is(td, th) { padding: 0; border: 0; white-space: normal; }
+  .condition-table th[scope="row"] { grid-area: symbol; overflow-wrap: anywhere; }
+  .condition-status { grid-area: status; }
+  .condition-side { grid-area: side; text-align: start !important; }
+  .condition-target { grid-area: target; }
+  .condition-date { grid-area: date; text-align: start !important; color: var(--muted); font-size: .8125rem; }
+  .condition-result { grid-area: result; }
+  .condition-mobile-label { display: inline; }
+  .condition-editor .two-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .condition-editor select { padding-inline: 8px 26px; }
+}
+
 .tool-chart-placeholder {
   display: grid;
   justify-items: center;

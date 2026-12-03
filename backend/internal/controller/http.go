@@ -80,6 +80,36 @@ func Handler(accounts *service.AccountService, market *service.MarketService, wo
 		result, err := accounts.Order(r.Context(), input)
 		respond(w, result, err)
 	})
+	mux.HandleFunc("GET /api/conditional-orders", func(w http.ResponseWriter, r *http.Request) {
+		params := r.URL.Query()
+		page, err := strconv.Atoi(params.Get("page"))
+		if params.Get("page") == "" {
+			page, err = 1, nil
+		}
+		state := params.Get("state")
+		if err != nil || page < 1 || page > 100000 || (state != "" && state != "pending" && state != "closed") {
+			send(w, 400, model.APIError{Error: "页码或条件单状态无效"})
+			return
+		}
+		result, err := accounts.Conditions(r.Context(), page, state != "closed")
+		respond(w, result, err)
+	})
+	mux.HandleFunc("POST /api/conditional-orders", func(w http.ResponseWriter, r *http.Request) {
+		var input model.ConditionalOrderRequest
+		if !decode(w, r, &input) {
+			return
+		}
+		result, err := accounts.CreateCondition(r.Context(), input)
+		respond(w, result, err)
+	})
+	mux.HandleFunc("POST /api/conditional-orders/{id}/cancel", func(w http.ResponseWriter, r *http.Request) {
+		result, err := accounts.CancelCondition(r.Context(), r.PathValue("id"))
+		respond(w, result, err)
+	})
+	mux.HandleFunc("POST /api/conditional-orders/check", func(w http.ResponseWriter, r *http.Request) {
+		result, err := accounts.CheckConditions(r.Context())
+		respond(w, result, err)
+	})
 	mux.HandleFunc("GET /api/trades", func(w http.ResponseWriter, r *http.Request) {
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 		if page == 0 {
@@ -138,7 +168,7 @@ func Handler(accounts *service.AccountService, market *service.MarketService, wo
 		mux.ServeHTTP(w, r)
 	})
 }
-func decode[T model.SaveRequest | model.OrderRequest | model.WorkspaceDocument](w http.ResponseWriter, r *http.Request, into *T) bool {
+func decode[T model.SaveRequest | model.OrderRequest | model.WorkspaceDocument | model.ConditionalOrderRequest](w http.ResponseWriter, r *http.Request, into *T) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 3*1024*1024)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
@@ -148,7 +178,7 @@ func decode[T model.SaveRequest | model.OrderRequest | model.WorkspaceDocument](
 	}
 	return true
 }
-func respond[T model.AccountDocument | model.TradePage | model.OrderResult | model.WorkspaceDocument](w http.ResponseWriter, value T, err error) {
+func respond[T model.AccountDocument | model.TradePage | model.OrderResult | model.WorkspaceDocument | model.ConditionalPage | model.ConditionalChange | model.ConditionalCheck](w http.ResponseWriter, value T, err error) {
 	if err != nil {
 		status := 400
 		if errors.Is(err, service.ErrConflict) || errors.Is(err, service.ErrWorkspaceConflict) {
@@ -159,7 +189,7 @@ func respond[T model.AccountDocument | model.TradePage | model.OrderResult | mod
 	}
 	send(w, 200, value)
 }
-func send[T model.AccountDocument | model.TradePage | model.OrderResult | model.QuoteBatch | model.APIError | model.Health | model.HistoryBatch | model.PositionPage | []model.SinaRankingRow | model.WorkspaceDocument](w http.ResponseWriter, status int, value T) {
+func send[T model.AccountDocument | model.TradePage | model.OrderResult | model.QuoteBatch | model.APIError | model.Health | model.HistoryBatch | model.PositionPage | []model.SinaRankingRow | model.WorkspaceDocument | model.ConditionalPage | model.ConditionalChange | model.ConditionalCheck](w http.ResponseWriter, status int, value T) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
