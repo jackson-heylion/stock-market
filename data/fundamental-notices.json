@@ -1,21 +1,21 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-02T01:00:27.251659+00:00",
+  "checkedAt": "2026-12-03T12:33:25.566891+00:00",
   "sources": {
     "300308": {
       "state": "ok",
-      "checkedAt": "2026-12-02T01:00:27.251659+00:00",
-      "lastSuccessAt": "2026-12-02T01:00:27.251659+00:00",
+      "checkedAt": "2026-12-03T12:33:25.566891+00:00",
+      "lastSuccessAt": "2026-12-03T12:33:25.566891+00:00",
       "coverageFrom": "2026-10-30",
-      "count": 24,
+      "count": 25,
       "error": ""
     },
     "300502": {
       "state": "ok",
-      "checkedAt": "2026-12-02T01:00:27.251659+00:00",
-      "lastSuccessAt": "2026-12-02T01:00:27.251659+00:00",
+      "checkedAt": "2026-12-03T12:33:25.566891+00:00",
+      "lastSuccessAt": "2026-12-03T12:33:25.566891+00:00",
       "coverageFrom": "2026-10-30",
-      "count": 8,
+      "count": 10,
       "error": ""
     }
   },
@@ -466,6 +466,48 @@
       "kind": "report",
       "origin": "collected",
       "periodEnd": "2026-09-30",
+      "summary": "官方公告目录；原文内容与财务数值尚待复核。"
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "id": "1225704527",
+      "title": "H股公告（翌日披露报表）",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-03/1225704527.PDF",
+      "disclosedDate": "2026-12-03",
+      "publishedAt": null,
+      "fetchedAt": "2026-12-03T12:33:25.566891+00:00",
+      "kind": "notice",
+      "origin": "collected",
+      "periodEnd": null,
+      "summary": "官方公告目录；原文内容与财务数值尚待复核。"
+    },
+    {
+      "code": "300502",
+      "name": "新易盛",
+      "id": "1225702597",
+      "title": "关于回购公司股份的进展公告",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-02/1225702597.PDF",
+      "disclosedDate": "2026-12-02",
+      "publishedAt": "2026-12-02T08:34:10+00:00",
+      "fetchedAt": "2026-12-03T12:33:25.566891+00:00",
+      "kind": "notice",
+      "origin": "collected",
+      "periodEnd": null,
+      "summary": "官方公告目录；原文内容与财务数值尚待复核。"
+    },
+    {
+      "code": "300502",
+      "name": "新易盛",
+      "id": "1225702437",
+      "title": "关于变更投资者联系电话的公告",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-02/1225702437.PDF",
+      "disclosedDate": "2026-12-02",
+      "publishedAt": "2026-12-02T08:02:10+00:00",
+      "fetchedAt": "2026-12-03T12:33:25.566891+00:00",
+      "kind": "notice",
+      "origin": "collected",
+      "periodEnd": null,
       "summary": "官方公告目录；原文内容与财务数值尚待复核。"
     }
   ]
