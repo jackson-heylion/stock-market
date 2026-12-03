@@ -6,14 +6,32 @@ import type { Account, AccountDocument } from "./types";
 
 export type OrderSide = "BUY" | "SELL";
 export type ConditionTab = "pending" | "closed";
+export type ConditionMetric = "price" | "dayChange" | "openChange" | "volume" | "turnover" | "turnoverRate"
+  | "indexChange" | "holdingReturn" | "time" | "trailPercent" | "trailAmount";
+export type ConditionComparison = "above" | "below" | "crossUp" | "crossDown" | "inside" | "outside";
+
+export interface ConditionRule {
+  /** 行情、持仓、时间或跟踪指标。 */ metric: ConditionMetric;
+  /** 数值条件的比较方式。 */ comparison?: ConditionComparison;
+  /** 阈值或区间下限，单位随指标。 */ value?: number;
+  /** 价格区间上限，元。 */ upper?: number;
+  /** 定时触发的绝对北京时间。 */ at?: string;
+  /** 指数涨跌幅条件选定的指数。 */ index?: string;
+}
+
+export interface ConditionTrigger {
+  /** 所有条件同时满足，或任一条件满足。 */ match: "all" | "any";
+  /** 用户设置的条件，按配置顺序。 */ rules: ConditionRule[];
+}
 
 export interface ConditionInput {
   /** 创建重试时使用的唯一编号。 */ id: string;
   /** 六位 A 股证券代码。 */ code: string;
   /** 创建时展示的证券简称。 */ name: string;
   /** 买入或卖出。 */ side: OrderSide;
-  /** 价格大于等于或小于等于阈值。 */ comparison: "above" | "below";
-  /** 触发参考价，元。 */ targetPrice: number;
+  /** 旧版单价条件的比较方式。 */ comparison?: "above" | "below";
+  /** 旧版单价条件的参考价，元。 */ targetPrice?: number;
+  /** 新版可组合的条件。 */ trigger?: ConditionTrigger;
   /** 拟交易股数。 */ quantity: number;
   /** 北京时间该日 15:00 到期。 */ validUntil: string;
 }
@@ -26,6 +44,13 @@ export interface ConditionOrder extends ConditionInput {
   /** 实际触发报价时间，UTC 毫秒。 */ triggerTime?: number;
   /** 成交编号，仅在已成交时返回。 */ tradeId?: string;
   /** 执行失败或账本替换原因。 */ reason?: string;
+  /** 与规则顺序相同的穿越和跟踪进度。 */ observations?: ConditionObservation[];
+  /** 触发时满足的规则编号，从 1 开始。 */ triggered?: number[];
+}
+
+interface ConditionObservation {
+  /** 最新记录的源端报价时间，UTC 毫秒。 */ time?: number;
+  /** 前一次价格或跟踪峰值、谷值，元。 */ value?: number;
 }
 
 interface ConditionPage {
@@ -44,6 +69,7 @@ interface ConditionCheck {
   /** 有变化时返回的新账本和版本。 */ account?: AccountDocument;
   /** 本次模拟成交的条件单。 */ filled: ConditionOrder[];
   /** 取得有效报价并核验的条件单笔数。 */ checked: number;
+  /** 核验后已保存执行结果或跟踪进度。 */ changed?: boolean;
   /** 是否处于连续交易时段。 */ trading: boolean;
 }
 
@@ -73,8 +99,10 @@ export function useConditionCheck(onSaved: (account: Account) => void, notify: (
     if (!inFlight.current) {
       lastChecked.current = Date.now();
       inFlight.current = request<ConditionCheck>(`${endpoint}/check`, { method: "POST" }).then(result => {
-        if (result.account) {
+        if (result.account && result.filled.length) {
           onSaved(parseAccount(result.account));
+        }
+        if (result.changed || result.account) {
           void client.invalidateQueries({ queryKey: conditionQueryKey });
         }
         if (result.filled.length === 1) notify(`${result.filled[0].name} 条件单已模拟成交`);

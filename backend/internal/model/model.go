@@ -64,11 +64,12 @@ type Trade struct {
 }
 
 type AccountRow struct {
-	ID             string `gorm:"primaryKey;size:32"`                           // 模拟账户标识。
-	StateJSON      string `gorm:"column:state_json;not null"`                   // 原版兼容账本序列化文本，保留研究扩展字段。
-	ConditionsJSON string `gorm:"column:conditions_json;not null;default:'[]'"` // 模拟条件单及其执行结果，与成交一同更新。
-	Revision       int64  `gorm:"not null"`                                     // 乐观锁版本，每次写入递增。
-	UpdatedAt      string `gorm:"not null"`                                     // 最后一次成功保存时间，UTC。
+	ID                string `gorm:"primaryKey;size:32"`                           // 模拟账户标识。
+	StateJSON         string `gorm:"column:state_json;not null"`                   // 原版兼容账本序列化文本，保留研究扩展字段。
+	ConditionsJSON    string `gorm:"column:conditions_json;not null;default:'[]'"` // 模拟条件单及其执行结果，与成交一同更新。
+	ConditionRevision int64  `gorm:"column:condition_revision;not null;default:0"` // 条件单版本，用于并发保存跟踪进度。
+	Revision          int64  `gorm:"not null"`                                     // 乐观锁版本，每次写入递增。
+	UpdatedAt         string `gorm:"not null"`                                     // 最后一次成功保存时间，UTC。
 }
 
 func (AccountRow) TableName() string { return "accounts" }

@@ -8,27 +8,41 @@ import (
 	"github.com/jackson-heylion/stock-market/backend/internal/model"
 )
 
-func (r *AccountRepository) GetWithConditions(ctx context.Context, seed string) (model.AccountDocument, []model.ConditionalOrder, error) {
-	row, err := r.getRow(ctx, seed)
-	if err != nil {
-		return model.AccountDocument{}, nil, err
-	}
-	doc := model.AccountDocument{StateJSON: row.StateJSON, Revision: row.Revision, UpdatedAt: row.UpdatedAt}
-	var orders []model.ConditionalOrder
-	err = json.Unmarshal([]byte(row.ConditionsJSON), &orders)
-	return doc, orders, err
+type ConditionalAccount struct {
+	Document          model.AccountDocument    // 当前账本及其版本。
+	Orders            []model.ConditionalOrder // 和账本一同读取的条件单。
+	ConditionRevision int64                    // 条件单版本，用于比较更新。
 }
 
-func (r *AccountRepository) SaveWithConditions(ctx context.Context, doc model.AccountDocument, orders []model.ConditionalOrder) (model.AccountDocument, bool, error) {
-	encoded, err := json.Marshal(orders)
+func (r *AccountRepository) GetWithConditions(ctx context.Context, seed string) (ConditionalAccount, error) {
+	row, err := r.getRow(ctx, seed)
+	if err != nil {
+		return ConditionalAccount{}, err
+	}
+	snapshot := ConditionalAccount{
+		Document:          model.AccountDocument{StateJSON: row.StateJSON, Revision: row.Revision, UpdatedAt: row.UpdatedAt},
+		ConditionRevision: row.ConditionRevision,
+	}
+	err = json.Unmarshal([]byte(row.ConditionsJSON), &snapshot.Orders)
+	return snapshot, err
+}
+
+func (r *AccountRepository) SaveWithConditions(ctx context.Context, snapshot ConditionalAccount, updateLedger bool) (model.AccountDocument, bool, error) {
+	encoded, err := json.Marshal(snapshot.Orders)
 	if err != nil {
 		return model.AccountDocument{}, false, err
 	}
-	next := model.AccountDocument{StateJSON: doc.StateJSON, Revision: doc.Revision + 1, UpdatedAt: time.Now().UTC().Format(time.RFC3339)}
-	// 账本和条件单由同一次版本比较写入，重试不会重复扣款或生成成交。
-	result := r.db.WithContext(ctx).Model(&model.AccountRow{}).Where("id = ? AND revision = ?", "manual", doc.Revision).Updates(model.AccountRow{
-		StateJSON: next.StateJSON, ConditionsJSON: string(encoded), Revision: next.Revision, UpdatedAt: next.UpdatedAt,
-	})
+	next := snapshot.Document
+	update := model.AccountRow{ConditionsJSON: string(encoded), ConditionRevision: snapshot.ConditionRevision + 1}
+	if updateLedger {
+		next.Revision++
+		next.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+		update.StateJSON, update.Revision, update.UpdatedAt = next.StateJSON, next.Revision, next.UpdatedAt
+	}
+	// 只有成交或替换账本推进账本版本。两种状态始终由同一次比较写入保护。
+	result := r.db.WithContext(ctx).Model(&model.AccountRow{}).
+		Where("id = ? AND revision = ? AND condition_revision = ?", "manual", snapshot.Document.Revision, snapshot.ConditionRevision).
+		Updates(update)
 	return next, result.RowsAffected == 1, result.Error
 }
 

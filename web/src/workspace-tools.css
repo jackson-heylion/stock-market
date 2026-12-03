@@ -107,10 +107,40 @@
 .condition-mobile-label { display: none; }
 .condition-reason { display: block; white-space: normal; max-width: 16rem; margin-inline-start: auto; }
 .condition-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dialog-content.condition-dialog { max-width: 600px; }
 .condition-selection { margin-bottom: 14px; }
 .condition-editor { margin-top: 14px; }
+.condition-templates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.condition-templates > button { min-width: 0; padding-inline: 6px; }
+.condition-templates > button.selected { color: var(--accent); background: var(--selected); }
+.condition-rule-list { display: grid; justify-items: start; gap: 10px; }
+.condition-rule-card {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.condition-rule-header { display: flex; justify-content: space-between; align-items: center; font-size: .875rem; }
+.condition-rule-header .button-icon { width: 32px; height: 32px; }
+.condition-rule-logic { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.condition-rule-logic select { height: 34px; }
+.condition-table td.condition-target { text-align: start; white-space: normal; min-width: 9rem; }
+.condition-details summary { color: var(--accent); cursor: pointer; }
+.condition-details ol { padding-inline-start: 1.25em; margin: 5px 0 0; display: grid; gap: 4px; }
+.condition-rule-summary { display: grid; gap: 2px; }
+.condition-rule-summary small { color: var(--muted); font-size: .75rem; }
+.condition-rule-hit small { color: var(--accent); }
 .condition-editor .condition-submit { justify-self: stretch; }
 .order-submit-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+
+@media (min-width: 620px) {
+  .condition-rule-inline { grid-template-columns: 1fr 1fr .85fr; }
+  .condition-rule-inline > .two-fields { display: contents; }
+  .condition-rule-inline > .condition-rule-header { grid-column: 1 / -1; }
+}
 
 @media (max-width: 730px) {
   .condition-toolbar { flex-wrap: wrap; padding: 12px; }
@@ -131,12 +161,15 @@
   .condition-table th[scope="row"] { grid-area: symbol; overflow-wrap: anywhere; }
   .condition-status { grid-area: status; }
   .condition-side { grid-area: side; text-align: start !important; }
-  .condition-target { grid-area: target; }
+  .condition-table td.condition-target { grid-area: target; min-width: 0; text-align: end; }
+  .condition-details ol { text-align: start; }
   .condition-date { grid-area: date; text-align: start !important; color: var(--muted); font-size: .8125rem; }
   .condition-result { grid-area: result; }
   .condition-mobile-label { display: inline; }
   .condition-editor .two-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .condition-editor select { padding-inline: 8px 26px; }
+  .condition-rule-card { padding: 10px; }
+  .condition-rule-card input[type="datetime-local"] { padding-inline: 6px; font-size: .8125rem; }
 }
 
 .tool-chart-placeholder {

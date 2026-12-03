@@ -582,7 +582,7 @@ export default function App() {
                           <ConditionalOrders key={`${researchLocation.section || "list"}:${validCode || ""}`}
                             initialCode={validCode} initialSymbol={securities.find(s => s.code === validCode) || (validCode ? quotes.get(validCode) : undefined)}
                             initialSide={researchLocation.section === "sell" ? "SELL" : researchLocation.section === "buy" ? "BUY" : undefined}
-                            onSaved={accountSaved} notify={notify} openChart={openChart} check={conditions.check} />
+                            notify={notify} openChart={openChart} check={conditions.check} />
                         )}
                         {page === "watch" && (
                           <WatchWorkspace key={`${researchLocation.section || "groups"}:${validCode || ""}`}

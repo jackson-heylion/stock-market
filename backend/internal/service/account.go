@@ -71,7 +71,7 @@ func (s *AccountService) Positions(ctx context.Context, page, size int) (model.P
 	}
 	return s.repo.Positions(ctx, page, size)
 }
-func projectPositions(serialized string, ledger model.LegacyLedger) (string, error) {
+func positionsByCode(ledger model.LegacyLedger) map[string]model.Position {
 	index := map[string]model.Position{}
 	for _, t := range ledger.Trades {
 		p := index[t.Code]
@@ -87,8 +87,12 @@ func projectPositions(serialized string, ledger model.LegacyLedger) (string, err
 		}
 		index[t.Code] = p
 	}
+	return index
+}
+
+func projectPositions(serialized string, ledger model.LegacyLedger) (string, error) {
 	rows := []model.Position{}
-	for _, p := range index {
+	for _, p := range positionsByCode(ledger) {
 		if p.Quantity > 0 {
 			rows = append(rows, p)
 		}
@@ -236,22 +240,7 @@ func (s *AccountService) Save(ctx context.Context, input model.SaveRequest) (mod
 		return model.AccountDocument{}, err
 	}
 	if input.Replace {
-		doc, orders, err := s.repo.GetWithConditions(ctx, seed)
-		if err != nil {
-			return model.AccountDocument{}, err
-		}
-		if input.Revision != doc.Revision {
-			return model.AccountDocument{}, ErrConflict
-		}
-		for i := range orders {
-			if orders[i].Status == model.ConditionPending {
-				orders[i].Status = model.ConditionCancelled
-				orders[i].UpdatedAt = s.now().UnixMilli()
-				orders[i].Reason = "账本已替换"
-			}
-		}
-		doc.StateJSON = prepared
-		return s.saveConditions(ctx, doc, orders)
+		return s.replaceAccount(ctx, prepared, input.Revision)
 	}
 	ok, err := s.repo.Save(ctx, prepared, input.Revision)
 	if err != nil {
