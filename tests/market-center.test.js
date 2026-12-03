@@ -175,7 +175,25 @@ test('getRankings falls back to Sina Market_Center and maps Tencent pt sector bo
   return fakeReply(sinaSample);
  }});
  assert.match(ptUrl,/node=sw1_340000/);
+ const relayed=await getRankings('turnover','all',{sectorCode:'pt01801120',size:30,sinaRelay:true,fetchImpl:async url=>{
+  assert.equal(url,'/api/market-rankings/sina?page=1&num=30&sort=amount&asc=0&node=sw1_340000');
+  return fakeReply(sinaSample);
+ }});
+ assert.equal(relayed.rows[0].name,'建设银行');
+
  assert.equal(ptRank.rows[0].code,'601939');
+
+ const beforeOpen=await getRankings('gainers','all',{sinaRelay:true,fetchImpl:async url=>{
+  const address=new URL(url,'https://test.invalid');
+  if(address.hostname!=='test.invalid')throw Error('unavailable');
+  return fakeReply(address.searchParams.get('node')==='hs_a'
+   ? [{symbol:'bj920000',name:'北交所股票',trade:'0.000',changepercent:0}]
+   : [{symbol:'sh600000',name:'浦发银行',trade:'0.000',changepercent:0}]);
+ }});
+ assert.equal(beforeOpen.rows[0].code,'600000');
+ assert.equal(beforeOpen.rows[0].price,null);
+ assert.equal(beforeOpen.rows[0].pct,null);
+ assert.match(beforeOpen.warning,/沪市/);
 
  assert.equal(parseSinaRanking(null).length,0);
  await assert.rejects(getRankings('speed','all',{fetchImpl:async()=>{throw Error('ERR_EMPTY_RESPONSE');}}),/暂不支持/);

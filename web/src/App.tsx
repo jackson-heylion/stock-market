@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, useMemo, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useMemo, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   ChartCandlestick,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
@@ -12,7 +11,6 @@ import {
   ExternalLink,
   FileClock,
   LayoutDashboard,
-  ListFilter,
   LoaderCircle,
   Menu,
   Moon,
@@ -45,6 +43,8 @@ import {
 } from "../../engine.js";
 import { loadAccountHistory } from "../../account-history.js";
 import { session } from "../../market.js";
+import { applyTheme, readTheme, THEME_KEY } from "../../theme.js";
+import type { ResearchLocation } from "./ResearchWorkspace";
 import { Button, Dialog, cn } from "./components/ui";
 import {
   exportLedger,
@@ -132,7 +132,11 @@ const labels: Record<string, string> = {
   models: "策略中心",
   settings: "账户设置",
   wave: "波段账户",
+  market: "行情中心",
+  preferences: "研究设置",
+  history: "资产记录",
 };
+const ResearchWorkspace = lazy(() => import("./ResearchWorkspace"));
 const nav = [
   { key: "overview", label: "资产总览", icon: LayoutDashboard },
   { key: "holdings", label: "我的持仓", icon: Wallet },
@@ -143,25 +147,32 @@ const nav = [
   { key: "models", label: "策略中心", icon: SlidersHorizontal },
   { key: "charts", label: "个股研究", icon: Search },
 ];
-function currentPage() {
-  const key = window.location.hash.slice(1).split("?")[0];
-  return labels[key] ? key : "overview";
+function readPage(hash: string) {
+  const [key, query] = hash.slice(1).split("?", 2);
+  const params = new URLSearchParams(query);
+  return {
+    page: Object.hasOwn(labels, key) ? key : "overview",
+    location: {
+      code: params.get("code") || undefined,
+      section: params.get("section") || undefined,
+      account: params.get("account") === "robot" ? "robot" : undefined,
+      period: params.get("period") || undefined,
+    } satisfies ResearchLocation,
+  };
 }
 
 export default function App() {
   const client = useQueryClient();
-  const [page, setPage] = useState(currentPage);
+  const [hash, setHash] = useState(() => window.location.hash);
+  const { page, location: researchLocation } = useMemo(() => readPage(hash), [hash]);
   const [mobileNav, setMobileNav] = useState(false);
   const [notice, setNotice] = useState("");
   const [order, setOrder] = useState<{
     code: string;
     side: "BUY" | "SELL";
   } | null>(null);
-  const [chartCode, setChartCode] = useState("601133");
   const [search, setSearch] = useState("");
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("stock-market-theme-v1") || "dark",
-  );
+  const [theme, setTheme] = useState(() => readTheme(localStorage));
   const accountQuery = useQuery({
     queryKey: ["account"],
     queryFn: getAccount,
@@ -222,15 +233,34 @@ export default function App() {
       })),
     };
   }, [account, quotes]);
-  function go(key: string) {
-    setPage(key);
+  function go(key: string, location: ResearchLocation = {}) {
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(location)) if (value) params.set(name, value);
+    const next = `#${key}${params.size ? `?${params}` : ""}`;
+    setHash(next);
     setMobileNav(false);
-    window.location.hash = key;
+    if (window.location.hash !== next) window.location.hash = next;
     window.scrollTo(0, 0);
   }
   function openChart(code: string) {
-    setChartCode(code);
-    go("charts");
+    go("charts", { code, section: "chart" });
+  }
+  function researchNavigate(next: string, location: ResearchLocation) {
+    if (next === "overview") go(location.account === "robot" ? "wave" : "overview", location);
+    else if (location.account === "robot" && (next === "watchlist" || next === "trades")) go("wave", { section: next });
+    else if (next === "watchlist") go("holdings", { section: "monitor" });
+    else if (next === "settings") go("preferences", location);
+    else if (next === "account-settings") go("settings", location);
+    else go(next, location);
+  }
+  function showOrder(code = "601133", side: "BUY" | "SELL" = "BUY") {
+    setOrder({ code, side });
+  }
+  function accountSaved(next: Account) {
+    client.setQueryData<Account>(["account"], (current) =>
+      current && current.revision > next.revision ? current : next,
+    );
+    void client.invalidateQueries({ queryKey: ["trades"] });
   }
   function notify(message: string) {
     setNotice(message);
@@ -240,25 +270,17 @@ export default function App() {
     return () => clearTimeout(id);
   }, [notice]);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("stock-market-theme-v1", theme);
+    applyTheme(theme, {
+      root: document.documentElement,
+      meta: document.querySelector('meta[name="theme-color"]'),
+    });
+    localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
   useEffect(() => {
-    const change = () => setPage(currentPage());
+    const change = () => setHash(window.location.hash);
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
-  useEffect(() => {
-    const receive = (event: MessageEvent) => {
-      if (
-        event.origin === location.origin &&
-        event.data?.type === "jianwei-ledger-changed"
-      )
-        void client.invalidateQueries({ queryKey: ["account"] });
-    };
-    window.addEventListener("message", receive);
-    return () => window.removeEventListener("message", receive);
-  }, [client]);
   function searchStock(event: FormEvent) {
     event.preventDefault();
     const term = search.trim();
@@ -271,9 +293,12 @@ export default function App() {
     else notify("请输入完整证券代码，或已关注股票的名称");
     setSearch("");
   }
-  const research = ["quotes", "radar", "models", "charts", "wave"].includes(
-    page,
-  );
+  const research = ["quotes", "market", "radar", "models", "charts", "wave", "preferences", "history"].includes(page) ||
+    (page === "holdings" && researchLocation.section === "monitor");
+  const marketPage = page === "quotes" || page === "market";
+  const settingsPage = page === "settings" || page === "preferences";
+  const accountPage = ["overview", "holdings", "trades"].includes(page) && !research;
+  const activeNav = page === "market" ? "quotes" : page === "history" ? "overview" : page;
   const refreshed = quotesQuery.isFetching || accountQuery.isFetching;
   function refresh() {
     void accountQuery.refetch();
@@ -297,14 +322,6 @@ export default function App() {
             见微<span className="brand-latin">Market lab</span>
           </span>
         </a>
-        <div className="account-label">
-          <span className="avatar">见</span>
-          <div>
-            <strong>我的研究工作台</strong>
-            <span>个人模拟账户</span>
-          </div>
-          <ChevronDown size={15} />
-        </div>
         <nav aria-label="主导航">
           <div className="nav-group-label">账户</div>
           {nav.map((item, i) => (
@@ -314,8 +331,8 @@ export default function App() {
               )}
               <button
                 onClick={() => go(item.key)}
-                className={cn("nav-item", page === item.key && "nav-active")}
-                aria-current={page === item.key ? "page" : undefined}
+                className={cn("nav-item", activeNav === item.key && "nav-active")}
+                aria-current={activeNav === item.key ? "page" : undefined}
               >
                 <item.icon size={19} />
                 {item.label}
@@ -327,17 +344,8 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-end">
-          <div className="simulation-note">
-            <ShieldCheck size={18} />
-            <strong>专注研究，理性决策</strong>
-            <p>
-              这里的每一笔交易
-              <br />
-              都只使用虚拟资金。
-            </p>
-          </div>
           <button
-            className={cn("nav-item", page === "settings" && "nav-active")}
+            className={cn("nav-item", settingsPage && "nav-active")}
             onClick={() => go("settings")}
           >
             <SlidersHorizontal size={19} />
@@ -353,13 +361,6 @@ export default function App() {
             项目与使用说明
             <ExternalLink size={13} />
           </a>
-          <div className="sidebar-profile">
-            <span className="profile-dot">J</span>
-            <div>
-              <strong>见微模拟盘</strong>
-              <small>独立账户 · 数据库保存</small>
-            </div>
-          </div>
         </div>
       </aside>
       <div className="workspace">
@@ -378,7 +379,7 @@ export default function App() {
             <ChevronRight size={13} className="muted" />
             <span>{labels[page]}</span>
           </div>
-          <form className="global-search" onSubmit={searchStock}>
+          {!marketPage && <form className="global-search" onSubmit={searchStock}>
             <Search size={16} />
             <input
               aria-label="搜索证券代码或持仓名称"
@@ -386,8 +387,7 @@ export default function App() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <kbd>Enter</kbd>
-          </form>
+          </form>}
           <div className="topbar-end">
             <span className="session-status">
               <span
@@ -417,21 +417,11 @@ export default function App() {
           className={cn("main-content", research && "research-content")}
         >
           <div className="page-heading">
-            <div>
-              <h1>{labels[page]}</h1>
-              <p>
-                {page === "overview"
-                  ? "看清资产，跟踪每一次模拟决策。"
-                  : page === "holdings"
-                    ? "当前持仓、参考估值与 T+1 可卖数量。"
-                    : page === "trades"
-                      ? "每笔模拟成交均已计入费用并保存。"
-                      : research
-                        ? "沿用现有研究规则与公开行情，短线账本与数据库同步。"
-                        : "管理账本备份、参考价格与显示偏好。"}
-              </p>
-            </div>
-            <div className="heading-actions">
+            <h1>{page === "holdings" && research ? "持仓监控" : labels[page]}</h1>
+            {page === "holdings" && research && (
+              <Button variant="outline" onClick={() => go("holdings")}>查看持仓明细</Button>
+            )}
+            {accountPage && <div className="heading-actions">
               <Button
                 variant="outline"
                 size="icon"
@@ -448,13 +438,13 @@ export default function App() {
                 </Button>
               )}
               <Button
-                onClick={() => setOrder({ code: "601133", side: "BUY" })}
+                onClick={() => showOrder()}
                 disabled={!account}
               >
                 <Plus size={18} />
                 模拟下单
               </Button>
-            </div>
+            </div>}
           </div>
           {accountQuery.isPending ? (
             <div className="page-loading">
@@ -478,38 +468,26 @@ export default function App() {
             value && (
               <>
                 {research ? (
-                  <Research page={page} code={chartCode} theme={theme} />
+                  <>
+                    {marketPage && <nav className="route-tabs" aria-label="行情分区">
+                      <button aria-pressed={page === "quotes"} onClick={() => go("quotes")}>全市场</button>
+                      <button aria-pressed={page === "market"} onClick={() => go("market")}>大盘指数</button>
+                    </nav>}
+                    {page === "wave" && <nav className="route-tabs" aria-label="波段账户分区">
+                      <button aria-pressed={researchLocation.section !== "watchlist" && researchLocation.section !== "trades"} onClick={() => go("wave")}>资产与盈亏</button>
+                      <button aria-pressed={researchLocation.section === "watchlist"} onClick={() => go("wave", { section: "watchlist" })}>持仓监控</button>
+                      <button aria-pressed={researchLocation.section === "trades"} onClick={() => go("wave", { section: "trades" })}>成交流水</button>
+                    </nav>}
+                    <Suspense fallback={<div className="page-loading" role="status">正在打开{labels[page]}…</div>}>
+                      <ResearchWorkspace page={page} location={researchLocation} ledger={account.ledger} theme={theme}
+                        onNavigate={researchNavigate} onOrder={showOrder} onTheme={setTheme}
+                        onSaved={(document) => accountSaved(parseAccount(document))} notify={notify} />
+                    </Suspense>
+                  </>
                 ) : (
                   <>
                     {page === "overview" && (
                       <>
-                        <div className="market-strip">
-                          {["sh000001", "sz399001", "sz399006"].map(
-                            (code, i) => {
-                              const q = quotes.get(code);
-                              return (
-                                <button key={code} onClick={() => go("quotes")}>
-                                  <span>
-                                    {["上证指数", "深证成指", "创业板指"][i]}
-                                  </span>
-                                  <strong className={q ? tone(q.pct) : "muted"}>
-                                    {q ? money(q.price) : "—"}
-                                  </strong>
-                                  <span className={q ? tone(q.pct) : "muted"}>
-                                    {q ? signed(q.pct) + "%" : "行情待核"}
-                                  </span>
-                                </button>
-                              );
-                            },
-                          )}
-                          <span className="market-strip-note">
-                            {quotesQuery.isError
-                              ? "公开行情连接异常"
-                              : quotes.size
-                                ? "公开源参考报价"
-                                : "正在连接公开行情"}
-                          </span>
-                        </div>
                         <div className="overview-grid">
                           <div className="asset-area">
                             <section className="asset-summary">
@@ -517,9 +495,7 @@ export default function App() {
                                 <span>
                                   账户总资产 <small>CNY</small>
                                 </span>
-                                <span className="account-badge">
-                                  短线模拟账户
-                                </span>
+                                <button className="asset-record-link" onClick={() => go("history", { section: "daily-pnl" })}>每日 / 月度盈亏</button>
                               </div>
                               <div className="asset-number">
                                 {money(value.total)}
@@ -564,7 +540,38 @@ export default function App() {
                         onChart={openChart}
                         onOrder={(code, side) => setOrder({ code, side })}
                         onWatch={() => go("quotes")}
+                        onMonitor={page === "holdings" ? () => go("holdings", { section: "monitor" }) : () => go("holdings")}
+                        monitorLabel={page === "holdings" ? "持仓监控" : "查看持仓"}
                       />
+                    )}
+                    {page === "overview" && (
+                        <div className="market-strip">
+                          {["sh000001", "sz399001", "sz399006"].map(
+                            (code, i) => {
+                              const q = quotes.get(code);
+                              return (
+                                <button key={code} onClick={() => go("quotes")}>
+                                  <span>
+                                    {["上证指数", "深证成指", "创业板指"][i]}
+                                  </span>
+                                  <strong className={q ? tone(q.pct) : "muted"}>
+                                    {q ? money(q.price) : "—"}
+                                  </strong>
+                                  <span className={q ? tone(q.pct) : "muted"}>
+                                    {q ? signed(q.pct) + "%" : "行情待核"}
+                                  </span>
+                                </button>
+                              );
+                            },
+                          )}
+                          <span className="market-strip-note">
+                            {quotesQuery.isError
+                              ? "公开行情连接异常"
+                              : quotes.size
+                                ? "公开源参考报价"
+                                : "正在连接公开行情"}
+                          </span>
+                        </div>
                     )}
                     {page === "trades" && (
                       <Trades securities={securities} onChart={openChart} />
@@ -573,12 +580,8 @@ export default function App() {
                       <Settings
                         account={account}
                         securities={securities}
-                        onSaved={(next) => {
-                          client.setQueryData(["account"], next);
-                          void client.invalidateQueries({
-                            queryKey: ["trades"],
-                          });
-                        }}
+                        onSaved={accountSaved}
+                        initialCode={researchLocation.code}
                         notify={notify}
                         health={health.data}
                       />
@@ -617,10 +620,7 @@ export default function App() {
           securities={securities}
           quotes={quotes}
           notify={notify}
-          onSaved={(next) => {
-            client.setQueryData(["account"], next);
-            void client.invalidateQueries({ queryKey: ["trades"] });
-          }}
+          onSaved={accountSaved}
         />
       )}
     </div>
@@ -715,7 +715,7 @@ function EquityChart({
     const styles = getComputedStyle(document.documentElement);
     const chart = createChart(container.current, {
       width: container.current.clientWidth,
-      height: 220,
+      height: container.current.clientHeight,
       layout: {
         background: {
           type: ColorType.Solid,
@@ -845,6 +845,8 @@ function Holdings({
   onChart,
   onOrder,
   onWatch,
+  onMonitor,
+  monitorLabel,
 }: {
   account: Account;
   value: Portfolio;
@@ -853,6 +855,8 @@ function Holdings({
   onChart: (code: string) => void;
   onOrder: (code: string, side: "BUY" | "SELL") => void;
   onWatch: () => void;
+  onMonitor: () => void;
+  monitorLabel: string;
 }) {
   const [page, setPage] = useState(1);
   const positions = useQuery({
@@ -872,23 +876,10 @@ function Holdings({
           <h2>我的持仓</h2>
           <span>{value.holds.length}</span>
         </div>
-        <Button variant="ghost" size="small" onClick={onWatch}>
-          <Star size={15} />
-          行情与关注
-        </Button>
-      </div>
-      <div className="quote-note">
-        <span
-          className={cn(
-            "status-dot",
-            quotes.size && !quotesError && "status-open",
-          )}
-        />
-        {quotesError
-          ? "行情连接异常，当前使用账本参考价；不影响已保存成交。"
-          : quotes.size
-            ? "公开行情仅供参考，源端时间可在价格提示中查看。"
-            : "正在获取公开行情，当前显示账本参考价。"}
+        <div className="table-actions">
+          <Button variant="ghost" size="small" onClick={onWatch}><Star size={15} />自选与行情</Button>
+          <Button variant="outline" size="small" onClick={onMonitor}>{monitorLabel}</Button>
+        </div>
       </div>
       <div className="table-scroll">
         <table className="holdings-table">
@@ -992,6 +983,19 @@ function Holdings({
             <p>模拟买入后，持仓和收益会显示在这里。</p>
           </div>
         )}
+      </div>
+      <div className="quote-note">
+        <span
+          className={cn(
+            "status-dot",
+            quotes.size && !quotesError && "status-open",
+          )}
+        />
+        {quotesError
+          ? "行情连接异常，当前使用账本参考价；不影响已保存成交。"
+          : quotes.size
+            ? "公开行情仅供参考，源端时间可在价格提示中查看。"
+            : "正在获取公开行情，当前显示账本参考价。"}
       </div>
       <div className="table-footer">
         <span>成本包含模拟费用 · 当日买入数量遵循 T+1</span>
@@ -1162,27 +1166,6 @@ function Trades({
         </>
       )}
     </section>
-  );
-}
-
-function Research({
-  page,
-  code,
-  theme,
-}: {
-  page: string;
-  code: string;
-  theme: string;
-}) {
-  return (
-    <div className="research-frame-wrap">
-      <iframe
-        key={`${page}-${code}-${theme}`}
-        title={labels[page]}
-        className="research-frame"
-        src={`/research/?embedded=1&page=${page === "wave" ? "overview" : page}&code=${code}&account=${page === "wave" ? "wave" : "manual"}&theme=${theme}&proxy=${encodeURIComponent(location.origin)}`}
-      />
-    </div>
   );
 }
 
@@ -1394,18 +1377,20 @@ function Settings({
   onSaved,
   notify,
   health,
+  initialCode,
 }: {
   account: Account;
   securities: Security[];
   onSaved: (account: Account) => void;
   notify: (text: string) => void;
   health?: { runtime: string; storage: string };
+  initialCode?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [code, setCode] = useState("601133");
+  const [code, setCode] = useState(initialCode || "601133");
   const [price, setPrice] = useState("");
   const [date, setDate] = useState(shDate());
   async function commit(serialized: string) {
@@ -1447,8 +1432,7 @@ function Settings({
       <section className="settings-section">
         <h2>账本备份与迁移</h2>
         <p>
-          账本保存在数据库。旧版浏览器账户可以先导出
-          JSON，再在这里导入。导入会替换当前模拟账本。
+          可导入旧版或新版 JSON 备份，确认后替换当前账本。
         </p>
         <div className="settings-actions">
           <Button variant="outline" onClick={() => exportLedger(account)}>
@@ -1492,9 +1476,7 @@ function Settings({
         <div className="settings-actions">
           <Button variant="ghost" asChild>
             <a
-              href={`/research/?page=settings&proxy=${encodeURIComponent(location.origin)}`}
-              target="_blank"
-              rel="noreferrer"
+              href="#preferences"
             >
               研究偏好与数据健康
               <ExternalLink size={14} />
@@ -1560,8 +1542,8 @@ function Settings({
           {error}
         </p>
       )}
-      <section className="settings-section rules-section">
-        <h2>模拟账户规则</h2>
+      <details className="settings-section rules-section">
+        <summary>模拟账户规则</summary>
         <div>
           <span>初始虚拟本金</span>
           <strong>¥ 1,000,000.00</strong>
@@ -1578,7 +1560,7 @@ function Settings({
           初始持仓来自 2026-11-19
           历史收盘快照。所有成交仅为模拟，不连接券商或真实资金。
         </p>
-      </section>
+      </details>
     </div>
   );
 }

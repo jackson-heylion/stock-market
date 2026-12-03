@@ -6,17 +6,17 @@
     "colorMeta": {
       "primary": {
         "role": "primary",
-        "displayName": "鼠尾草绿",
-        "canonical": "#92c9b3",
+        "displayName": "暖金",
+        "canonical": "#d4a359",
         "tonalRamp": [
-          "#152d23",
-          "#234a3a",
-          "#376952",
-          "#538e71",
-          "#75af92",
-          "#92c9b3",
-          "#bce0d0",
-          "#e5f4ec"
+          "#2d1d0a",
+          "#523711",
+          "#785222",
+          "#9e7137",
+          "#bb8b49",
+          "#d4a359",
+          "#f0bc74",
+          "#f9e2b9"
         ]
       }
     },
@@ -58,7 +58,7 @@
       "refersTo": "button-primary",
       "description": "Primary Button",
       "html": "<button class=\"ds-primary\">模拟下单</button>",
-      "css": ".ds-primary{background:var(--accent,#92c9b3);color:var(--accent-text,#102c21);height:36px;padding:0 13px;border:0;border-radius:6px;font:500 14px sans-serif}.ds-primary:hover{filter:brightness(1.1)}.ds-primary:focus-visible{outline:2px solid var(--accent,#92c9b3);outline-offset:3px}"
+      "css": ".ds-primary{background:var(--accent,#d4a359);color:var(--accent-text,#15100a);height:36px;padding:0 13px;border:0;border-radius:6px;font:500 14px sans-serif}.ds-primary:hover{filter:brightness(1.1)}.ds-primary:focus-visible{outline:2px solid var(--accent,#d4a359);outline-offset:3px}"
     },
     {
       "name": "Outline Button",
@@ -66,40 +66,40 @@
       "refersTo": "button-outline",
       "description": "Outline Button",
       "html": "<button class=\"ds-outline\">导出账本</button>",
-      "css": ".ds-outline{background:transparent;color:var(--text,#ecf0f2);border:1px solid var(--line,#2a363d);height:36px;border-radius:6px;padding:0 13px;font:500 14px sans-serif}.ds-outline:hover{background:var(--surface-hover,#1e2b32)}.ds-outline:focus-visible{outline:2px solid var(--accent,#92c9b3)}"
+      "css": ".ds-outline{background:transparent;color:var(--text,#e2e8f0);border:1px solid var(--line,#263244);height:36px;border-radius:6px;padding:0 13px;font:500 14px sans-serif}.ds-outline:hover{background:var(--surface-hover,#172235)}.ds-outline:focus-visible{outline:2px solid var(--accent,#d4a359)}"
     },
     {
       "name": "Security Input",
       "kind": "input",
       "description": "Security Input",
       "html": "<input class=\"ds-input\" placeholder=\"六位证券代码\" aria-label=\"证券代码\"/>",
-      "css": ".ds-input{background:var(--inset,#111b22);color:var(--text,#ecf0f2);border:1px solid var(--line,#2a363d);border-radius:6px;height:40px;padding:0 12px;font:14px sans-serif}.ds-input:focus{outline:2px solid var(--accent,#92c9b3)}"
+      "css": ".ds-input{background:var(--inset,#0d1422);color:var(--text,#e2e8f0);border:1px solid var(--line,#263244);border-radius:6px;height:40px;padding:0 12px;font:14px sans-serif}.ds-input:focus{outline:2px solid var(--accent,#d4a359)}"
     },
     {
       "name": "Navigation",
       "kind": "nav",
       "description": "Navigation",
       "html": "<button class=\"ds-nav\">资产总览</button>",
-      "css": ".ds-nav{background:var(--selected,#213a35);color:var(--accent,#92c9b3);border:0;border-radius:7px;padding:11px 13px;font:14px sans-serif}.ds-nav:hover{filter:brightness(1.1)}.ds-nav:focus-visible{outline:2px solid var(--accent,#92c9b3)}"
+      "css": ".ds-nav{background:var(--selected,#282318);color:var(--accent,#d4a359);border:0;border-radius:7px;padding:11px 13px;font:14px sans-serif}.ds-nav:hover{filter:brightness(1.1)}.ds-nav:focus-visible{outline:2px solid var(--accent,#d4a359)}"
     },
     {
       "name": "Account Badge",
       "kind": "chip",
       "description": "Account Badge",
       "html": "<span class=\"ds-chip\">短线模拟账户</span>",
-      "css": ".ds-chip{display:inline-block;background:var(--inset,#111b22);color:var(--muted,#a2afb8);padding:3px 7px;border-radius:4px;font:12px sans-serif}"
+      "css": ".ds-chip{display:inline-block;background:var(--inset,#0d1422);color:var(--muted,#a4b1c4);padding:3px 7px;border-radius:4px;font:12px sans-serif}"
     },
     {
       "name": "Data Surface",
       "kind": "card",
       "description": "Data Surface",
       "html": "<section class=\"ds-card\">我的持仓</section>",
-      "css": ".ds-card{background:var(--surface,#172128);color:var(--text,#ecf0f2);border-radius:12px;padding:24px;font:500 16px sans-serif}"
+      "css": ".ds-card{background:var(--surface,#111827);color:var(--text,#e2e8f0);border-radius:12px;padding:24px;font:500 16px sans-serif}"
     }
   ],
   "narrative": {
     "northStar": "研究手册索引",
-    "overview": "青黑背景承载长时间查看的数据，鼠尾草绿表示可执行动作和当前选择。布局优先说明账户状态，再提供持仓与研究入口。",
+    "overview": "沿用原版深蓝与暖金。页面先呈现核心表格、图表和操作，较长的研究口径收在相关功能下方。",
     "keyCharacteristics": [
       "资产与持仓优先。",
       "数据对齐，来源可查。",

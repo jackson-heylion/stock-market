@@ -127,7 +127,7 @@ export async function getMarketIndices(fetchImpl=fetch){
  if(!indices.length)throw Error('主要指数报价暂不可用');
  return indices;
 }
-export async function getRankings(mode='gainers',scope='all',{fetchImpl=fetch,page=1,size=50,sortKey=null,descending=null,sectorCode=null}={}){
+export async function getRankings(mode='gainers',scope='all',{fetchImpl=fetch,page=1,size=50,sortKey=null,descending=null,sectorCode=null,sinaRelay=false}={}){
  if(!Object.hasOwn(RANK_MODES,mode))throw Error('不支持的榜单类型');
  const sector=sectorCode!==null;
  if(sector?!/^(?:BK\d{3,6}|pt\d{6,10})$/.test(sectorCode):!Object.hasOwn(SCOPES,scope))throw Error('不支持的行情分类');
@@ -139,7 +139,7 @@ export async function getRankings(mode='gainers',scope='all',{fetchImpl=fetch,pa
  const fid=sortKey?SORT_COLUMNS[sortKey].fid:definition.fid;
  const po=descending===null?definition.po:(descending?1:0);
  if(sector&&/^pt\d{6,10}$/.test(sectorCode)){
-  return getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sectorCode});
+  return getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sectorCode,sinaRelay});
  }
  try{
   const raw=await fetchEastmoneyJson(rankUrl(fs,fid,po,page,size),fetchImpl,6500,{retries:2});
@@ -152,7 +152,7 @@ export async function getRankings(mode='gainers',scope='all',{fetchImpl=fetch,pa
   }
   return {...parsed,mode,scope,receivedAt:Date.now(),source:'东方财富',page,size,sortKey:sortKey||mode,descending:po===1};
  }catch(err){
-  return getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sectorCode,primaryErr:err});
+  return getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sectorCode,sinaRelay,primaryErr:err});
  }
 }
 
@@ -171,32 +171,33 @@ export const TENCENT_TO_SINA_SW1=Object.freeze({
  pt01801790:'sw1_490000',pt01801200:'sw1_450000',pt01801180:'sw1_430000',pt01801970:'sw1_760000',
  pt01801130:'sw1_350000',pt01801740:'sw1_650000',pt01801760:'sw1_720000'
 });
-export function parseSinaRanking(items){
+export function parseSinaRanking(items,{includeUnquoted=false}={}){
  if(!Array.isArray(items))return [];
  const validPriceOrNull=v=>{const x=num(v);return validPrice(x)?x:null;};
  const ratio=v=>{const x=num(v);return Number.isFinite(x)&&x>=-100&&x<=10000?x:null;};
  return items.map(x=>{
   const m=String(x?.symbol||'').match(/^(sh|sz)((?:60|68|00|30)\d{4})$/);
   const name=String(x?.name||'').trim(),price=num(x?.trade),pct=num(x?.changepercent);
-  if(!m||!name||!validPrice(price)||!validPct(pct))return null;
+  const quoted=validPrice(price)&&validPct(pct);
+  if(!m||!name||!quoted&&!includeUnquoted)return null;
   const code=m[2],exchange=m[1]==='sh'?'SH':'SZ';
   const prevClose=validPriceOrNull(x?.settlement);
   const rawChange=num(x?.pricechange);
   const change=Number.isFinite(rawChange)&&rawChange>-1e13&&rawChange<1e13?rawChange:(prevClose?price-prevClose:null);
   const rawVol=num(x?.volume),rawAmt=num(x?.amount),rawPe=num(x?.per),rawCap=num(x?.mktcap);
   return {
-   code,name,price,pct,exchange,
-   volume:Number.isFinite(rawVol)&&rawVol>=0?rawVol/100:null,
-   turnover:Number.isFinite(rawAmt)&&rawAmt>=0?rawAmt:null,
+   code,name,price:quoted?price:null,pct:quoted?pct:null,exchange,
+   volume:quoted&&Number.isFinite(rawVol)&&rawVol>=0?rawVol/100:null,
+   turnover:quoted&&Number.isFinite(rawAmt)&&rawAmt>=0?rawAmt:null,
    high:validPriceOrNull(x?.high),low:validPriceOrNull(x?.low),open:validPriceOrNull(x?.open),prevClose,
    marketCap:Number.isFinite(rawCap)&&rawCap>=0?rawCap*10000:null,
-   change,speed:null,ytdPct:null,turnoverRate:ratio(x?.turnoverratio),
+   change:quoted?change:null,speed:null,ytdPct:null,turnoverRate:quoted?ratio(x?.turnoverratio):null,
    peTtm:Number.isFinite(rawPe)&&rawPe>-1e13&&rawPe<1e13?rawPe:null,
    pb:ratio(x?.pb),quoteTime:null,source:'新浪财经'
   };
  }).filter(Boolean);
 }
-async function getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sectorCode=null,primaryErr=null}){
+async function getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sectorCode=null,sinaRelay=false,primaryErr=null}){
  const sector=sectorCode!==null;
  const node=sector?(Object.hasOwn(TENCENT_TO_SINA_SW1,sectorCode)?TENCENT_TO_SINA_SW1[sectorCode]:null):
   (Object.hasOwn(SINA_SCOPE_NODES,scope)?SINA_SCOPE_NODES[scope]:null);
@@ -207,10 +208,16 @@ async function getSinaRankings(mode,scope,{fetchImpl,page,size,sortKey,po,sector
   const detail=primaryErr?String(primaryErr?.message||primaryErr):'无映射节点';
   throw Error('东财行情接口异常（'+detail+'），备用源暂不支持该分类、排序列或成分股');
  }
- const url='https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?'+
+ const endpoint=sinaRelay?'/api/market-rankings/sina':
+  'https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData';
+ const url=endpoint+'?'+
   new URLSearchParams({page:String(page),num:String(size),sort:sinaSort,asc:po===1?'0':'1',node});
  const raw=await fetchTimeout(url,'json',fetchImpl,7500);
- const rows=parseSinaRanking(raw);
+ const rows=parseSinaRanking(raw,{includeUnquoted:sinaRelay});
+ if(!rows.length&&sinaRelay&&node==='hs_a'&&page===1){
+  const backup=await getSinaRankings(mode,'sh',{fetchImpl,page,size,sortKey,po,sinaRelay});
+  return {...backup,scope,warning:'沪深合并榜单暂不可用，当前显示沪市证券'};
+ }
  if(!rows.length)throw Error('股票行情当前页暂无有效数据');
  return {rows,total:null,mode,scope,receivedAt:Date.now(),source:'新浪财经',page,size,sortKey:sortKey||mode,descending:po===1};
 }

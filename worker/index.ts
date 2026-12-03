@@ -28,6 +28,10 @@ export default {
       } catch {
         /* 原有快照读取器会继续按文件内时间识别构建副本的时效。 */
       }
+      if (url.pathname.startsWith("/research/")) {
+        url.pathname = "/data/" + snapshot[1];
+        return env.ASSETS.fetch(new Request(url, request));
+      }
     }
     return env.ASSETS.fetch(request);
   },

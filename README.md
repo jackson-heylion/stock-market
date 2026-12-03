@@ -17,7 +17,7 @@ npm run dev:server
 
 `GO_BINARY` 可指定 Go 可执行文件。启动脚本优先使用本机已有的 `~/sdk/go1.26.11/bin/go`，否则使用 PATH 上的 Go。数据库默认位于 `backend/.cache/jianwei.db`，可用 `DATABASE_PATH` 指定绝对路径。数据库文件、依赖与构建产物不提交 Git。
 
-修改 React 时先运行后端，再运行 `npm run dev`，访问 Vite 打印的地址。研究页静态资源由 `npm run build` 生成。
+修改工作台时先运行后端，再运行 `npm run dev`，访问 Vite 打印的地址。所有工作台页面由 `npm run build` 统一打包。
 
 ## 存储与兼容
 
@@ -25,8 +25,8 @@ npm run dev:server
 - Sites：同一 Go 业务代码编译为 WebAssembly，在 Cloudflare Workers 运行，GORM 通过 D1 驱动访问基于 SQLite 的 Cloudflare D1。Worker JavaScript 负责托管资源和公开快照转发。
 - 模拟现金、成交和研究扩展保存在同一账本行，使用版本号条件更新，单条 SQLite 写入保证原子性。重复订单使用幂等编号，失败或过期版本不会覆盖其他页面的账本。
 - 持仓投影由成交重建，持仓和成交流水都由数据库分页。兼容原版 JSON 格式，保留策略计划、执行档案与成交来源。
-- 原版高级行情、雷达、策略、基本面和个股研究继续作为独立研究页运行，嵌入新版导航；短线账本统一通过 Go API 保存。波段账户仍由原有 GitHub 流程维护，在页面只读查看。
-- 行情由 Go 请求腾讯公开报价；历史资产根据真实模拟成交和未复权日线收盘价重放。缺少行情的日期留空，不补造价格。
+- 行情、雷达、策略、基本面和个股研究都在同一工作台内运行，复用原有研究模块。短线账本统一通过 Go API 保存。波段账户由 GitHub 流程维护，在工作台只读查看。
+- Go 服务读取腾讯公开报价和新浪备用榜单。历史资产根据真实模拟成交和未复权日线收盘价重放。缺少行情的日期留空。
 - 托管研究页读取原有 GitHub Pages 的公开快照，继续受益于仓库已有采集流程；源端不可达时使用构建时副本，仍按文件内真实时间识别时效。原版 GitHub Pages 保持其浏览器存储模式。
 
 旧浏览器账本不会自动上传。先在旧页面导出 JSON，再到新版“账户设置”选择文件，核对后确认替换；建议先导出当前数据库账本。旧 80 万本金账本沿用原版迁移规则，只增资，不改历史成交。浏览器主题和研究偏好仍可保存在本机。
@@ -52,6 +52,7 @@ npm run dev:server
 | `GET /api/trades?page=1&pageSize=25&side=BUY` | 数据库分页成交 |
 | `POST /api/orders` | 按实时参考报价进行幂等模拟下单 |
 | `GET /api/quotes?codes=601133,sh000001` | 公开行情报价 |
+| `GET /api/market-rankings/sina?page=1&num=30&sort=changepercent&asc=0&node=hs_a` | 新浪公开行情榜单 |
 | `GET /api/history?code=601133` | 最近最多 250 个交易日未复权日线 |
 
 ## 检查与发布

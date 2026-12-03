@@ -2,16 +2,16 @@
 name: 见微市场研究工作台
 description: 以资产与持仓为中心的深色研究工作台
 colors:
-  primary: "#92c9b3"
-  background: "#10171d"
-  rail: "#121d24"
-  surface: "#172128"
-  surface-hover: "#1e2b32"
-  text: "#ecf0f2"
-  muted: "#a2afb8"
-  line: "#2a363d"
-  positive: "#f1888b"
-  negative: "#78c5a5"
+  primary: "#d4a359"
+  background: "#090e17"
+  rail: "#0c121e"
+  surface: "#111827"
+  surface-hover: "#172235"
+  text: "#e2e8f0"
+  muted: "#a4b1c4"
+  line: "#263244"
+  positive: "#fb7185"
+  negative: "#34d399"
 typography:
   headline:
     fontFamily: "-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif"
@@ -36,7 +36,7 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "#102c21"
+    textColor: "#15100a"
     rounded: "{rounded.control}"
     height: "36px"
     padding: "0 13px"
@@ -53,7 +53,7 @@ components:
 
 **Creative North Star: "研究手册索引"**
 
-青黑背景承载长时间查看的数据，鼠尾草绿表示可执行动作和当前选择。布局优先说明账户状态，再提供持仓与研究入口。
+沿用原版深蓝与暖金。页面先呈现核心表格、图表和操作，较长的研究口径收在相关功能下方。
 
 **Key Characteristics:**
 - 资产与持仓优先。

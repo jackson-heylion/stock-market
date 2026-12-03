@@ -74,7 +74,7 @@ export function terminalRowList(){
 export function renderTerminalRows(){
  const rows=terminalRowList();
  if(!rows.length){
-  const msg=mt.loading?'正在检索证券目录':mt.error?'暂无匹配结果，请尝试代码或完整名称（数据源状态见下方）':'没有匹配的证券记录';
+  const msg=mt.loading?(mt.view==='search'?'正在检索证券目录…':'正在读取行情…'):mt.error?'行情暂未取得，可以搜索证券或重新刷新。':'没有匹配的证券记录';
   return '<tr><td class="mt-empty" colspan="16">'+terminalEsc(msg)+'</td></tr>';
  }
  const followed=terminalFollowed();
@@ -120,49 +120,57 @@ export function renderMarketTerminal(){
  ];
  const menus=(items,type)=>items.map(([id,label])=>`<button class="mt-side-item ${type==='scope'&&mt.view==='rank'&&mt.scope===id?'selected':''}${type==='sort'&&mt.view==='rank'&&mt.sortKey===id?' selected':''}" data-action="${type==='scope'?'mt-scope':'mt-sort-menu'}" data-value="${terminalEsc(id)}">${terminalEsc(label)}</button>`).join('');
  const sectors=(mt.sectors||[]).map(s=>`<button class="mt-side-item ${mt.view==='sector'&&mt.sectorCode===s.code?'selected':''}" data-action="mt-sector" data-code="${terminalEsc(s.code)}" data-name="${terminalEsc(s.name)}">${terminalEsc(s.name)}</button>`).join('');
- const makeSection=(title,content)=>`<section class="mt-menu-section"><div class="mt-side-heading">${title}</div>${content}</section>`;
- const recentList=recent.length?recent.map(s=>`<button class="mt-side-item" data-action="mt-chart" data-code="${terminalEsc(s.code)}">${terminalEsc(s.name)} <small>${terminalEsc(s.code)}</small></button>`).join(''):'<p class="mt-no-recent">暂时没有访问记录</p>';
- const pagingTotal=mt.total===null?'--':mt.total.toLocaleString('zh-CN');
+ const recentList=recent.length?recent.map(s=>`<button class="mt-side-item" data-action="mt-chart" data-code="${terminalEsc(s.code)}">${terminalEsc(s.name)} <small>${terminalEsc(s.code)}</small></button>`).join(''):'<p>暂无访问记录</p>';
  const maxPage=mt.total===null?null:Math.max(1,Math.ceil(mt.total/mt.size));
- const shown=mt.rows.length;
- const updated=mt.updatedAt?new Date(mt.updatedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'尚未连接';
+ const updated=mt.updatedAt?new Date(mt.updatedAt).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false,hour:'2-digit',minute:'2-digit'}):'';
  const viewTitle=terminalViewTitle();
- return `<div class="market-terminal">
-  <aside class="mt-side">
-   ${makeSection('最近访问','<div class="mt-recent-actions"><button data-action="mt-view" data-value="recent">最近访问（'+recent.length+'）</button><button data-action="mt-clear-recent" '+(recent.length?'':'disabled')+'>清空</button></div>'+recentList)}
-   ${makeSection('我的关注',`<button class="mt-side-item ${mt.view==='follow'?'selected':''}" data-action="mt-view" data-value="follow">关注股票（${followed.size}）</button>`)}
-   ${makeSection('沪深股市',menus(marketSections,'scope'))}
-   ${makeSection('行情排行',`<button class="mt-side-item ${mt.view==='hot'?'selected':''}" data-action="mt-view" data-value="hot">热门人气股 TOP100</button>`+menus(rankItems,'sort'))}
-   ${makeSection('行业板块（东财）',`<button class="mt-side-item" data-action="mt-load-sectors">↻ 加载行业分类</button>${mt.sectorError?`<p class="mt-no-recent">${terminalEsc(mt.sectorError)}</p>`:''}${sectors}`)}
-  </aside>
+ const source=mt.view==='search'?(mt.searchTruncated?'匹配超过 100 项，请缩小关键词':mt.searchSource||'证券目录'):(mt.sourceLabel||'公开行情');
+ return `<section class="market-terminal market-board" aria-labelledby="market-board-title">
   <div class="mt-content">
-   <div class="mt-topline">
-    <div class="mt-breadcrumb">行情中心 <span>›</span> 沪深股市 <span>›</span> <strong>${terminalEsc(viewTitle)}</strong></div>
-    <div class="mt-pagesize"><span>每页显示：</span>${[30,60,90].map(v=>`<button data-action="mt-size" data-value="${v}" class="${mt.size===v?'selected':''}">${v}</button>`).join('')}</div>
-   </div>
    <div class="mt-toolbar">
-    <div class="mt-heading"><strong>${terminalEsc(viewTitle)}</strong><span> · ${mt.view==='rank'?terminalEsc(SORT_COLUMNS[mt.sortKey]?.label||'涨跌幅'):mt.view==='hot'?'东方财富人气排名（非涨幅榜）':'证券报价'}</span></div>
+    <div class="mt-heading"><h2 id="market-board-title">${terminalEsc(viewTitle)}</h2><span>${mt.view==='rank'?terminalEsc(SORT_COLUMNS[mt.sortKey]?.label||'涨跌幅'):mt.view==='hot'?'东方财富人气排名':'证券报价'}</span></div>
     <div class="mt-utilities">
-     <label class="mt-search-label"><span>⌕</span><input id="mt-search" type="search" value="${terminalEsc(mt.search)}" placeholder="全市场搜索：代码 / 名称 / 拼音" autocomplete="off"/></label>
+     <input id="mt-search" type="search" aria-label="搜索证券" value="${terminalEsc(mt.search)}" placeholder="代码、名称或拼音" autocomplete="off"/>
      <button class="mt-lookup" data-action="mt-lookup">搜索</button>
      <button class="mt-refresh" data-action="mt-refresh" ${mt.loading?'disabled':''}>${mt.loading?'更新中…':'刷新行情'}</button>
     </div>
    </div>
+   <nav class="mt-filters" aria-label="市场筛选">
+    ${menus(marketSections,'scope')}
+    <button class="mt-side-item ${mt.view==='follow'?'selected':''}" data-action="mt-view" data-value="follow">自选 (${followed.size})</button>
+    <details class="mt-filter-menu" data-detail-key="market-filter-menu">
+      <summary>排行和板块</summary>
+      <div class="mt-filter-options">
+        <div class="mt-filter-group"><strong>排行</strong><div><button class="mt-side-item ${mt.view==='hot'?'selected':''}" data-action="mt-view" data-value="hot">热门人气股</button>${menus(rankItems,'sort')}</div></div>
+        <div class="mt-filter-group"><strong>行业板块</strong><div><button class="mt-side-item" data-action="mt-load-sectors">加载行业</button>${sectors}</div>
+          ${mt.sectorError?`<p>${terminalEsc(mt.sectorError)}</p>`:''}</div>
+      </div>
+    </details>
+   </nav>
    <div class="mt-table-wrap"><table class="mt-table">
-     <thead><tr>${header.map(([key,label])=>`<th><button class="mt-sort ${mt.sortKey===key?'active':''}" data-action="mt-sort" data-value="${key}" title="按${terminalEsc(label)}全榜单排序">${terminalEsc(label)}<span>${sortValue(key)}</span></button></th>`).join('')}<th>操作</th></tr></thead>
+     <thead><tr>${header.map(([key,label])=>`<th aria-sort="${mt.sortKey===key?(mt.descending?'descending':'ascending'):'none'}"><button class="mt-sort ${mt.sortKey===key?'active':''}" data-action="mt-sort" data-value="${key}" title="按${terminalEsc(label)}排序">${terminalEsc(label)}<span aria-hidden="true">${sortValue(key)}</span></button></th>`).join('')}<th>操作</th></tr></thead>
      <tbody id="mt-table-body">${renderTerminalRows()}</tbody>
    </table></div>
    <div class="mt-bottomline">
-    <div class="mt-source">${mt.error?'数据源异常：'+terminalEsc(mt.error)+'；':''}${mt.view==='search'?(mt.searchTruncated?'匹配结果超过100项，请缩小关键词；':terminalEsc(mt.searchSource||'证券检索')+'；'):''}公开行情（${terminalEsc(mt.sourceLabel||'东财/新浪/腾讯')}） · 接口取数 ${updated} · 已展示 ${shown} 条 / 榜单总量 ${pagingTotal} · 不保证实时性</div>
+    <div class="mt-source">${mt.error?'行情源异常 · ':''}${terminalEsc(source)}${updated?' · '+updated:''} · ${mt.rows.length} 条${mt.total===null?'':' / 共 '+mt.total.toLocaleString('zh-CN')+' 条'}</div>
+    <div class="mt-pagesize"><span>每页</span>${[30,60,90].map(v=>`<button aria-pressed="${mt.size===v}" data-action="mt-size" data-value="${v}" class="${mt.size===v?'selected':''}">${v}</button>`).join('')}</div>
     <div class="mt-pagination">
-      <button data-action="mt-page" data-value="prev" ${mt.page<=1?'disabled':''}>上一页</button>
-      <span>第 ${mt.page} ${maxPage?' / '+maxPage:' '} 页</span>
-      <button data-action="mt-page" data-value="next" ${(maxPage!==null&&mt.page>=maxPage)?'disabled':''}>下一页</button>
+      <button data-action="mt-page" data-value="prev" ${mt.page<=1||mt.loading?'disabled':''}>上一页</button>
+      <span>${mt.page}${maxPage?' / '+maxPage:''} 页</span>
+      <button data-action="mt-page" data-value="next" ${mt.loading||!mt.rows.length||(maxPage!==null&&mt.page>=maxPage)?'disabled':''}>下一页</button>
     </div>
    </div>
-   <div class="mt-note">成交量按股显示（每手100股），成交额与市值按元换算；市场区间排行由服务端排序；普通列表缺失区间涨幅时尝试按同日匹配的前复权日K补算（仅当前页），人气榜为东财TOP100。搜索优先使用同域沪深证券目录，按名称、代码及已有拼音别名匹配；在线接口仅补充新股或别名。目录可能滞后；无法获取报价时保留证券名称、缺失指标显示--。每次最多100项匹配。</div>
+   <div class="mt-notes">
+    <details class="workspace-notes" data-detail-key="market-recent"><summary>最近访问（${recent.length}）</summary>
+     <div class="mt-filter-group"><div><button class="mt-side-item" data-action="mt-view" data-value="recent" ${recent.length?'':'disabled'}>查看最近报价</button>${recentList}<button class="mt-side-item" data-action="mt-clear-recent" ${recent.length?'':'disabled'}>清空最近访问</button></div></div>
+    </details>
+    <details class="workspace-notes" data-detail-key="market-method"><summary>数据口径${mt.error?'与来源状态':''}</summary>
+     ${mt.error?`<p>${terminalEsc(mt.error)}</p>`:''}
+     <p>成交量按股，成交额与市值按元。区间榜由数据源排序，普通列表缺少区间涨幅时仅补算当页。搜索以证券目录为准，报价缺失显示 —。</p>
+    </details>
+   </div>
   </div>
- </div>`;
+ </section>`;
 }
 
 export function terminalLookupCurrent(code){return mt.rows.find(x=>x.code===code)||mt.lookupRows?.find(x=>x.code===code)||null;}
@@ -186,15 +194,16 @@ export function terminalSetSort(sort){
  return true;
 }
 
-export function refreshTerminal(force=false,rerender=()=>{}){
+export function refreshTerminal(force=false,rerender=()=>{},sinaRelay=false){
  if(mt.loading&&!force)return;
  if(!force&&mt.updatedAt&&Date.now()-mt.updatedAt<45000)return;
  const seq=++mt.seq;
  mt.loading=true;
+ rerender();
  const view=mt.view,scope=mt.scope,sectorCode=mt.sectorCode,sortKey=mt.sortKey,descending=mt.descending,page=mt.page,size=mt.size;
  const codes=view==='follow'?[...terminalFollowed()]:view==='recent'?terminalRecent().map(x=>x.code):view==='lookup'?mt.lookupCode?[mt.lookupCode]:[]:null;
  const request=view==='hot'?getHotRankWithFallback():view==='search'?searchDirectoryStocks(mt.search,{knownRows:[...mt.knownRows.values(),...terminalRecent()]}):codes!==null?codes.length?getWatchQuotes(codes):Promise.resolve([]):
- getRankings('gainers',scope,{page,size,sortKey,descending,sectorCode:view==='sector'?sectorCode:null});
+ getRankings('gainers',scope,{page,size,sortKey,descending,sectorCode:view==='sector'?sectorCode:null,sinaRelay});
  return Promise.resolve(request).then(result=>{
   if(seq!==mt.seq)return;
   if(view==='hot'){
@@ -244,50 +253,50 @@ export async function loadTerminalSectors(rerender=()=>{}){
  finally{mt.loadingSectors=false;rerender();}
 }
 
-export function terminalSearchInput(input,rerender=()=>{},immediate=false){
+export function terminalSearchInput(input,rerender=()=>{},immediate=false,sinaRelay=false){
  const value=String(input||'').trim().slice(0,40);
  clearTimeout(mt.searchTimer);mt.seq++;mt.loading=false;
  mt.search=value;mt.page=1;mt.updatedAt=0;mt.rows=[];mt.total=null;mt.error='';
  mt.view=value?'search':'rank';if(mt.sortKey==='hotRank'){mt.sortKey='pct';mt.descending=true;}
- const run=()=>{if(mt.search!==value)return;refreshTerminal(true,rerender);};
+ const run=()=>{if(mt.search!==value)return;refreshTerminal(true,rerender,sinaRelay);};
  if(immediate||!value)run();else mt.searchTimer=setTimeout(run,300);
 }
 
-export function handleTerminalClick(btn,{rerender=()=>{},openChart=()=>{},notify=()=>{}}={}){
+export function handleTerminalClick(btn,{rerender=()=>{},openChart=()=>{},notify=()=>{},sinaRelay=false}={}){
  const action=btn.dataset.action,v=btn.dataset.value,code=btn.dataset.code;
  switch(action){
- case'mt-scope':if(!terminalSetScope(v))return;rerender();refreshTerminal(true,rerender);break;
- case'mt-sort-menu':if(!terminalSetSort(v))return;rerender();refreshTerminal(true,rerender);break;
+ case'mt-scope':if(!terminalSetScope(v))return;rerender();refreshTerminal(true,rerender,sinaRelay);break;
+ case'mt-sort-menu':if(!terminalSetSort(v))return;rerender();refreshTerminal(true,rerender,sinaRelay);break;
  case'mt-sort':{
   if(!Object.hasOwn(SORT_COLUMNS,v))return;
   const reverse=mt.sortKey===v;
   mt.sortKey=v;mt.descending=reverse?!mt.descending:v==='code'?false:true;mt.page=1;mt.updatedAt=0;mt.rows=[];
-  rerender();refreshTerminal(true,rerender);break;
+  rerender();refreshTerminal(true,rerender,sinaRelay);break;
  }
  case'mt-size':{
   const size=Number(v);if(![30,60,90].includes(size))return;
-  mt.size=size;mt.page=1;mt.rows=[];mt.updatedAt=0;rerender();refreshTerminal(true,rerender);break;
+  mt.size=size;mt.page=1;mt.rows=[];mt.updatedAt=0;rerender();refreshTerminal(true,rerender,sinaRelay);break;
  }
  case'mt-page':{
   const next=mt.page+(v==='prev'?-1:v==='next'?1:0);
   const maxPage=mt.total===null?null:Math.max(1,Math.ceil(mt.total/mt.size));
   if(next<1||maxPage!==null&&next>maxPage||next===mt.page)return;
-  mt.page=next;mt.rows=[];mt.updatedAt=0;rerender();refreshTerminal(true,rerender);break;
+  mt.page=next;mt.rows=[];mt.updatedAt=0;rerender();refreshTerminal(true,rerender,sinaRelay);break;
  }
- case'mt-refresh':refreshTerminal(true,rerender);break;
+ case'mt-refresh':refreshTerminal(true,rerender,sinaRelay);break;
  case'mt-follow':{
   if(!/^\d{6}$/.test(code))return;
   const follow=terminalFollowed();
   if(follow.has(code))follow.delete(code);else follow.add(code);
   terminalSave(MT_FOLLOW_KEY,[...follow]);
-  if(mt.view==='follow'){mt.updatedAt=0;refreshTerminal(true,rerender);}else rerender();
+  if(mt.view==='follow'){mt.updatedAt=0;refreshTerminal(true,rerender,sinaRelay);}else rerender();
   break;
  }
  case'mt-view':{
   if(!['follow','recent','hot'].includes(v))return;
   if(v==='hot'){mt.sortKey='hotRank';mt.descending=false;}else if(mt.sortKey==='hotRank'){mt.sortKey='pct';mt.descending=true;}
   mt.view=v;mt.page=1;mt.rows=[];mt.total=null;mt.search='';mt.updatedAt=0;
-  rerender();refreshTerminal(true,rerender);break;
+  rerender();refreshTerminal(true,rerender,sinaRelay);break;
  }
  case'mt-clear-recent':mt.recent=[];terminalSave(MT_RECENT_KEY,[]);rerender();break;
  case'mt-load-sectors':loadTerminalSectors(rerender);break;
@@ -295,7 +304,7 @@ export function handleTerminalClick(btn,{rerender=()=>{},openChart=()=>{},notify
   if(!/^(?:BK\d{3,6}|pt\d{6,10})$/.test(code)){notify('无效行业板块代码');return;}
   mt.view='sector';if(mt.sortKey==='hotRank'){mt.sortKey='pct';mt.descending=true;}mt.sectorCode=code;mt.sectorLabel=btn.dataset.name||code;mt.page=1;
   mt.rows=[];mt.total=null;mt.updatedAt=0;mt.search='';
-  rerender();refreshTerminal(true,rerender);break;
+  rerender();refreshTerminal(true,rerender,sinaRelay);break;
  }
  case'mt-chart':{
   if(!/^\d{6}$/.test(code))return;
@@ -305,7 +314,7 @@ export function handleTerminalClick(btn,{rerender=()=>{},openChart=()=>{},notify
  }
  case'mt-lookup':{
   const query=mt.search.trim();if(!query){notify('请输入证券代码、名称或拼音');return;}
-  terminalSearchInput(query,rerender,true);break;
+  terminalSearchInput(query,rerender,true,sinaRelay);break;
  }
  }
 }

@@ -1,11 +1,9 @@
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
-  readdirSync,
   mkdirSync,
   copyFileSync,
   cpSync,
-  readFileSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
@@ -19,25 +17,6 @@ execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build"], {
   cwd: root,
   stdio: "inherit",
 });
-const research = resolve(root, "dist/client/research");
-mkdirSync(research, { recursive: true });
-for (const file of readdirSync(root))
-  if (/\.(?:js|css)$/.test(file))
-    copyFileSync(resolve(root, file), resolve(research, file));
-let legacy = readFileSync(resolve(root, "index.html"), "utf8").replace(
-  'src="./app.js"',
-  'src="./cloud-bootstrap.js"',
-);
-legacy = legacy.replace(
-  "</head>",
-  `<style>html[data-embedded] .sidebar,html[data-embedded] .topbar,html[data-embedded] .footer{display:none}html[data-embedded] .workspace{margin-left:0;min-width:0}html[data-embedded] .shell{display:block}html[data-embedded] .main{padding:20px 12px}html[data-embedded] .eyebrow{display:none}</style></head>`,
-);
-legacy = legacy
-  .replaceAll("本地浏览器保存", "数据库保存")
-  .replaceAll("本地数据保存", "数据库保存")
-  .replaceAll("独立本地模拟账户", "独立模拟账户");
-writeFileSync(resolve(research, "index.html"), legacy);
-cpSync(resolve(root, "data"), resolve(research, "data"), { recursive: true });
 cpSync(resolve(root, "data"), resolve(root, "dist/client/data"), {
   recursive: true,
 });
@@ -104,5 +83,5 @@ writeFileSync(
   ),
 );
 console.log(
-  "Built React UI, Go WebAssembly, database manifest, and preserved research workspace.",
+  "Built unified workspace, Go WebAssembly, and database manifest.",
 );

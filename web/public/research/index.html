@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8">
+  <title>见微 · 市场研究工作台</title>
+  <script>
+    const previous = new URLSearchParams(location.search);
+    const page = previous.get("page");
+    const routes = { quotes: "quotes", radar: "radar", models: "models", charts: "charts", market: "market", watchlist: "holdings", trades: "trades", settings: "preferences", overview: "overview" };
+    const route = previous.get("account") === "wave" && page === "overview"
+      ? "wave"
+      : Object.hasOwn(routes, page) ? routes[page] : "overview";
+    const code = previous.get("code");
+    location.replace("/#" + route + (route === "charts" && /^\d{6}$/.test(code || "") ? "?code=" + code : ""));
+  </script>
+  <a href="/">打开见微工作台</a>
+</html>

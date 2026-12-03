@@ -89,6 +89,23 @@ func Handler(accounts *service.AccountService, market *service.MarketService, ru
 		}
 		send(w, 200, result)
 	})
+	mux.HandleFunc("GET /api/market-rankings/sina", func(w http.ResponseWriter, r *http.Request) {
+		params := r.URL.Query()
+		page, _ := strconv.Atoi(params.Get("page"))
+		size, _ := strconv.Atoi(params.Get("num"))
+		rows, err := market.SinaRankings(r.Context(), model.SinaRankingQuery{
+			Page: page, Size: size, Sort: params.Get("sort"), Direction: params.Get("asc"), Node: params.Get("node"),
+		})
+		if errors.Is(err, service.ErrRankingQuery) {
+			send(w, 400, model.APIError{Error: err.Error()})
+			return
+		}
+		if err != nil {
+			send(w, 502, model.APIError{Error: "新浪行情暂不可用"})
+			return
+		}
+		send(w, 200, rows)
+	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -126,7 +143,7 @@ func respond[T model.AccountDocument | model.TradePage | model.OrderResult](w ht
 	}
 	send(w, 200, value)
 }
-func send[T model.AccountDocument | model.TradePage | model.OrderResult | model.QuoteBatch | model.APIError | model.Health | model.HistoryBatch | model.PositionPage](w http.ResponseWriter, status int, value T) {
+func send[T model.AccountDocument | model.TradePage | model.OrderResult | model.QuoteBatch | model.APIError | model.Health | model.HistoryBatch | model.PositionPage | []model.SinaRankingRow](w http.ResponseWriter, status int, value T) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
