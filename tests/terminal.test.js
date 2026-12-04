@@ -11,9 +11,10 @@ test('professional screener has screenshot-equivalent core columns and paginatio
  for(const n of ['30','60','90'])assert.match(html,new RegExp('data-action="mt-size" data-value="'+n+'"'));
  assert.match(html,/沪深一览/);
  assert.match(html,/最近访问/);
- assert.match(html,/我的关注/);
- assert.match(html,/行业板块（东财）/);
+ assert.match(html,/自选/);
+ assert.match(html,/行业板块/);
  assert.match(html,/data-action="mt-page"/);
+ assert.ok(html.indexOf("<table")<html.indexOf("数据口径"));
 });
 test('volume uses 100-share lot converted to screenshot-style share units',()=>{
  assert.equal(terminalUnit(20357700),'2035.77万');

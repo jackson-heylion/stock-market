@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8">
+  <title>见微 · 市场研究工作台</title>
+  <script>
+    const previous = new URLSearchParams(location.search);
+    const page = previous.get("page");
+    const wave = ["wave", "robot"].includes(previous.get("account"));
+    const routes = { quotes: "quotes", radar: "radar", models: "models", charts: "charts", market: "market", watchlist: "holdings", trades: "trades", settings: "preferences", overview: "overview" };
+    let route = Object.hasOwn(routes, page) ? routes[page] : "overview";
+    const params = new URLSearchParams();
+    const section = previous.get("section");
+    if (section) params.set("section", section);
+    if (wave && ["overview", "watchlist", "trades"].includes(page)) {
+      route = "wave";
+      if (page !== "overview") params.set("section", page);
+    } else if (page === "watchlist") params.set("section", "monitor");
+    else if (page === "overview" && section) route = "history";
+    if (wave && route !== "wave") params.set("account", "robot");
+    const code = previous.get("code");
+    if (route === "charts" && /^(60|68|00|30)\d{4}$/.test(code || "")) params.set("code", code);
+    const period = previous.get("period");
+    if (route === "charts" && ["minute", "day", "week", "month"].includes(period)) params.set("period", period);
+    location.replace("/#" + route + (params.size ? "?" + params : ""));
+  </script>
+  <a href="/">打开见微工作台</a>
+</html>

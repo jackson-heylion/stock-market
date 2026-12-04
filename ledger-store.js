@@ -1,7 +1,23 @@
 import {STORAGE_KEY,initialState,migrateCapital,validateState,cloneState} from './engine.js';
 export const LEDGER_LOCK='stock-market-opening-hold-v1';
 // All browser ledger writers share the existing opening-risk lock, including imports and initialization.
-export async function editLedger(update,{storage=globalThis.localStorage,locks=globalThis.navigator?.locks,ifAvailable=false}={}){
+export async function editLedger(update,{storage=globalThis.localStorage,locks=globalThis.navigator?.locks,ifAvailable=false,onDatabaseSaved}={}){
+ if(onDatabaseSaved){
+  try{
+   const read=await fetch('/api/account',{cache:'no-store'});if(!read.ok)throw Error('数据库账本读取失败');
+   const doc=await read.json(),current=migrateCapital(JSON.parse(doc.stateJson));
+   if(!current)return {ok:false,error:'数据库账本校验失败，禁止覆盖'};
+   const next=cloneState(current),result=update(next,current)||{};
+   if(result.ok===false)return result;
+   const output=result.state??next;
+   if(!validateState(output))return {ok:false,error:'账本校验失败，未保存'};
+   if(JSON.stringify(output)===doc.stateJson)return {...result,ok:true,state:output};
+   const saved=await fetch('/api/account',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({stateJson:JSON.stringify(output),revision:doc.revision})});
+   const body=await saved.json();if(!saved.ok)return {ok:false,error:body.error||'数据库保存失败，请刷新'};
+   onDatabaseSaved(body);
+   return {...result,ok:true,state:JSON.parse(body.stateJson)};
+  }catch(err){return {ok:false,error:'数据库写入失败：'+String(err.message||err)};}
+ }
  if(!locks?.request)return {ok:false,error:'浏览器不支持安全账本锁，写入已暂停'};
  try{return await locks.request(LEDGER_LOCK,{ifAvailable},lock=>{
   if(!lock)return {ok:false,error:'账本正被其他页面修改，请稍后重试'};
