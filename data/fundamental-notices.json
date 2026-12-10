@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-09T07:38:19.059639+00:00",
+  "checkedAt": "2026-12-10T00:51:23.925822+00:00",
   "sources": {
     "300308": {
       "state": "ok",
-      "checkedAt": "2026-12-09T07:38:19.059639+00:00",
-      "lastSuccessAt": "2026-12-09T07:38:19.059639+00:00",
+      "checkedAt": "2026-12-10T00:51:23.925822+00:00",
+      "lastSuccessAt": "2026-12-10T00:51:23.925822+00:00",
       "coverageFrom": "2026-10-30",
-      "count": 29,
+      "count": 30,
       "error": ""
     },
     "300502": {
       "state": "ok",
-      "checkedAt": "2026-12-09T07:38:19.059639+00:00",
-      "lastSuccessAt": "2026-12-09T07:38:19.059639+00:00",
+      "checkedAt": "2026-12-10T00:51:23.925822+00:00",
+      "lastSuccessAt": "2026-12-10T00:51:23.925822+00:00",
       "coverageFrom": "2026-10-30",
       "count": 10,
       "error": ""
@@ -561,6 +561,20 @@
       "disclosedDate": "2026-12-07",
       "publishedAt": "2026-12-07T11:26:27+00:00",
       "fetchedAt": "2026-12-07T23:47:22.277138+00:00",
+      "kind": "notice",
+      "origin": "collected",
+      "periodEnd": null,
+      "summary": "官方公告目录；原文内容与财务数值尚待复核。"
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "id": "1225717401",
+      "title": "H股公告（翌日披露报表）",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-10/1225717401.PDF",
+      "disclosedDate": "2026-12-10",
+      "publishedAt": null,
+      "fetchedAt": "2026-12-10T00:51:23.925822+00:00",
       "kind": "notice",
       "origin": "collected",
       "periodEnd": null,
