@@ -4,7 +4,7 @@
   "initialCash": 1000000,
   "cash": 1000000,
   "lastDate": "2026-11-25",
-  "updatedAt": "2026-12-10T15:57:08.243Z",
+  "updatedAt": "2026-12-10T23:17:43.998Z",
   "models": {
     "M1": {
       "enabled": false,
@@ -1004,19 +1004,19 @@
       "source": "三大指数代理"
     },
     "community": {
-      "state": "方向中性",
-      "score": 21,
+      "state": "样本不足",
+      "score": null,
       "confidence": "不足",
-      "total": 1027,
-      "attentionChange": 42,
-      "directionChange": 8,
+      "total": 0,
+      "attentionChange": null,
+      "directionChange": null,
       "available": false,
       "asOf": 1796912204969,
       "reason": "快照不够新或方向样本不足"
     },
-    "date": "2026-12-10",
+    "date": "2026-12-11",
     "phase": "休市",
-    "checkedAt": "2026-12-10T15:57:08.160Z",
+    "checkedAt": "2026-12-10T23:17:43.972Z",
     "completedDate": "2026-12-10",
     "warning": "分时辅助覆盖 0/0只（优先持仓、选中标的、人气股，最多6只；不授权成交）；日K缓存命中 0／21；候选为有限行业、涨幅、成交额及人气样本，不是全市场遍历；人气仅用于发现，不授权买入",
     "rows": [
