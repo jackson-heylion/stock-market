@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796229012282,
+      "tag": "0000_clear_blade",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796274371610,
+      "tag": "0001_research_workspace",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796287635253,
+      "tag": "0002_conditional_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796289186557,
+      "tag": "0003_condition_tracking",
+      "breakpoints": true
+    }
+  ]
+}
