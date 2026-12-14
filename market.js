@@ -113,16 +113,36 @@ export async function fetchEastmoneyJson(url,fetchImpl=fetch,timeoutMs=6500,{ret
  throw lastErr;
 }
 
+export async function getServerQuotes(codes,fetchImpl=fetch,endpoint='/api/quotes'){
+ const results=[];
+ for(let start=0;start<codes.length;start+=100){
+  results.push(fetchTimeout(endpoint+'?codes='+encodeURIComponent(codes.slice(start,start+100).join(',')),'json',fetchImpl).then(batch=>{
+   if(!Array.isArray(batch?.quotes))throw Error('报价响应格式异常');
+   return batch;
+  }));
+ }
+ const batches=await Promise.allSettled(results),quotes=[],errors=[];
+ let receivedAt=0;
+ for(const batch of batches){
+  if(batch.status==='rejected'){errors.push(String(batch.reason?.message||batch.reason));continue;}
+  quotes.push(...batch.value.quotes);
+  errors.push(...(batch.value.errors||[]));
+  receivedAt=Math.max(receivedAt,batch.value.receivedAt||0);
+ }
+ if(batches.length&&batches.every(batch=>batch.status==='rejected'))throw batches[0].reason;
+ return {quotes,errors,receivedAt};
+}
+
 export async function getQuotes(symbols,{fetchImpl=fetch,now=()=>Date.now(),proxy=''}={}){
  const symbolsOk=symbols.filter(x=>/^\d{6}$/.test(x)),known=new Set(symbolsOk);
  if(proxy){
   try{
    const url=new URL(proxy);
    if(url.protocol!=="https:"&&!["localhost","127.0.0.1"].includes(url.hostname))throw Error("代理必须使用HTTPS");
-   const data=await fetchTimeout(url.origin+(url.pathname.endsWith("/")?url.pathname.slice(0,-1):url.pathname)+"/api/quotes?codes="+encodeURIComponent(symbolsOk.join(",")),"json",fetchImpl);
+   const data=await getServerQuotes(symbolsOk,fetchImpl,url.origin+url.pathname.replace(/\/$/,'')+"/api/quotes");
    const quotes=(Array.isArray(data?.quotes)?data.quotes:[]).filter(q=>known.has(String(q.code))&&validPrice(Number(q.price)))
     .map(q=>({...q,code:String(q.code),price:Number(q.price),time:chinaTimestamp(q.time)||null}));
-   if(quotes.length)return {quotes,errors:[],source:"行情代理（腾讯/新浪/东财）"};
+   if(quotes.length)return {quotes,errors:data.errors,source:"行情代理"};
   }catch(err){/* anonymous direct sources remain available when private proxy is offline */}
  }
 

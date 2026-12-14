@@ -1,0 +1,1 @@
+ALTER TABLE `accounts` ADD `conditions_json` text DEFAULT '[]' NOT NULL;
