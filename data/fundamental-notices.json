@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-14T01:50:10.816413+00:00",
+  "checkedAt": "2026-12-15T07:35:04.774848+00:00",
   "sources": {
     "300308": {
       "state": "ok",
-      "checkedAt": "2026-12-14T01:50:10.816413+00:00",
-      "lastSuccessAt": "2026-12-14T01:50:10.816413+00:00",
+      "checkedAt": "2026-12-15T07:35:04.774848+00:00",
+      "lastSuccessAt": "2026-12-15T07:35:04.774848+00:00",
       "coverageFrom": "2026-10-30",
-      "count": 32,
+      "count": 33,
       "error": ""
     },
     "300502": {
       "state": "ok",
-      "checkedAt": "2026-12-14T01:50:10.816413+00:00",
-      "lastSuccessAt": "2026-12-14T01:50:10.816413+00:00",
+      "checkedAt": "2026-12-15T07:35:04.774848+00:00",
+      "lastSuccessAt": "2026-12-15T07:35:04.774848+00:00",
       "coverageFrom": "2026-10-30",
       "count": 32,
       "error": ""
@@ -911,6 +911,20 @@
       "disclosedDate": "2026-12-12",
       "publishedAt": null,
       "fetchedAt": "2026-12-13T01:58:07.632027+00:00",
+      "kind": "notice",
+      "origin": "collected",
+      "periodEnd": null,
+      "summary": "官方公告目录；原文内容与财务数值尚待复核。"
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "id": "1225726724",
+      "title": "关于网络不实传闻的澄清公告",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-15/1225726724.PDF",
+      "disclosedDate": "2026-12-15",
+      "publishedAt": "2026-12-14T23:42:09+00:00",
+      "fetchedAt": "2026-12-15T07:35:04.774848+00:00",
       "kind": "notice",
       "origin": "collected",
       "periodEnd": null,
