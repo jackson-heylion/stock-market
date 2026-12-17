@@ -4,7 +4,7 @@
   "initialCash": 1000000,
   "cash": 1000000,
   "lastDate": "2026-11-25",
-  "updatedAt": "2026-12-17T07:43:54.483Z",
+  "updatedAt": "2026-12-17T13:36:52.711Z",
   "models": {
     "M1": {
       "enabled": false,
@@ -998,31 +998,25 @@
     "version": "WAVE-v6",
     "type": "wave",
     "regime": {
-      "state": "中期趋势偏弱",
-      "cap": 0.2,
-      "verified": true,
-      "source": "沪指完整日K + 三大指数",
-      "shock": {
-        "active": false,
-        "verified": true,
-        "pct": -0.1684087307503246,
-        "date": "2026-12-17"
-      }
+      "state": "待核验",
+      "cap": 0,
+      "verified": false,
+      "source": "三大指数代理"
     },
     "community": {
-      "state": "方向中性",
-      "score": 7,
+      "state": "跨平台分歧",
+      "score": 53,
       "confidence": "不足",
-      "total": 2186,
-      "attentionChange": 661,
-      "directionChange": 0,
+      "total": 772,
+      "attentionChange": -60,
+      "directionChange": 11,
       "available": false,
-      "asOf": 1797485993124,
+      "asOf": 1797508615157,
       "reason": "快照不够新或方向样本不足"
     },
     "date": "2026-12-17",
     "phase": "休市",
-    "checkedAt": "2026-12-17T07:43:54.385Z",
+    "checkedAt": "2026-12-17T13:36:52.585Z",
     "completedDate": "2026-12-17",
     "warning": "分时辅助覆盖 0/0只（优先持仓、选中标的、人气股，最多6只；不授权成交）；日K缓存命中 0／26；候选为有限行业、涨幅、成交额及人气样本，不是全市场遍历；人气仅用于发现，不授权买入",
     "rows": [
@@ -1353,6 +1347,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -1687,6 +1682,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -2021,6 +2017,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -2355,6 +2352,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -2400,7 +2398,7 @@
         "hotRank": null,
         "price": 15.08,
         "day": 12.035661218424965,
-        "quoteTime": 1797493425000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 13.742,
@@ -2689,10 +2687,12 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
-          "缺少有效盘中报价及成交量"
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 15.06,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -2733,7 +2733,7 @@
         "hotRank": null,
         "price": 239,
         "day": 6.959051241888581,
-        "quoteTime": 1797493420000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 221.796,
@@ -2954,7 +2954,7 @@
               },
               {
                 "name": "盘中量价恢复（时段代理）",
-                "pass": false,
+                "pass": null,
                 "detail": "1.7865739756825987"
               },
               {
@@ -2964,15 +2964,15 @@
               }
             ],
             "pass": false,
-            "coverage": 6,
+            "coverage": 5,
             "confirmed": 3
           }
         ],
         "passed": [],
-        "rankFresh": true,
+        "rankFresh": false,
         "aligned": true,
-        "openGap": 1.1411948981875142,
-        "belowOpen": false,
+        "openGap": null,
+        "belowOpen": null,
         "draw": -2.766476810414975,
         "holdingStrength": {
           "checks": [
@@ -2994,7 +2994,7 @@
             {
               "id": "acceptance",
               "label": "盘中承接",
-              "value": 0
+              "value": null
             },
             {
               "id": "structure",
@@ -3004,7 +3004,7 @@
           ],
           "strong": 2,
           "weak": 0,
-          "coverage": 4,
+          "coverage": 3,
           "rs5": 11.335368169754446,
           "state": "中性观察"
         },
@@ -3021,10 +3021,13 @@
         "reason": "等待开仓条件",
         "gates": [
           "未触发交易",
-          "非连续交易时段，仅建议／待核验"
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 238.76,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -3354,6 +3357,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -3688,6 +3692,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -4022,6 +4027,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -4067,7 +4073,7 @@
         "hotRank": null,
         "price": 143.95,
         "day": 1.8394057304563116,
-        "quoteTime": 1797493425000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 139.558,
@@ -4356,10 +4362,12 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
-          "缺少有效盘中报价及成交量"
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 143.81,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -4400,7 +4408,7 @@
         "hotRank": null,
         "price": 27.34,
         "day": 0.9974141115626223,
-        "quoteTime": 1797493426000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 27.678000000000004,
@@ -4621,7 +4629,7 @@
               },
               {
                 "name": "盘中量价恢复（时段代理）",
-                "pass": false,
+                "pass": null,
                 "detail": "0.6037939211036861"
               },
               {
@@ -4631,15 +4639,15 @@
               }
             ],
             "pass": false,
-            "coverage": 7,
+            "coverage": 6,
             "confirmed": 4
           }
         ],
         "passed": [],
-        "rankFresh": true,
+        "rankFresh": false,
         "aligned": true,
-        "openGap": 0.036941263391199186,
-        "belowOpen": false,
+        "openGap": null,
+        "belowOpen": null,
         "draw": -2.077363896848139,
         "holdingStrength": {
           "checks": [
@@ -4661,7 +4669,7 @@
             {
               "id": "acceptance",
               "label": "盘中承接",
-              "value": 0
+              "value": null
             },
             {
               "id": "structure",
@@ -4671,7 +4679,7 @@
           ],
           "strong": 0,
           "weak": 3,
-          "coverage": 5,
+          "coverage": 4,
           "rs5": -4.361266098529049,
           "state": "明显转弱"
         },
@@ -4680,7 +4688,7 @@
         "checkScore": {
           "id": "W6",
           "score": 44,
-          "coverage": 78
+          "coverage": 67
         },
         "held": 0,
         "pnl": null,
@@ -4688,10 +4696,13 @@
         "reason": "等待开仓条件",
         "gates": [
           "未触发交易",
-          "非连续交易时段，仅建议／待核验"
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 27.31,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -5021,6 +5032,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -5355,6 +5367,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -5689,6 +5702,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -6023,6 +6037,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -6357,6 +6372,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -6402,7 +6418,7 @@
         "hotRank": null,
         "price": 15.09,
         "day": -3.578274760383393,
-        "quoteTime": 1797493422000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 15.278,
@@ -6691,10 +6707,12 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
-          "缺少有效盘中报价及成交量"
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 15.07,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -6735,7 +6753,7 @@
         "hotRank": null,
         "price": 28.57,
         "day": -0.5915100904662407,
-        "quoteTime": 1797493426000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 28.315999999999995,
@@ -6956,7 +6974,7 @@
               },
               {
                 "name": "盘中量价恢复（时段代理）",
-                "pass": false,
+                "pass": null,
                 "detail": "0.8035434859421533"
               },
               {
@@ -6966,15 +6984,15 @@
               }
             ],
             "pass": false,
-            "coverage": 6,
+            "coverage": 5,
             "confirmed": 1
           }
         ],
         "passed": [],
-        "rankFresh": true,
+        "rankFresh": false,
         "aligned": true,
-        "openGap": 1.8789144050104456,
-        "belowOpen": true,
+        "openGap": null,
+        "belowOpen": null,
         "draw": -3.119701593760593,
         "holdingStrength": {
           "checks": [
@@ -6996,7 +7014,7 @@
             {
               "id": "acceptance",
               "label": "盘中承接",
-              "value": -1
+              "value": null
             },
             {
               "id": "structure",
@@ -7005,10 +7023,10 @@
             }
           ],
           "strong": 0,
-          "weak": 3,
-          "coverage": 4,
+          "weak": 2,
+          "coverage": 3,
           "rs5": -2.8331797244076418,
-          "state": "明显转弱"
+          "state": "分歧偏弱"
         },
         "intraday": null,
         "sentiment": null,
@@ -7023,10 +7041,13 @@
         "reason": "等待开仓条件",
         "gates": [
           "未触发交易",
-          "非连续交易时段，仅建议／待核验"
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 28.54,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -7067,7 +7088,7 @@
         "hotRank": null,
         "price": 21.53,
         "day": -0.7376671277086189,
-        "quoteTime": 1797493426000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 21.678,
@@ -7288,7 +7309,7 @@
               },
               {
                 "name": "盘中量价恢复（时段代理）",
-                "pass": false,
+                "pass": null,
                 "detail": "0.5628898307747319"
               },
               {
@@ -7298,15 +7319,15 @@
               }
             ],
             "pass": false,
-            "coverage": 6,
+            "coverage": 5,
             "confirmed": 2
           }
         ],
         "passed": [],
-        "rankFresh": true,
+        "rankFresh": false,
         "aligned": true,
-        "openGap": 1.1987090825265057,
-        "belowOpen": true,
+        "openGap": null,
+        "belowOpen": null,
         "draw": -2.0918599363346835,
         "holdingStrength": {
           "checks": [
@@ -7328,7 +7349,7 @@
             {
               "id": "acceptance",
               "label": "盘中承接",
-              "value": 0
+              "value": null
             },
             {
               "id": "structure",
@@ -7338,7 +7359,7 @@
           ],
           "strong": 0,
           "weak": 3,
-          "coverage": 4,
+          "coverage": 3,
           "rs5": -4.441849803655618,
           "state": "明显转弱"
         },
@@ -7355,10 +7376,13 @@
         "reason": "等待开仓条件",
         "gates": [
           "未触发交易",
-          "非连续交易时段，仅建议／待核验"
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 21.51,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -7399,7 +7423,7 @@
         "hotRank": null,
         "price": 5.69,
         "day": -8.520900321543401,
-        "quoteTime": 1797493429000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 6.502,
@@ -7620,7 +7644,7 @@
               },
               {
                 "name": "盘中量价恢复（时段代理）",
-                "pass": false,
+                "pass": null,
                 "detail": "1.984076479564307"
               },
               {
@@ -7630,15 +7654,15 @@
               }
             ],
             "pass": false,
-            "coverage": 6,
+            "coverage": 5,
             "confirmed": 1
           }
         ],
         "passed": [],
-        "rankFresh": true,
+        "rankFresh": false,
         "aligned": true,
-        "openGap": -2.893890675241151,
-        "belowOpen": true,
+        "openGap": null,
+        "belowOpen": null,
         "draw": -6.721311475409819,
         "holdingStrength": {
           "checks": [
@@ -7660,7 +7684,7 @@
             {
               "id": "acceptance",
               "label": "盘中承接",
-              "value": -1
+              "value": null
             },
             {
               "id": "structure",
@@ -7669,10 +7693,10 @@
             }
           ],
           "strong": 0,
-          "weak": 3,
-          "coverage": 4,
+          "weak": 2,
+          "coverage": 3,
           "rs5": -28.749174255907604,
-          "state": "明显转弱"
+          "state": "分歧偏弱"
         },
         "intraday": null,
         "sentiment": null,
@@ -7687,10 +7711,13 @@
         "reason": "等待开仓条件",
         "gates": [
           "未触发交易",
-          "非连续交易时段，仅建议／待核验"
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 5.68,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -8020,6 +8047,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -8354,6 +8382,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -8688,6 +8717,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
@@ -8733,7 +8763,7 @@
         "hotRank": null,
         "price": 19.91,
         "day": -1.2890431333663965,
-        "quoteTime": 1797493425000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 20.028,
@@ -9022,10 +9052,12 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
-          "缺少有效盘中报价及成交量"
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 19.89,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -9066,7 +9098,7 @@
         "hotRank": null,
         "price": 81.84,
         "day": 6.120331950207469,
-        "quoteTime": 1797493425000,
+        "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
         "m5": 75.83399999999999,
@@ -9355,10 +9387,12 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
-          "缺少有效盘中报价及成交量"
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
         ],
         "quantity": 0,
-        "fillPrice": 81.76,
+        "fillPrice": null,
         "executable": false
       },
       {
@@ -9688,6 +9722,7 @@
         "gates": [
           "未触发交易",
           "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
           "缺少有效盘中报价及成交量",
           "价格或涨跌停可成交性未核验"
         ],
