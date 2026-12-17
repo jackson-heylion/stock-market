@@ -4,7 +4,7 @@
   "initialCash": 1000000,
   "cash": 1000000,
   "lastDate": "2026-11-25",
-  "updatedAt": "2026-12-17T13:36:52.711Z",
+  "updatedAt": "2026-12-17T14:31:12.788Z",
   "models": {
     "M1": {
       "enabled": false,
@@ -1007,18 +1007,18 @@
       "state": "跨平台分歧",
       "score": 53,
       "confidence": "不足",
-      "total": 772,
-      "attentionChange": -60,
-      "directionChange": 11,
+      "total": 738,
+      "attentionChange": -23,
+      "directionChange": 18,
       "available": false,
       "asOf": 1797508615157,
       "reason": "快照不够新或方向样本不足"
     },
     "date": "2026-12-17",
     "phase": "休市",
-    "checkedAt": "2026-12-17T13:36:52.585Z",
+    "checkedAt": "2026-12-17T14:31:12.724Z",
     "completedDate": "2026-12-17",
-    "warning": "分时辅助覆盖 0/0只（优先持仓、选中标的、人气股，最多6只；不授权成交）；日K缓存命中 0／26；候选为有限行业、涨幅、成交额及人气样本，不是全市场遍历；人气仅用于发现，不授权买入",
+    "warning": "分时辅助覆盖 0/0只（优先持仓、选中标的、人气股，最多6只；不授权成交）；日K缓存命中 0／24；候选为有限行业、涨幅、成交额及人气样本，不是全市场遍历；人气仅用于发现，不授权买入",
     "rows": [
       {
         "code": "300829",
@@ -1388,8 +1388,8 @@
           },
           "threshold": 12
         },
-        "sectorRelative": null,
-        "sector": "待核",
+        "sectorRelative": -0.07381119758974797,
+        "sector": "通信",
         "hotRank": null,
         "price": 202.05,
         "day": 1.456188802410252,
@@ -1594,8 +1594,8 @@
               },
               {
                 "name": "行业强势",
-                "pass": null,
-                "detail": "行业待核"
+                "pass": true,
+                "detail": "1.53%（时点匹配）"
               },
               {
                 "name": "价格高于MA20且MA20不低于MA60",
@@ -1624,8 +1624,8 @@
               }
             ],
             "pass": false,
-            "coverage": 6,
-            "confirmed": 2
+            "coverage": 7,
+            "confirmed": 3
           }
         ],
         "passed": [],
@@ -1649,7 +1649,7 @@
             {
               "id": "sector",
               "label": "当日相对行业",
-              "value": null
+              "value": 0
             },
             {
               "id": "acceptance",
@@ -1664,7 +1664,7 @@
           ],
           "strong": 3,
           "weak": 0,
-          "coverage": 3,
+          "coverage": 4,
           "rs5": 11.094905461943894,
           "state": "持续强势"
         },
@@ -1723,8 +1723,8 @@
           },
           "threshold": 12
         },
-        "sectorRelative": null,
-        "sector": "待核",
+        "sectorRelative": 1.3891011235955022,
+        "sector": "通信",
         "hotRank": null,
         "price": 457.99,
         "day": 2.9191011235955022,
@@ -1929,8 +1929,8 @@
               },
               {
                 "name": "行业强势",
-                "pass": null,
-                "detail": "行业待核"
+                "pass": true,
+                "detail": "1.53%（时点匹配）"
               },
               {
                 "name": "价格高于MA20且MA20不低于MA60",
@@ -1959,8 +1959,8 @@
               }
             ],
             "pass": false,
-            "coverage": 6,
-            "confirmed": 2
+            "coverage": 7,
+            "confirmed": 3
           }
         ],
         "passed": [],
@@ -1984,7 +1984,7 @@
             {
               "id": "sector",
               "label": "当日相对行业",
-              "value": null
+              "value": 1
             },
             {
               "id": "acceptance",
@@ -1997,9 +1997,9 @@
               "value": 1
             }
           ],
-          "strong": 3,
+          "strong": 4,
           "weak": 0,
-          "coverage": 3,
+          "coverage": 4,
           "rs5": 11.749892093720948,
           "state": "持续强势"
         },
@@ -2361,341 +2361,6 @@
         "executable": false
       },
       {
-        "code": "300369",
-        "name": "绿盟科技",
-        "character": {
-          "score": 83,
-          "coverage": 100,
-          "weights": {
-            "burst": 10,
-            "continuation": 15,
-            "activity": 5,
-            "acceptance": 25,
-            "trend": 45
-          },
-          "label": "活跃且有延续",
-          "days": 120,
-          "strongDays": 8,
-          "nextSamples": 7,
-          "nextMean": 4.035546598219247,
-          "nextPositive": 100,
-          "amplitude": 8.738261329272229,
-          "upperDraw": 2.146160743415024,
-          "persistence": 0.5573770491803278,
-          "rs": 94.41008472460831,
-          "support": 0.7425742574257426,
-          "metrics": {
-            "burst": 33.333333333333336,
-            "continuation": 90.35546598219247,
-            "activity": 84.0727573008445,
-            "acceptance": 67.80758884877464,
-            "trend": 100
-          },
-          "threshold": 12
-        },
-        "sectorRelative": 8.975661218424964,
-        "sector": "横向通用软件",
-        "hotRank": null,
-        "price": 15.08,
-        "day": 12.035661218424965,
-        "quoteTime": null,
-        "priceKind": "最近完整交易日收盘参考",
-        "referenceDate": "2026-12-17",
-        "m5": 13.742,
-        "m10": 13.523000000000001,
-        "m20": 12.002500000000001,
-        "m60": 10.682166666666665,
-        "m120": 8.845166666666668,
-        "ratio": 1.8799965681151152,
-        "streak": 0,
-        "modes": [
-          {
-            "id": "W1",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "surprise",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": true,
-                "detail": "MA20 12.002500000000001 / MA60 10.682166666666665"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 2
-          },
-          {
-            "id": "W2",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": true,
-                "detail": "MA20 12.002500000000001 / MA60 10.682166666666665"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 2
-          },
-          {
-            "id": "W3",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": true,
-                "detail": "MA60 10.682166666666665 / MA120 8.845166666666668"
-              },
-              {
-                "name": "60日相对沪指强度为正",
-                "pass": true,
-                "detail": "94.41pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 3
-          },
-          {
-            "id": "W4",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": false,
-                "detail": "12.002500000000001"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W5",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "leader",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": true,
-                "detail": "MA60 10.682166666666665 / MA120 8.845166666666668"
-              },
-              {
-                "name": "60日相对沪指强度≥10个百分点",
-                "pass": true,
-                "detail": "94.41pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 3
-          },
-          {
-            "id": "W6",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "成长或周期证据",
-                "pass": null,
-                "detail": "须具备已核验基本面证据"
-              },
-              {
-                "name": "行业强势",
-                "pass": true,
-                "detail": "3.06%（时点匹配）"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": true,
-                "detail": "MA20 12.002500000000001 / MA60 10.682166666666665"
-              },
-              {
-                "name": "回踩MA20附近且MA60支撑",
-                "pass": false,
-                "detail": "12.002500000000001"
-              },
-              {
-                "name": "前一完整日缩量",
-                "pass": false,
-                "detail": "1.8799965681151152"
-              },
-              {
-                "name": "盘中量价恢复（时段代理）",
-                "pass": null,
-                "detail": "1.8799965681151152"
-              },
-              {
-                "name": "60日相对强度为正",
-                "pass": true,
-                "detail": "94.41008472460831"
-              }
-            ],
-            "pass": false,
-            "coverage": 6,
-            "confirmed": 4
-          }
-        ],
-        "passed": [],
-        "rankFresh": false,
-        "aligned": true,
-        "openGap": null,
-        "belowOpen": null,
-        "draw": -6.625386996904014,
-        "holdingStrength": {
-          "checks": [
-            {
-              "id": "trend",
-              "label": "MA5/MA10趋势",
-              "value": 1
-            },
-            {
-              "id": "relative",
-              "label": "近5日相对沪指",
-              "value": 1
-            },
-            {
-              "id": "sector",
-              "label": "当日相对行业",
-              "value": 1
-            },
-            {
-              "id": "acceptance",
-              "label": "盘中承接",
-              "value": null
-            },
-            {
-              "id": "structure",
-              "label": "连续收盘结构",
-              "value": 1
-            }
-          ],
-          "strong": 4,
-          "weak": 0,
-          "coverage": 4,
-          "rs5": 11.642210036185908,
-          "state": "持续强势"
-        },
-        "intraday": null,
-        "sentiment": null,
-        "checkScore": {
-          "id": "W2",
-          "score": 50,
-          "coverage": 50
-        },
-        "held": 0,
-        "pnl": null,
-        "action": "HOLD",
-        "reason": "等待开仓条件",
-        "gates": [
-          "未触发交易",
-          "非连续交易时段，仅建议／待核验",
-          "交易日指数未核验",
-          "缺少有效盘中报价及成交量",
-          "价格或涨跌停可成交性未核验"
-        ],
-        "quantity": 0,
-        "fillPrice": null,
-        "executable": false
-      },
-      {
         "code": "603893",
         "name": "瑞芯微",
         "character": {
@@ -3031,11 +2696,11 @@
         "executable": false
       },
       {
-        "code": "688315",
-        "name": "诺禾致源",
+        "code": "300224",
+        "name": "正海磁材",
         "character": {
-          "score": 71,
-          "coverage": 100,
+          "score": 65,
+          "coverage": 60,
           "weights": {
             "burst": 10,
             "continuation": 15,
@@ -3043,40 +2708,40 @@
             "acceptance": 25,
             "trend": 45
           },
-          "label": "活跃且有延续",
+          "label": "中性股性",
           "days": 120,
-          "strongDays": 8,
-          "nextSamples": 7,
-          "nextMean": 0.9366650123870613,
-          "nextPositive": 57.142857142857146,
-          "amplitude": 7.666137410008491,
-          "upperDraw": 2.08055872930179,
-          "persistence": 0.43636363636363634,
-          "rs": 45.889031712908206,
-          "support": 0.46534653465346537,
+          "strongDays": 1,
+          "nextSamples": 1,
+          "nextMean": 7.428571428571429,
+          "nextPositive": 100,
+          "amplitude": 4.579533949472474,
+          "upperDraw": 0.970088924818102,
+          "persistence": 0.5,
+          "rs": 38.27597126414045,
+          "support": 0.48514851485148514,
           "metrics": {
-            "burst": 33.333333333333336,
-            "continuation": 59.36665012387061,
-            "activity": 74.66243261340126,
-            "acceptance": 68.79161906047315,
-            "trend": 84.97855210299983
+            "burst": 4.166666666666667,
+            "continuation": null,
+            "activity": 52.46960492911312,
+            "acceptance": null,
+            "trend": 79.87820275388661
           },
           "threshold": 12
         },
-        "sectorRelative": 11.17024096385543,
-        "sector": "其他医疗服务",
+        "sectorRelative": 9.764573758339512,
+        "sector": "有色金属",
         "hotRank": null,
-        "price": 19.1,
-        "day": 15.060240963855431,
+        "price": 14.93,
+        "day": 10.674573758339513,
         "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
-        "m5": 17.062,
-        "m10": 16.874,
-        "m20": 17.122000000000003,
-        "m60": 18.12966666666666,
-        "m120": 15.993999999999993,
-        "ratio": 3.420883511693537,
+        "m5": 13.062000000000001,
+        "m10": 12.459999999999999,
+        "m20": 12.251500000000002,
+        "m60": 12.062166666666668,
+        "m120": 11.89016666666667,
+        "ratio": 3.423818833557096,
         "streak": 0,
         "modes": [
           {
@@ -3104,13 +2769,13 @@
               },
               {
                 "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 17.122000000000003 / MA60 18.12966666666666"
+                "pass": true,
+                "detail": "MA20 12.251500000000002 / MA60 12.062166666666668"
               }
             ],
             "pass": false,
             "coverage": 2,
-            "confirmed": 1
+            "confirmed": 2
           },
           {
             "id": "W2",
@@ -3132,13 +2797,13 @@
               },
               {
                 "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 17.122000000000003 / MA60 18.12966666666666"
+                "pass": true,
+                "detail": "MA20 12.251500000000002 / MA60 12.062166666666668"
               }
             ],
             "pass": false,
             "coverage": 2,
-            "confirmed": 1
+            "confirmed": 2
           },
           {
             "id": "W3",
@@ -3166,12 +2831,12 @@
               {
                 "name": "MA60≥MA120，价格高于MA60",
                 "pass": true,
-                "detail": "MA60 18.12966666666666 / MA120 15.993999999999993"
+                "detail": "MA60 12.062166666666668 / MA120 11.89016666666667"
               },
               {
                 "name": "60日相对沪指强度为正",
                 "pass": true,
-                "detail": "45.89pp"
+                "detail": "38.28pp"
               }
             ],
             "pass": false,
@@ -3198,13 +2863,13 @@
               },
               {
                 "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": true,
-                "detail": "17.122000000000003"
+                "pass": false,
+                "detail": "12.251500000000002"
               }
             ],
             "pass": false,
             "coverage": 2,
-            "confirmed": 2
+            "confirmed": 1
           },
           {
             "id": "W5",
@@ -3237,12 +2902,12 @@
               {
                 "name": "MA60≥MA120，价格高于MA60",
                 "pass": true,
-                "detail": "MA60 18.12966666666666 / MA120 15.993999999999993"
+                "detail": "MA60 12.062166666666668 / MA120 11.89016666666667"
               },
               {
                 "name": "60日相对沪指强度≥10个百分点",
                 "pass": true,
-                "detail": "45.89pp"
+                "detail": "38.28pp"
               }
             ],
             "pass": false,
@@ -3269,33 +2934,33 @@
               },
               {
                 "name": "行业强势",
-                "pass": true,
-                "detail": "3.89%（时点匹配）"
+                "pass": false,
+                "detail": "0.91%（时点匹配）"
               },
               {
                 "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 17.122000000000003 / MA60 18.12966666666666"
+                "pass": true,
+                "detail": "MA20 12.251500000000002 / MA60 12.062166666666668"
               },
               {
                 "name": "回踩MA20附近且MA60支撑",
                 "pass": false,
-                "detail": "17.122000000000003"
+                "detail": "12.251500000000002"
               },
               {
                 "name": "前一完整日缩量",
                 "pass": false,
-                "detail": "3.420883511693537"
+                "detail": "3.423818833557096"
               },
               {
                 "name": "盘中量价恢复（时段代理）",
                 "pass": null,
-                "detail": "3.420883511693537"
+                "detail": "3.423818833557096"
               },
               {
                 "name": "60日相对强度为正",
                 "pass": true,
-                "detail": "45.889031712908206"
+                "detail": "38.27597126414045"
               }
             ],
             "pass": false,
@@ -3308,7 +2973,7 @@
         "aligned": true,
         "openGap": null,
         "belowOpen": null,
-        "draw": -2.8484231943031513,
+        "draw": -1.1258278145695355,
         "holdingStrength": {
           "checks": [
             {
@@ -3340,13 +3005,13 @@
           "strong": 4,
           "weak": 0,
           "coverage": 4,
-          "rs5": 16.55140157703363,
+          "rs5": 26.045788210746657,
           "state": "持续强势"
         },
         "intraday": null,
         "sentiment": null,
         "checkScore": {
-          "id": "W3",
+          "id": "W2",
           "score": 50,
           "coverage": 50
         },
@@ -3366,1013 +3031,8 @@
         "executable": false
       },
       {
-        "code": "002212",
-        "name": "天融信",
-        "character": {
-          "score": 67,
-          "coverage": 100,
-          "weights": {
-            "burst": 10,
-            "continuation": 15,
-            "activity": 5,
-            "acceptance": 25,
-            "trend": 45
-          },
-          "label": "中性股性",
-          "days": 120,
-          "strongDays": 12,
-          "nextSamples": 12,
-          "nextMean": 0.6087533600642209,
-          "nextPositive": 58.333333333333336,
-          "amplitude": 5.585721910800915,
-          "upperDraw": 0.4176904679607894,
-          "persistence": 0.43636363636363634,
-          "rs": 8.51150734254521,
-          "support": 0.5544554455445545,
-          "metrics": {
-            "burst": 50,
-            "continuation": 56.08753360064221,
-            "activity": 63.01910861974065,
-            "acceptance": 93.73464298058816,
-            "trend": 59.53197815126389
-          },
-          "threshold": 6
-        },
-        "sectorRelative": -1.3383357245337053,
-        "sector": "横向通用软件",
-        "hotRank": null,
-        "price": 7.09,
-        "day": 1.7216642754662947,
-        "quoteTime": null,
-        "priceKind": "最近完整交易日收盘参考",
-        "referenceDate": "2026-12-17",
-        "m5": 6.728,
-        "m10": 6.664,
-        "m20": 6.0520000000000005,
-        "m60": 6.423166666666666,
-        "m120": 6.329750000000001,
-        "ratio": 2.7202546786472857,
-        "streak": 0,
-        "modes": [
-          {
-            "id": "W1",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "surprise",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 6.0520000000000005 / MA60 6.423166666666666"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W2",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 6.0520000000000005 / MA60 6.423166666666666"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W3",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": true,
-                "detail": "MA60 6.423166666666666 / MA120 6.329750000000001"
-              },
-              {
-                "name": "60日相对沪指强度为正",
-                "pass": true,
-                "detail": "8.51pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 3
-          },
-          {
-            "id": "W4",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": false,
-                "detail": "6.0520000000000005"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W5",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "leader",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": true,
-                "detail": "MA60 6.423166666666666 / MA120 6.329750000000001"
-              },
-              {
-                "name": "60日相对沪指强度≥10个百分点",
-                "pass": false,
-                "detail": "8.51pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 2
-          },
-          {
-            "id": "W6",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "成长或周期证据",
-                "pass": null,
-                "detail": "须具备已核验基本面证据"
-              },
-              {
-                "name": "行业强势",
-                "pass": true,
-                "detail": "3.06%（时点匹配）"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 6.0520000000000005 / MA60 6.423166666666666"
-              },
-              {
-                "name": "回踩MA20附近且MA60支撑",
-                "pass": false,
-                "detail": "6.0520000000000005"
-              },
-              {
-                "name": "前一完整日缩量",
-                "pass": false,
-                "detail": "2.7202546786472857"
-              },
-              {
-                "name": "盘中量价恢复（时段代理）",
-                "pass": null,
-                "detail": "2.7202546786472857"
-              },
-              {
-                "name": "60日相对强度为正",
-                "pass": true,
-                "detail": "8.51150734254521"
-              }
-            ],
-            "pass": false,
-            "coverage": 6,
-            "confirmed": 3
-          }
-        ],
-        "passed": [],
-        "rankFresh": false,
-        "aligned": true,
-        "openGap": null,
-        "belowOpen": null,
-        "draw": -7.077326343381385,
-        "holdingStrength": {
-          "checks": [
-            {
-              "id": "trend",
-              "label": "MA5/MA10趋势",
-              "value": 1
-            },
-            {
-              "id": "relative",
-              "label": "近5日相对沪指",
-              "value": 1
-            },
-            {
-              "id": "sector",
-              "label": "当日相对行业",
-              "value": 0
-            },
-            {
-              "id": "acceptance",
-              "label": "盘中承接",
-              "value": null
-            },
-            {
-              "id": "structure",
-              "label": "连续收盘结构",
-              "value": 1
-            }
-          ],
-          "strong": 3,
-          "weak": 0,
-          "coverage": 4,
-          "rs5": 4.9628564453704005,
-          "state": "持续强势"
-        },
-        "intraday": null,
-        "sentiment": null,
-        "checkScore": {
-          "id": "W3",
-          "score": 50,
-          "coverage": 50
-        },
-        "held": 0,
-        "pnl": null,
-        "action": "HOLD",
-        "reason": "等待开仓条件",
-        "gates": [
-          "未触发交易",
-          "非连续交易时段，仅建议／待核验",
-          "交易日指数未核验",
-          "缺少有效盘中报价及成交量",
-          "价格或涨跌停可成交性未核验"
-        ],
-        "quantity": 0,
-        "fillPrice": null,
-        "executable": false
-      },
-      {
-        "code": "000710",
-        "name": "贝瑞基因",
-        "character": {
-          "score": 61,
-          "coverage": 100,
-          "weights": {
-            "burst": 10,
-            "continuation": 15,
-            "activity": 5,
-            "acceptance": 25,
-            "trend": 45
-          },
-          "label": "中性股性",
-          "days": 120,
-          "strongDays": 14,
-          "nextSamples": 13,
-          "nextMean": -1.83012396969885,
-          "nextPositive": 23.076923076923077,
-          "amplitude": 6.262737119864681,
-          "upperDraw": 0.756650036374411,
-          "persistence": 0.42592592592592593,
-          "rs": 8.987924359192522,
-          "support": 0.48514851485148514,
-          "metrics": {
-            "burst": 58.333333333333336,
-            "continuation": 31.6987603030115,
-            "activity": 65.93523029225078,
-            "acceptance": 88.65024945438384,
-            "trend": 56.44776522992827
-          },
-          "threshold": 6
-        },
-        "sectorRelative": 4.192060301507539,
-        "sector": "诊断服务",
-        "hotRank": null,
-        "price": 8.55,
-        "day": 7.412060301507539,
-        "quoteTime": null,
-        "priceKind": "最近完整交易日收盘参考",
-        "referenceDate": "2026-12-17",
-        "m5": 8.196000000000002,
-        "m10": 8.046999999999999,
-        "m20": 7.992,
-        "m60": 9.273000000000001,
-        "m120": 8.888666666666666,
-        "ratio": 5.162431309503496,
-        "streak": 0,
-        "modes": [
-          {
-            "id": "W1",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "surprise",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 7.992 / MA60 9.273000000000001"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W2",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 7.992 / MA60 9.273000000000001"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W3",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 9.273000000000001 / MA120 8.888666666666666"
-              },
-              {
-                "name": "60日相对沪指强度为正",
-                "pass": true,
-                "detail": "8.99pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 2
-          },
-          {
-            "id": "W4",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": true,
-                "detail": "7.992"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 2
-          },
-          {
-            "id": "W5",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "leader",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 9.273000000000001 / MA120 8.888666666666666"
-              },
-              {
-                "name": "60日相对沪指强度≥10个百分点",
-                "pass": false,
-                "detail": "8.99pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 1
-          },
-          {
-            "id": "W6",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "成长或周期证据",
-                "pass": null,
-                "detail": "须具备已核验基本面证据"
-              },
-              {
-                "name": "行业强势",
-                "pass": true,
-                "detail": "3.22%（时点匹配）"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 7.992 / MA60 9.273000000000001"
-              },
-              {
-                "name": "回踩MA20附近且MA60支撑",
-                "pass": false,
-                "detail": "7.992"
-              },
-              {
-                "name": "前一完整日缩量",
-                "pass": false,
-                "detail": "5.162431309503496"
-              },
-              {
-                "name": "盘中量价恢复（时段代理）",
-                "pass": null,
-                "detail": "5.162431309503496"
-              },
-              {
-                "name": "60日相对强度为正",
-                "pass": true,
-                "detail": "8.987924359192522"
-              }
-            ],
-            "pass": false,
-            "coverage": 6,
-            "confirmed": 3
-          }
-        ],
-        "passed": [],
-        "rankFresh": false,
-        "aligned": true,
-        "openGap": null,
-        "belowOpen": null,
-        "draw": -2.39726027397259,
-        "holdingStrength": {
-          "checks": [
-            {
-              "id": "trend",
-              "label": "MA5/MA10趋势",
-              "value": 1
-            },
-            {
-              "id": "relative",
-              "label": "近5日相对沪指",
-              "value": 1
-            },
-            {
-              "id": "sector",
-              "label": "当日相对行业",
-              "value": 1
-            },
-            {
-              "id": "acceptance",
-              "label": "盘中承接",
-              "value": null
-            },
-            {
-              "id": "structure",
-              "label": "连续收盘结构",
-              "value": 0
-            }
-          ],
-          "strong": 3,
-          "weak": 0,
-          "coverage": 4,
-          "rs5": 7.347195745935053,
-          "state": "持续强势"
-        },
-        "intraday": null,
-        "sentiment": null,
-        "checkScore": {
-          "id": "W4",
-          "score": 50,
-          "coverage": 50
-        },
-        "held": 0,
-        "pnl": null,
-        "action": "HOLD",
-        "reason": "等待开仓条件",
-        "gates": [
-          "未触发交易",
-          "非连续交易时段，仅建议／待核验",
-          "交易日指数未核验",
-          "缺少有效盘中报价及成交量",
-          "价格或涨跌停可成交性未核验"
-        ],
-        "quantity": 0,
-        "fillPrice": null,
-        "executable": false
-      },
-      {
-        "code": "300454",
-        "name": "深信服",
-        "character": {
-          "score": 58,
-          "coverage": 100,
-          "weights": {
-            "burst": 10,
-            "continuation": 15,
-            "activity": 5,
-            "acceptance": 25,
-            "trend": 45
-          },
-          "label": "中性股性",
-          "days": 120,
-          "strongDays": 3,
-          "nextSamples": 3,
-          "nextMean": -1.3525674505695342,
-          "nextPositive": 33.333333333333336,
-          "amplitude": 6.444627376989547,
-          "upperDraw": 1.961474102662305,
-          "persistence": 0.5,
-          "rs": 14.844030372364912,
-          "support": 0.594059405940594,
-          "metrics": {
-            "burst": 12.5,
-            "continuation": 36.47432549430466,
-            "activity": 64.89035234924971,
-            "acceptance": 70.57788846006542,
-            "trend": 66.57819459492164
-          },
-          "threshold": 12
-        },
-        "sectorRelative": -1.2205942695436884,
-        "sector": "横向通用软件",
-        "hotRank": null,
-        "price": 143.95,
-        "day": 1.8394057304563116,
-        "quoteTime": null,
-        "priceKind": "最近完整交易日收盘参考",
-        "referenceDate": "2026-12-17",
-        "m5": 139.558,
-        "m10": 136.739,
-        "m20": 126.30049999999999,
-        "m60": 128.91483333333338,
-        "m120": 122.23808333333336,
-        "ratio": 1.196111800667628,
-        "streak": 0,
-        "modes": [
-          {
-            "id": "W1",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "surprise",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 126.30049999999999 / MA60 128.91483333333338"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W2",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 126.30049999999999 / MA60 128.91483333333338"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W3",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": true,
-                "detail": "MA60 128.91483333333338 / MA120 122.23808333333336"
-              },
-              {
-                "name": "60日相对沪指强度为正",
-                "pass": true,
-                "detail": "14.84pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 3
-          },
-          {
-            "id": "W4",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": false,
-                "detail": "126.30049999999999"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W5",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "leader",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": true,
-                "detail": "MA60 128.91483333333338 / MA120 122.23808333333336"
-              },
-              {
-                "name": "60日相对沪指强度≥10个百分点",
-                "pass": true,
-                "detail": "14.84pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 3
-          },
-          {
-            "id": "W6",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "成长或周期证据",
-                "pass": null,
-                "detail": "须具备已核验基本面证据"
-              },
-              {
-                "name": "行业强势",
-                "pass": true,
-                "detail": "3.06%（时点匹配）"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 126.30049999999999 / MA60 128.91483333333338"
-              },
-              {
-                "name": "回踩MA20附近且MA60支撑",
-                "pass": false,
-                "detail": "126.30049999999999"
-              },
-              {
-                "name": "前一完整日缩量",
-                "pass": false,
-                "detail": "1.196111800667628"
-              },
-              {
-                "name": "盘中量价恢复（时段代理）",
-                "pass": null,
-                "detail": "1.196111800667628"
-              },
-              {
-                "name": "60日相对强度为正",
-                "pass": true,
-                "detail": "14.844030372364912"
-              }
-            ],
-            "pass": false,
-            "coverage": 6,
-            "confirmed": 3
-          }
-        ],
-        "passed": [],
-        "rankFresh": false,
-        "aligned": true,
-        "openGap": null,
-        "belowOpen": null,
-        "draw": -4.148355306964991,
-        "holdingStrength": {
-          "checks": [
-            {
-              "id": "trend",
-              "label": "MA5/MA10趋势",
-              "value": 1
-            },
-            {
-              "id": "relative",
-              "label": "近5日相对沪指",
-              "value": 1
-            },
-            {
-              "id": "sector",
-              "label": "当日相对行业",
-              "value": 0
-            },
-            {
-              "id": "acceptance",
-              "label": "盘中承接",
-              "value": null
-            },
-            {
-              "id": "structure",
-              "label": "连续收盘结构",
-              "value": 1
-            }
-          ],
-          "strong": 3,
-          "weak": 0,
-          "coverage": 4,
-          "rs5": 4.6172426180310255,
-          "state": "持续强势"
-        },
-        "intraday": null,
-        "sentiment": null,
-        "checkScore": {
-          "id": "W3",
-          "score": 50,
-          "coverage": 50
-        },
-        "held": 0,
-        "pnl": null,
-        "action": "HOLD",
-        "reason": "等待开仓条件",
-        "gates": [
-          "未触发交易",
-          "非连续交易时段，仅建议／待核验",
-          "交易日指数未核验",
-          "缺少有效盘中报价及成交量",
-          "价格或涨跌停可成交性未核验"
-        ],
-        "quantity": 0,
-        "fillPrice": null,
-        "executable": false
-      },
-      {
-        "code": "603882",
-        "name": "金域医学",
+        "code": "002420",
+        "name": "毅昌科技",
         "character": {
           "score": 59,
           "coverage": 100,
@@ -4385,38 +3045,38 @@
           },
           "label": "中性股性",
           "days": 120,
-          "strongDays": 5,
-          "nextSamples": 5,
-          "nextMean": 0.9550558402134615,
-          "nextPositive": 60,
-          "amplitude": 4.478412981091432,
-          "upperDraw": 1.5052895181609522,
-          "persistence": 0.5166666666666667,
-          "rs": 7.743631500557601,
-          "support": 0.5247524752475248,
+          "strongDays": 4,
+          "nextSamples": 4,
+          "nextMean": -1.9053536660403936,
+          "nextPositive": 25,
+          "amplitude": 4.370461694486189,
+          "upperDraw": 0.9767779697765556,
+          "persistence": 0.37037037037037035,
+          "rs": 13.141498238630522,
+          "support": 0.5643564356435643,
           "metrics": {
-            "burst": 20.833333333333332,
-            "continuation": 59.55055840213461,
-            "activity": 51.66063718206479,
-            "acceptance": 77.42065722758572,
-            "trend": 57.43252896282232
+            "burst": 16.666666666666668,
+            "continuation": 30.946463339596065,
+            "activity": 45.79702688922285,
+            "acceptance": 85.34833045335166,
+            "trend": 63.73102037308263
           },
           "threshold": 6
         },
-        "sectorRelative": -2.222585888437378,
-        "sector": "诊断服务",
+        "sectorRelative": 0.571747572815533,
+        "sector": "综合",
         "hotRank": null,
-        "price": 27.34,
-        "day": 0.9974141115626223,
+        "price": 6.3,
+        "day": 1.9417475728155331,
         "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
-        "m5": 27.678000000000004,
-        "m10": 27.618000000000002,
-        "m20": 27.501500000000004,
-        "m60": 28.368333333333336,
-        "m120": 27.635166666666667,
-        "ratio": 0.6037939211036861,
+        "m5": 6.1160000000000005,
+        "m10": 5.985999999999999,
+        "m20": 6.032,
+        "m60": 6.049666666666667,
+        "m120": 5.846999999999995,
+        "ratio": 1.5153726065322677,
         "streak": 0,
         "modes": [
           {
@@ -4425,7 +3085,7 @@
               {
                 "name": "日K连续证据",
                 "pass": true,
-                "detail": "717根，截至 2026-12-17"
+                "detail": "714根，截至 2026-12-17"
               },
               {
                 "name": "surprise",
@@ -4445,7 +3105,7 @@
               {
                 "name": "价格高于MA20且MA20不低于MA60",
                 "pass": false,
-                "detail": "MA20 27.501500000000004 / MA60 28.368333333333336"
+                "detail": "MA20 6.032 / MA60 6.049666666666667"
               }
             ],
             "pass": false,
@@ -4458,7 +3118,7 @@
               {
                 "name": "日K连续证据",
                 "pass": true,
-                "detail": "717根，截至 2026-12-17"
+                "detail": "714根，截至 2026-12-17"
               },
               {
                 "name": "cycle",
@@ -4473,7 +3133,7 @@
               {
                 "name": "价格高于MA20且MA20不低于MA60",
                 "pass": false,
-                "detail": "MA20 27.501500000000004 / MA60 28.368333333333336"
+                "detail": "MA20 6.032 / MA60 6.049666666666667"
               }
             ],
             "pass": false,
@@ -4486,7 +3146,7 @@
               {
                 "name": "日K连续证据",
                 "pass": true,
-                "detail": "717根，截至 2026-12-17"
+                "detail": "714根，截至 2026-12-17"
               },
               {
                 "name": "growth",
@@ -4505,18 +3165,18 @@
               },
               {
                 "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 28.368333333333336 / MA120 27.635166666666667"
+                "pass": true,
+                "detail": "MA60 6.049666666666667 / MA120 5.846999999999995"
               },
               {
                 "name": "60日相对沪指强度为正",
                 "pass": true,
-                "detail": "7.74pp"
+                "detail": "13.14pp"
               }
             ],
             "pass": false,
             "coverage": 3,
-            "confirmed": 2
+            "confirmed": 3
           },
           {
             "id": "W4",
@@ -4524,7 +3184,7 @@
               {
                 "name": "日K连续证据",
                 "pass": true,
-                "detail": "717根，截至 2026-12-17"
+                "detail": "714根，截至 2026-12-17"
               },
               {
                 "name": "growth",
@@ -4539,7 +3199,7 @@
               {
                 "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
                 "pass": false,
-                "detail": "27.501500000000004"
+                "detail": "6.032"
               }
             ],
             "pass": false,
@@ -4552,7 +3212,7 @@
               {
                 "name": "日K连续证据",
                 "pass": true,
-                "detail": "717根，截至 2026-12-17"
+                "detail": "714根，截至 2026-12-17"
               },
               {
                 "name": "leader",
@@ -4576,18 +3236,18 @@
               },
               {
                 "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 28.368333333333336 / MA120 27.635166666666667"
+                "pass": true,
+                "detail": "MA60 6.049666666666667 / MA120 5.846999999999995"
               },
               {
                 "name": "60日相对沪指强度≥10个百分点",
-                "pass": false,
-                "detail": "7.74pp"
+                "pass": true,
+                "detail": "13.14pp"
               }
             ],
             "pass": false,
             "coverage": 3,
-            "confirmed": 1
+            "confirmed": 3
           },
           {
             "id": "W6",
@@ -4595,7 +3255,7 @@
               {
                 "name": "日K连续证据",
                 "pass": true,
-                "detail": "717根，截至 2026-12-17"
+                "detail": "714根，截至 2026-12-17"
               },
               {
                 "name": "valuation",
@@ -4610,367 +3270,32 @@
               {
                 "name": "行业强势",
                 "pass": true,
-                "detail": "3.22%（时点匹配）"
+                "detail": "1.37%（时点匹配）"
               },
               {
                 "name": "价格高于MA20且MA20不低于MA60",
                 "pass": false,
-                "detail": "MA20 27.501500000000004 / MA60 28.368333333333336"
+                "detail": "MA20 6.032 / MA60 6.049666666666667"
               },
               {
                 "name": "回踩MA20附近且MA60支撑",
                 "pass": false,
-                "detail": "27.501500000000004"
-              },
-              {
-                "name": "前一完整日缩量",
-                "pass": true,
-                "detail": "0.6037939211036861"
-              },
-              {
-                "name": "盘中量价恢复（时段代理）",
-                "pass": null,
-                "detail": "0.6037939211036861"
-              },
-              {
-                "name": "60日相对强度为正",
-                "pass": true,
-                "detail": "7.743631500557601"
-              }
-            ],
-            "pass": false,
-            "coverage": 6,
-            "confirmed": 4
-          }
-        ],
-        "passed": [],
-        "rankFresh": false,
-        "aligned": true,
-        "openGap": null,
-        "belowOpen": null,
-        "draw": -2.077363896848139,
-        "holdingStrength": {
-          "checks": [
-            {
-              "id": "trend",
-              "label": "MA5/MA10趋势",
-              "value": -1
-            },
-            {
-              "id": "relative",
-              "label": "近5日相对沪指",
-              "value": -1
-            },
-            {
-              "id": "sector",
-              "label": "当日相对行业",
-              "value": -1
-            },
-            {
-              "id": "acceptance",
-              "label": "盘中承接",
-              "value": null
-            },
-            {
-              "id": "structure",
-              "label": "连续收盘结构",
-              "value": 0
-            }
-          ],
-          "strong": 0,
-          "weak": 3,
-          "coverage": 4,
-          "rs5": -4.361266098529049,
-          "state": "明显转弱"
-        },
-        "intraday": null,
-        "sentiment": null,
-        "checkScore": {
-          "id": "W6",
-          "score": 44,
-          "coverage": 67
-        },
-        "held": 0,
-        "pnl": null,
-        "action": "HOLD",
-        "reason": "等待开仓条件",
-        "gates": [
-          "未触发交易",
-          "非连续交易时段，仅建议／待核验",
-          "交易日指数未核验",
-          "缺少有效盘中报价及成交量",
-          "价格或涨跌停可成交性未核验"
-        ],
-        "quantity": 0,
-        "fillPrice": null,
-        "executable": false
-      },
-      {
-        "code": "300766",
-        "name": "每日互动",
-        "character": {
-          "score": 61,
-          "coverage": 100,
-          "weights": {
-            "burst": 10,
-            "continuation": 15,
-            "activity": 5,
-            "acceptance": 25,
-            "trend": 45
-          },
-          "label": "中性股性",
-          "days": 120,
-          "strongDays": 3,
-          "nextSamples": 3,
-          "nextMean": 2.505775160926941,
-          "nextPositive": 66.66666666666667,
-          "amplitude": 5.672861487546489,
-          "upperDraw": 0.8813281174417963,
-          "persistence": 0.45614035087719296,
-          "rs": 10.394283802506742,
-          "support": 0.40594059405940597,
-          "metrics": {
-            "burst": 12.5,
-            "continuation": 75.05775160926942,
-            "activity": 61.216225233705245,
-            "acceptance": 86.78007823837305,
-            "trend": 53.612456744975695
-          },
-          "threshold": 12
-        },
-        "sectorRelative": -8.294276065850575,
-        "sector": "横向通用软件",
-        "hotRank": null,
-        "price": 22.45,
-        "day": -5.234276065850574,
-        "quoteTime": null,
-        "priceKind": "最近完整交易日收盘参考",
-        "referenceDate": "2026-12-17",
-        "m5": 23.740000000000002,
-        "m10": 21.586999999999996,
-        "m20": 20.057499999999997,
-        "m60": 20.448166666666676,
-        "m120": 21.318583333333322,
-        "ratio": 0.8594885652938776,
-        "streak": 0,
-        "modes": [
-          {
-            "id": "W1",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "surprise",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 20.057499999999997 / MA60 20.448166666666676"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W2",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 20.057499999999997 / MA60 20.448166666666676"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W3",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 20.448166666666676 / MA120 21.318583333333322"
-              },
-              {
-                "name": "60日相对沪指强度为正",
-                "pass": true,
-                "detail": "10.39pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 2
-          },
-          {
-            "id": "W4",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": false,
-                "detail": "20.057499999999997"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W5",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "leader",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 20.448166666666676 / MA120 21.318583333333322"
-              },
-              {
-                "name": "60日相对沪指强度≥10个百分点",
-                "pass": true,
-                "detail": "10.39pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 2
-          },
-          {
-            "id": "W6",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "成长或周期证据",
-                "pass": null,
-                "detail": "须具备已核验基本面证据"
-              },
-              {
-                "name": "行业强势",
-                "pass": true,
-                "detail": "3.06%（时点匹配）"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 20.057499999999997 / MA60 20.448166666666676"
-              },
-              {
-                "name": "回踩MA20附近且MA60支撑",
-                "pass": false,
-                "detail": "20.057499999999997"
+                "detail": "6.032"
               },
               {
                 "name": "前一完整日缩量",
                 "pass": false,
-                "detail": "0.8594885652938776"
+                "detail": "1.5153726065322677"
               },
               {
                 "name": "盘中量价恢复（时段代理）",
                 "pass": null,
-                "detail": "0.8594885652938776"
+                "detail": "1.5153726065322677"
               },
               {
                 "name": "60日相对强度为正",
                 "pass": true,
-                "detail": "10.394283802506742"
+                "detail": "13.141498238630522"
               }
             ],
             "pass": false,
@@ -4983,1012 +3308,7 @@
         "aligned": true,
         "openGap": null,
         "belowOpen": null,
-        "draw": -7.61316872427984,
-        "holdingStrength": {
-          "checks": [
-            {
-              "id": "trend",
-              "label": "MA5/MA10趋势",
-              "value": 0
-            },
-            {
-              "id": "relative",
-              "label": "近5日相对沪指",
-              "value": 1
-            },
-            {
-              "id": "sector",
-              "label": "当日相对行业",
-              "value": -1
-            },
-            {
-              "id": "acceptance",
-              "label": "盘中承接",
-              "value": null
-            },
-            {
-              "id": "structure",
-              "label": "连续收盘结构",
-              "value": 0
-            }
-          ],
-          "strong": 1,
-          "weak": 1,
-          "coverage": 4,
-          "rs5": 12.142526025231625,
-          "state": "中性观察"
-        },
-        "intraday": null,
-        "sentiment": null,
-        "checkScore": {
-          "id": "W6",
-          "score": 33,
-          "coverage": 67
-        },
-        "held": 0,
-        "pnl": null,
-        "action": "HOLD",
-        "reason": "等待开仓条件",
-        "gates": [
-          "未触发交易",
-          "非连续交易时段，仅建议／待核验",
-          "交易日指数未核验",
-          "缺少有效盘中报价及成交量",
-          "价格或涨跌停可成交性未核验"
-        ],
-        "quantity": 0,
-        "fillPrice": null,
-        "executable": false
-      },
-      {
-        "code": "000504",
-        "name": "南华生物",
-        "character": {
-          "score": 57,
-          "coverage": 100,
-          "weights": {
-            "burst": 10,
-            "continuation": 15,
-            "activity": 5,
-            "acceptance": 25,
-            "trend": 45
-          },
-          "label": "中性股性",
-          "days": 120,
-          "strongDays": 12,
-          "nextSamples": 12,
-          "nextMean": 1.4491113695119877,
-          "nextPositive": 58.333333333333336,
-          "amplitude": 5.505563527110694,
-          "upperDraw": 0.426424975822842,
-          "persistence": 0.4375,
-          "rs": -9.605927652688951,
-          "support": 0.37623762376237624,
-          "metrics": {
-            "burst": 50,
-            "continuation": 64.49111369511988,
-            "activity": 55.71117488355222,
-            "acceptance": 93.60362536265737,
-            "trend": 36.12713906596765
-          },
-          "threshold": 6
-        },
-        "sectorRelative": -3.159005847953218,
-        "sector": "其他医疗服务",
-        "hotRank": null,
-        "price": 6.89,
-        "day": 0.7309941520467822,
-        "quoteTime": null,
-        "priceKind": "最近完整交易日收盘参考",
-        "referenceDate": "2026-12-17",
-        "m5": 6.986,
-        "m10": 6.928,
-        "m20": 6.8984999999999985,
-        "m60": 8.5975,
-        "m120": 8.382000000000001,
-        "ratio": 0.7477972991072729,
-        "streak": 0,
-        "modes": [
-          {
-            "id": "W1",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "715根，截至 2026-12-17"
-              },
-              {
-                "name": "surprise",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 6.8984999999999985 / MA60 8.5975"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W2",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "715根，截至 2026-12-17"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 6.8984999999999985 / MA60 8.5975"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W3",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "715根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 8.5975 / MA120 8.382000000000001"
-              },
-              {
-                "name": "60日相对沪指强度为正",
-                "pass": false,
-                "detail": "-9.61pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 1
-          },
-          {
-            "id": "W4",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "715根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": false,
-                "detail": "6.8984999999999985"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W5",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "715根，截至 2026-12-17"
-              },
-              {
-                "name": "leader",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 8.5975 / MA120 8.382000000000001"
-              },
-              {
-                "name": "60日相对沪指强度≥10个百分点",
-                "pass": false,
-                "detail": "-9.61pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 1
-          },
-          {
-            "id": "W6",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "715根，截至 2026-12-17"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "成长或周期证据",
-                "pass": null,
-                "detail": "须具备已核验基本面证据"
-              },
-              {
-                "name": "行业强势",
-                "pass": true,
-                "detail": "3.89%（时点匹配）"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 6.8984999999999985 / MA60 8.5975"
-              },
-              {
-                "name": "回踩MA20附近且MA60支撑",
-                "pass": false,
-                "detail": "6.8984999999999985"
-              },
-              {
-                "name": "前一完整日缩量",
-                "pass": true,
-                "detail": "0.7477972991072729"
-              },
-              {
-                "name": "盘中量价恢复（时段代理）",
-                "pass": null,
-                "detail": "0.7477972991072729"
-              },
-              {
-                "name": "60日相对强度为正",
-                "pass": false,
-                "detail": "-9.605927652688951"
-              }
-            ],
-            "pass": false,
-            "coverage": 6,
-            "confirmed": 3
-          }
-        ],
-        "passed": [],
-        "rankFresh": false,
-        "aligned": true,
-        "openGap": null,
-        "belowOpen": null,
-        "draw": -0.7204610951008772,
-        "holdingStrength": {
-          "checks": [
-            {
-              "id": "trend",
-              "label": "MA5/MA10趋势",
-              "value": -1
-            },
-            {
-              "id": "relative",
-              "label": "近5日相对沪指",
-              "value": 0
-            },
-            {
-              "id": "sector",
-              "label": "当日相对行业",
-              "value": -1
-            },
-            {
-              "id": "acceptance",
-              "label": "盘中承接",
-              "value": null
-            },
-            {
-              "id": "structure",
-              "label": "连续收盘结构",
-              "value": 0
-            }
-          ],
-          "strong": 0,
-          "weak": 2,
-          "coverage": 4,
-          "rs5": -0.8479396880063717,
-          "state": "分歧偏弱"
-        },
-        "intraday": null,
-        "sentiment": null,
-        "checkScore": {
-          "id": "W6",
-          "score": 33,
-          "coverage": 67
-        },
-        "held": 0,
-        "pnl": null,
-        "action": "HOLD",
-        "reason": "等待开仓条件",
-        "gates": [
-          "未触发交易",
-          "非连续交易时段，仅建议／待核验",
-          "交易日指数未核验",
-          "缺少有效盘中报价及成交量",
-          "价格或涨跌停可成交性未核验"
-        ],
-        "quantity": 0,
-        "fillPrice": null,
-        "executable": false
-      },
-      {
-        "code": "300244",
-        "name": "迪安诊断",
-        "character": {
-          "score": 46,
-          "coverage": 60,
-          "weights": {
-            "burst": 10,
-            "continuation": 15,
-            "activity": 5,
-            "acceptance": 25,
-            "trend": 45
-          },
-          "label": "历史延续偏弱",
-          "days": 120,
-          "strongDays": 1,
-          "nextSamples": 1,
-          "nextMean": 3.4878384580082633,
-          "nextPositive": 100,
-          "amplitude": 5.862394353551717,
-          "upperDraw": 0,
-          "persistence": 0.3404255319148936,
-          "rs": 7.405041286614422,
-          "support": 0.46534653465346537,
-          "metrics": {
-            "burst": 4.166666666666667,
-            "continuation": null,
-            "activity": 57.73248816174707,
-            "acceptance": null,
-            "trend": 54.191359761964804
-          },
-          "threshold": 12
-        },
-        "sectorRelative": -0.8495479603087159,
-        "sector": "诊断服务",
-        "hotRank": null,
-        "price": 18.57,
-        "day": 2.3704520396912843,
-        "quoteTime": null,
-        "priceKind": "最近完整交易日收盘参考",
-        "referenceDate": "2026-12-17",
-        "m5": 18.204,
-        "m10": 18.04,
-        "m20": 18.056,
-        "m60": 19.640166666666673,
-        "m120": 19.272166666666674,
-        "ratio": 1.8512748644049941,
-        "streak": 0,
-        "modes": [
-          {
-            "id": "W1",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "surprise",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 18.056 / MA60 19.640166666666673"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W2",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 18.056 / MA60 19.640166666666673"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W3",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 19.640166666666673 / MA120 19.272166666666674"
-              },
-              {
-                "name": "60日相对沪指强度为正",
-                "pass": true,
-                "detail": "7.41pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 2
-          },
-          {
-            "id": "W4",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": false,
-                "detail": "18.056"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W5",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "leader",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 19.640166666666673 / MA120 19.272166666666674"
-              },
-              {
-                "name": "60日相对沪指强度≥10个百分点",
-                "pass": false,
-                "detail": "7.41pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 1
-          },
-          {
-            "id": "W6",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "成长或周期证据",
-                "pass": null,
-                "detail": "须具备已核验基本面证据"
-              },
-              {
-                "name": "行业强势",
-                "pass": true,
-                "detail": "3.22%（时点匹配）"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 18.056 / MA60 19.640166666666673"
-              },
-              {
-                "name": "回踩MA20附近且MA60支撑",
-                "pass": false,
-                "detail": "18.056"
-              },
-              {
-                "name": "前一完整日缩量",
-                "pass": false,
-                "detail": "1.8512748644049941"
-              },
-              {
-                "name": "盘中量价恢复（时段代理）",
-                "pass": null,
-                "detail": "1.8512748644049941"
-              },
-              {
-                "name": "60日相对强度为正",
-                "pass": true,
-                "detail": "7.405041286614422"
-              }
-            ],
-            "pass": false,
-            "coverage": 6,
-            "confirmed": 3
-          }
-        ],
-        "passed": [],
-        "rankFresh": false,
-        "aligned": true,
-        "openGap": null,
-        "belowOpen": null,
-        "draw": -1.485411140583559,
-        "holdingStrength": {
-          "checks": [
-            {
-              "id": "trend",
-              "label": "MA5/MA10趋势",
-              "value": 1
-            },
-            {
-              "id": "relative",
-              "label": "近5日相对沪指",
-              "value": 1
-            },
-            {
-              "id": "sector",
-              "label": "当日相对行业",
-              "value": 0
-            },
-            {
-              "id": "acceptance",
-              "label": "盘中承接",
-              "value": null
-            },
-            {
-              "id": "structure",
-              "label": "连续收盘结构",
-              "value": 1
-            }
-          ],
-          "strong": 3,
-          "weak": 0,
-          "coverage": 4,
-          "rs5": 3.092972086880108,
-          "state": "持续强势"
-        },
-        "intraday": null,
-        "sentiment": null,
-        "checkScore": {
-          "id": "W6",
-          "score": 33,
-          "coverage": 67
-        },
-        "held": 0,
-        "pnl": null,
-        "action": "HOLD",
-        "reason": "等待开仓条件",
-        "gates": [
-          "未触发交易",
-          "非连续交易时段，仅建议／待核验",
-          "交易日指数未核验",
-          "缺少有效盘中报价及成交量",
-          "价格或涨跌停可成交性未核验"
-        ],
-        "quantity": 0,
-        "fillPrice": null,
-        "executable": false
-      },
-      {
-        "code": "300676",
-        "name": "华大基因",
-        "character": {
-          "score": 42,
-          "coverage": 60,
-          "weights": {
-            "burst": 10,
-            "continuation": 15,
-            "activity": 5,
-            "acceptance": 25,
-            "trend": 45
-          },
-          "label": "历史延续偏弱",
-          "days": 120,
-          "strongDays": 1,
-          "nextSamples": 1,
-          "nextMean": -3.60895386021014,
-          "nextPositive": 0,
-          "amplitude": 4.465019493270796,
-          "upperDraw": 2.969858156028361,
-          "persistence": 0.40384615384615385,
-          "rs": 2.663548004582749,
-          "support": 0.44554455445544555,
-          "metrics": {
-            "burst": 4.166666666666667,
-            "continuation": null,
-            "activity": 49.0534892794997,
-            "acceptance": null,
-            "trend": 49.40806612643847
-          },
-          "threshold": 12
-        },
-        "sectorRelative": 0.33255431591310325,
-        "sector": "诊断服务",
-        "hotRank": null,
-        "price": 35.27,
-        "day": 3.5525543159131034,
-        "quoteTime": null,
-        "priceKind": "最近完整交易日收盘参考",
-        "referenceDate": "2026-12-17",
-        "m5": 34.56400000000001,
-        "m10": 34.201,
-        "m20": 33.915,
-        "m60": 38.049333333333344,
-        "m120": 37.94783333333333,
-        "ratio": 1.4791486947992865,
-        "streak": 0,
-        "modes": [
-          {
-            "id": "W1",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "surprise",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 33.915 / MA60 38.049333333333344"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W2",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 33.915 / MA60 38.049333333333344"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W3",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 38.049333333333344 / MA120 37.94783333333333"
-              },
-              {
-                "name": "60日相对沪指强度为正",
-                "pass": true,
-                "detail": "2.66pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 2
-          },
-          {
-            "id": "W4",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
-                "pass": false,
-                "detail": "33.915"
-              }
-            ],
-            "pass": false,
-            "coverage": 2,
-            "confirmed": 1
-          },
-          {
-            "id": "W5",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "leader",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "cycle",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "growth",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "MA60≥MA120，价格高于MA60",
-                "pass": false,
-                "detail": "MA60 38.049333333333344 / MA120 37.94783333333333"
-              },
-              {
-                "name": "60日相对沪指强度≥10个百分点",
-                "pass": false,
-                "detail": "2.66pp"
-              }
-            ],
-            "pass": false,
-            "coverage": 3,
-            "confirmed": 1
-          },
-          {
-            "id": "W6",
-            "checks": [
-              {
-                "name": "日K连续证据",
-                "pass": true,
-                "detail": "717根，截至 2026-12-17"
-              },
-              {
-                "name": "valuation",
-                "pass": null,
-                "detail": "缺少120日内带来源的可核验证据"
-              },
-              {
-                "name": "成长或周期证据",
-                "pass": null,
-                "detail": "须具备已核验基本面证据"
-              },
-              {
-                "name": "行业强势",
-                "pass": true,
-                "detail": "3.22%（时点匹配）"
-              },
-              {
-                "name": "价格高于MA20且MA20不低于MA60",
-                "pass": false,
-                "detail": "MA20 33.915 / MA60 38.049333333333344"
-              },
-              {
-                "name": "回踩MA20附近且MA60支撑",
-                "pass": false,
-                "detail": "33.915"
-              },
-              {
-                "name": "前一完整日缩量",
-                "pass": false,
-                "detail": "1.4791486947992865"
-              },
-              {
-                "name": "盘中量价恢复（时段代理）",
-                "pass": null,
-                "detail": "1.4791486947992865"
-              },
-              {
-                "name": "60日相对强度为正",
-                "pass": true,
-                "detail": "2.663548004582749"
-              }
-            ],
-            "pass": false,
-            "coverage": 6,
-            "confirmed": 3
-          }
-        ],
-        "passed": [],
-        "rankFresh": false,
-        "aligned": true,
-        "openGap": null,
-        "belowOpen": null,
-        "draw": -1.1768002241524078,
+        "draw": -2.4767801857585203,
         "holdingStrength": {
           "checks": [
             {
@@ -6020,15 +3340,15 @@
           "strong": 2,
           "weak": 0,
           "coverage": 4,
-          "rs5": 2.8226188613050596,
+          "rs5": 9.437647103604508,
           "state": "中性观察"
         },
         "intraday": null,
         "sentiment": null,
         "checkScore": {
-          "id": "W6",
-          "score": 33,
-          "coverage": 67
+          "id": "W3",
+          "score": 50,
+          "coverage": 50
         },
         "held": 0,
         "pnl": null,
@@ -6046,10 +3366,10 @@
         "executable": false
       },
       {
-        "code": "301235",
-        "name": "华康洁净",
+        "code": "600682",
+        "name": "南京新百",
         "character": {
-          "score": 20,
+          "score": 40,
           "coverage": 60,
           "weights": {
             "burst": 10,
@@ -6062,36 +3382,36 @@
           "days": 120,
           "strongDays": 2,
           "nextSamples": 2,
-          "nextMean": -0.8025947636997821,
+          "nextMean": 0.0689160086145002,
           "nextPositive": 50,
-          "amplitude": 7.525590000345679,
-          "upperDraw": 0.2613453147233105,
-          "persistence": 0.36363636363636365,
-          "rs": -31.281271167716728,
-          "support": 0.3564356435643564,
+          "amplitude": 3.7095313288067926,
+          "upperDraw": 0.16694490818030436,
+          "persistence": 0.49122807017543857,
+          "rs": 1.7985606661847555,
+          "support": 0.4158415841584158,
           "metrics": {
             "burst": 8.333333333333334,
             "continuation": null,
-            "activity": 67.70472000276544,
+            "activity": 37.17625063045434,
             "acceptance": null,
-            "trend": 17.796765244044437
+            "trend": 47.230927740868594
           },
-          "threshold": 12
+          "threshold": 6
         },
-        "sectorRelative": -3.640712250712259,
-        "sector": "其他医疗服务",
+        "sectorRelative": 1.8046031746031854,
+        "sector": "综合",
         "hotRank": null,
-        "price": 28.15,
-        "day": 0.249287749287741,
+        "price": 5.2,
+        "day": 3.1746031746031855,
         "quoteTime": null,
         "priceKind": "最近完整交易日收盘参考",
         "referenceDate": "2026-12-17",
-        "m5": 28.002,
-        "m10": 27.865,
-        "m20": 27.447000000000003,
-        "m60": 32.604,
-        "m120": 40.36874999999999,
-        "ratio": 0.657812420742945,
+        "m5": 5.2459999999999996,
+        "m10": 4.9719999999999995,
+        "m20": 4.8245000000000005,
+        "m60": 5.224166666666666,
+        "m120": 5.409666666666667,
+        "ratio": 0.8583349741685653,
         "streak": 0,
         "modes": [
           {
@@ -6120,7 +3440,7 @@
               {
                 "name": "价格高于MA20且MA20不低于MA60",
                 "pass": false,
-                "detail": "MA20 27.447000000000003 / MA60 32.604"
+                "detail": "MA20 4.8245000000000005 / MA60 5.224166666666666"
               }
             ],
             "pass": false,
@@ -6148,7 +3468,7 @@
               {
                 "name": "价格高于MA20且MA20不低于MA60",
                 "pass": false,
-                "detail": "MA20 27.447000000000003 / MA60 32.604"
+                "detail": "MA20 4.8245000000000005 / MA60 5.224166666666666"
               }
             ],
             "pass": false,
@@ -6181,17 +3501,17 @@
               {
                 "name": "MA60≥MA120，价格高于MA60",
                 "pass": false,
-                "detail": "MA60 32.604 / MA120 40.36874999999999"
+                "detail": "MA60 5.224166666666666 / MA120 5.409666666666667"
               },
               {
                 "name": "60日相对沪指强度为正",
-                "pass": false,
-                "detail": "-31.28pp"
+                "pass": true,
+                "detail": "1.80pp"
               }
             ],
             "pass": false,
             "coverage": 3,
-            "confirmed": 1
+            "confirmed": 2
           },
           {
             "id": "W4",
@@ -6214,7 +3534,7 @@
               {
                 "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
                 "pass": false,
-                "detail": "27.447000000000003"
+                "detail": "4.8245000000000005"
               }
             ],
             "pass": false,
@@ -6252,12 +3572,12 @@
               {
                 "name": "MA60≥MA120，价格高于MA60",
                 "pass": false,
-                "detail": "MA60 32.604 / MA120 40.36874999999999"
+                "detail": "MA60 5.224166666666666 / MA120 5.409666666666667"
               },
               {
                 "name": "60日相对沪指强度≥10个百分点",
                 "pass": false,
-                "detail": "-31.28pp"
+                "detail": "1.80pp"
               }
             ],
             "pass": false,
@@ -6285,32 +3605,32 @@
               {
                 "name": "行业强势",
                 "pass": true,
-                "detail": "3.89%（时点匹配）"
+                "detail": "1.37%（时点匹配）"
               },
               {
                 "name": "价格高于MA20且MA20不低于MA60",
                 "pass": false,
-                "detail": "MA20 27.447000000000003 / MA60 32.604"
+                "detail": "MA20 4.8245000000000005 / MA60 5.224166666666666"
               },
               {
                 "name": "回踩MA20附近且MA60支撑",
                 "pass": false,
-                "detail": "27.447000000000003"
+                "detail": "4.8245000000000005"
               },
               {
                 "name": "前一完整日缩量",
-                "pass": true,
-                "detail": "0.657812420742945"
+                "pass": false,
+                "detail": "0.8583349741685653"
               },
               {
                 "name": "盘中量价恢复（时段代理）",
                 "pass": null,
-                "detail": "0.657812420742945"
+                "detail": "0.8583349741685653"
               },
               {
                 "name": "60日相对强度为正",
-                "pass": false,
-                "detail": "-31.281271167716728"
+                "pass": true,
+                "detail": "1.7985606661847555"
               }
             ],
             "pass": false,
@@ -6323,13 +3643,348 @@
         "aligned": true,
         "openGap": null,
         "belowOpen": null,
-        "draw": -1.6765630457561964,
+        "draw": -2.4390243902439046,
         "holdingStrength": {
           "checks": [
             {
               "id": "trend",
               "label": "MA5/MA10趋势",
+              "value": 0
+            },
+            {
+              "id": "relative",
+              "label": "近5日相对沪指",
               "value": 1
+            },
+            {
+              "id": "sector",
+              "label": "当日相对行业",
+              "value": 1
+            },
+            {
+              "id": "acceptance",
+              "label": "盘中承接",
+              "value": null
+            },
+            {
+              "id": "structure",
+              "label": "连续收盘结构",
+              "value": 0
+            }
+          ],
+          "strong": 2,
+          "weak": 0,
+          "coverage": 4,
+          "rs5": 10.018587216256392,
+          "state": "中性观察"
+        },
+        "intraday": null,
+        "sentiment": null,
+        "checkScore": {
+          "id": "W6",
+          "score": 33,
+          "coverage": 67
+        },
+        "held": 0,
+        "pnl": null,
+        "action": "HOLD",
+        "reason": "等待开仓条件",
+        "gates": [
+          "未触发交易",
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
+        ],
+        "quantity": 0,
+        "fillPrice": null,
+        "executable": false
+      },
+      {
+        "code": "000833",
+        "name": "粤桂股份",
+        "character": {
+          "score": 26,
+          "coverage": 60,
+          "weights": {
+            "burst": 10,
+            "continuation": 15,
+            "activity": 5,
+            "acceptance": 25,
+            "trend": 45
+          },
+          "label": "历史延续偏弱",
+          "days": 120,
+          "strongDays": 2,
+          "nextSamples": 2,
+          "nextMean": 0.8299262153468379,
+          "nextPositive": 50,
+          "amplitude": 3.9346750053514663,
+          "upperDraw": 0,
+          "persistence": 0.48936170212765956,
+          "rs": -17.491111850172913,
+          "support": 0.33663366336633666,
+          "metrics": {
+            "burst": 8.333333333333334,
+            "continuation": null,
+            "activity": 42.310733376145066,
+            "acceptance": null,
+            "trend": 27.8387936881785
+          },
+          "threshold": 6
+        },
+        "sectorRelative": -2.0331299734747965,
+        "sector": "综合",
+        "hotRank": null,
+        "price": 14.98,
+        "day": -0.6631299734747964,
+        "quoteTime": null,
+        "priceKind": "最近完整交易日收盘参考",
+        "referenceDate": "2026-12-17",
+        "m5": 15.107999999999999,
+        "m10": 14.903,
+        "m20": 14.7945,
+        "m60": 16.9005,
+        "m120": 18.914249999999985,
+        "ratio": 0.5967706248554274,
+        "streak": 0,
+        "modes": [
+          {
+            "id": "W1",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "surprise",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 14.7945 / MA60 16.9005"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W2",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 14.7945 / MA60 16.9005"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W3",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 16.9005 / MA120 18.914249999999985"
+              },
+              {
+                "name": "60日相对沪指强度为正",
+                "pass": false,
+                "detail": "-17.49pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W4",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
+                "pass": false,
+                "detail": "14.7945"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W5",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "leader",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 16.9005 / MA120 18.914249999999985"
+              },
+              {
+                "name": "60日相对沪指强度≥10个百分点",
+                "pass": false,
+                "detail": "-17.49pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W6",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "成长或周期证据",
+                "pass": null,
+                "detail": "须具备已核验基本面证据"
+              },
+              {
+                "name": "行业强势",
+                "pass": true,
+                "detail": "1.37%（时点匹配）"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 14.7945 / MA60 16.9005"
+              },
+              {
+                "name": "回踩MA20附近且MA60支撑",
+                "pass": false,
+                "detail": "14.7945"
+              },
+              {
+                "name": "前一完整日缩量",
+                "pass": true,
+                "detail": "0.5967706248554274"
+              },
+              {
+                "name": "盘中量价恢复（时段代理）",
+                "pass": null,
+                "detail": "0.5967706248554274"
+              },
+              {
+                "name": "60日相对强度为正",
+                "pass": false,
+                "detail": "-17.491111850172913"
+              }
+            ],
+            "pass": false,
+            "coverage": 6,
+            "confirmed": 3
+          }
+        ],
+        "passed": [],
+        "rankFresh": false,
+        "aligned": true,
+        "openGap": null,
+        "belowOpen": null,
+        "draw": -1.5768725361366642,
+        "holdingStrength": {
+          "checks": [
+            {
+              "id": "trend",
+              "label": "MA5/MA10趋势",
+              "value": 0
             },
             {
               "id": "relative",
@@ -6349,14 +4004,14 @@
             {
               "id": "structure",
               "label": "连续收盘结构",
-              "value": 0
+              "value": -1
             }
           ],
-          "strong": 1,
-          "weak": 1,
+          "strong": 0,
+          "weak": 2,
           "coverage": 4,
-          "rs5": 0.1934822836481498,
-          "state": "中性观察"
+          "rs5": 1.54082491552332,
+          "state": "分歧偏弱"
         },
         "intraday": null,
         "sentiment": null,
@@ -6692,6 +4347,341 @@
           "coverage": 3,
           "rs5": -9.28146239025679,
           "state": "分歧偏弱"
+        },
+        "intraday": null,
+        "sentiment": null,
+        "checkScore": {
+          "id": "W2",
+          "score": 25,
+          "coverage": 50
+        },
+        "held": 0,
+        "pnl": null,
+        "action": "HOLD",
+        "reason": "等待开仓条件",
+        "gates": [
+          "未触发交易",
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
+        ],
+        "quantity": 0,
+        "fillPrice": null,
+        "executable": false
+      },
+      {
+        "code": "002428",
+        "name": "云南锗业",
+        "character": {
+          "score": 56,
+          "coverage": 100,
+          "weights": {
+            "burst": 10,
+            "continuation": 15,
+            "activity": 5,
+            "acceptance": 25,
+            "trend": 45
+          },
+          "label": "中性股性",
+          "days": 120,
+          "strongDays": 14,
+          "nextSamples": 14,
+          "nextMean": 2.526061133923693,
+          "nextPositive": 57.142857142857146,
+          "amplitude": 6.8057881050356075,
+          "upperDraw": 0.7805856749503218,
+          "persistence": 0.42857142857142855,
+          "rs": -17.3720098200726,
+          "support": 0.39603960396039606,
+          "metrics": {
+            "burst": 58.333333333333336,
+            "continuation": 75.26061133923693,
+            "activity": 65.2796381736182,
+            "acceptance": 88.29121487574517,
+            "trend": 30.90437234196172
+          },
+          "threshold": 6
+        },
+        "sectorRelative": -0.9379798545047672,
+        "sector": "有色金属",
+        "hotRank": null,
+        "price": 71.46,
+        "day": -0.027979854504767143,
+        "quoteTime": null,
+        "priceKind": "最近完整交易日收盘参考",
+        "referenceDate": "2026-12-17",
+        "m5": 71.15,
+        "m10": 71.19500000000002,
+        "m20": 69.958,
+        "m60": 76.4535,
+        "m120": 85.0635,
+        "ratio": 0.7682673263918374,
+        "streak": 0,
+        "modes": [
+          {
+            "id": "W1",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "surprise",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 69.958 / MA60 76.4535"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W2",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 69.958 / MA60 76.4535"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W3",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 76.4535 / MA120 85.0635"
+              },
+              {
+                "name": "60日相对沪指强度为正",
+                "pass": false,
+                "detail": "-17.37pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W4",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
+                "pass": false,
+                "detail": "69.958"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W5",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "leader",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 76.4535 / MA120 85.0635"
+              },
+              {
+                "name": "60日相对沪指强度≥10个百分点",
+                "pass": false,
+                "detail": "-17.37pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W6",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "成长或周期证据",
+                "pass": null,
+                "detail": "须具备已核验基本面证据"
+              },
+              {
+                "name": "行业强势",
+                "pass": false,
+                "detail": "0.91%（时点匹配）"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 69.958 / MA60 76.4535"
+              },
+              {
+                "name": "回踩MA20附近且MA60支撑",
+                "pass": false,
+                "detail": "69.958"
+              },
+              {
+                "name": "前一完整日缩量",
+                "pass": true,
+                "detail": "0.7682673263918374"
+              },
+              {
+                "name": "盘中量价恢复（时段代理）",
+                "pass": null,
+                "detail": "0.7682673263918374"
+              },
+              {
+                "name": "60日相对强度为正",
+                "pass": false,
+                "detail": "-17.3720098200726"
+              }
+            ],
+            "pass": false,
+            "coverage": 6,
+            "confirmed": 2
+          }
+        ],
+        "passed": [],
+        "rankFresh": false,
+        "aligned": true,
+        "openGap": null,
+        "belowOpen": null,
+        "draw": -1.9484083424807896,
+        "holdingStrength": {
+          "checks": [
+            {
+              "id": "trend",
+              "label": "MA5/MA10趋势",
+              "value": 0
+            },
+            {
+              "id": "relative",
+              "label": "近5日相对沪指",
+              "value": 0
+            },
+            {
+              "id": "sector",
+              "label": "当日相对行业",
+              "value": 0
+            },
+            {
+              "id": "acceptance",
+              "label": "盘中承接",
+              "value": null
+            },
+            {
+              "id": "structure",
+              "label": "连续收盘结构",
+              "value": 0
+            }
+          ],
+          "strong": 0,
+          "weak": 0,
+          "coverage": 4,
+          "rs5": 0.9060511265184701,
+          "state": "中性观察"
         },
         "intraday": null,
         "sentiment": null,
@@ -7362,6 +5352,341 @@
           "coverage": 3,
           "rs5": -4.441849803655618,
           "state": "明显转弱"
+        },
+        "intraday": null,
+        "sentiment": null,
+        "checkScore": {
+          "id": "W2",
+          "score": 25,
+          "coverage": 50
+        },
+        "held": 0,
+        "pnl": null,
+        "action": "HOLD",
+        "reason": "等待开仓条件",
+        "gates": [
+          "未触发交易",
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
+        ],
+        "quantity": 0,
+        "fillPrice": null,
+        "executable": false
+      },
+      {
+        "code": "600547",
+        "name": "山东黄金",
+        "character": {
+          "score": 54,
+          "coverage": 100,
+          "weights": {
+            "burst": 10,
+            "continuation": 15,
+            "activity": 5,
+            "acceptance": 25,
+            "trend": 45
+          },
+          "label": "中性股性",
+          "days": 120,
+          "strongDays": 6,
+          "nextSamples": 6,
+          "nextMean": 2.893739063399107,
+          "nextPositive": 66.66666666666667,
+          "amplitude": 4.586042243079331,
+          "upperDraw": 0.7806063190364968,
+          "persistence": 0.47368421052631576,
+          "rs": -20.64469848522632,
+          "support": 0.5148514851485149,
+          "metrics": {
+            "burst": 25,
+            "continuation": 78.93739063399107,
+            "activity": 48.35500461130131,
+            "acceptance": 88.29090521445255,
+            "trend": 34.226815469244684
+          },
+          "threshold": 6
+        },
+        "sectorRelative": 1.469032258064506,
+        "sector": "有色金属",
+        "hotRank": null,
+        "price": 25.39,
+        "day": 2.3790322580645062,
+        "quoteTime": null,
+        "priceKind": "最近完整交易日收盘参考",
+        "referenceDate": "2026-12-17",
+        "m5": 24.816,
+        "m10": 24.744,
+        "m20": 24.220999999999997,
+        "m60": 25.713833333333334,
+        "m120": 27.770833333333336,
+        "ratio": 0.9944902076135852,
+        "streak": 0,
+        "modes": [
+          {
+            "id": "W1",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "surprise",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 24.220999999999997 / MA60 25.713833333333334"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W2",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 24.220999999999997 / MA60 25.713833333333334"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W3",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 25.713833333333334 / MA120 27.770833333333336"
+              },
+              {
+                "name": "60日相对沪指强度为正",
+                "pass": false,
+                "detail": "-20.64pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W4",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
+                "pass": false,
+                "detail": "24.220999999999997"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W5",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "leader",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 25.713833333333334 / MA120 27.770833333333336"
+              },
+              {
+                "name": "60日相对沪指强度≥10个百分点",
+                "pass": false,
+                "detail": "-20.64pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W6",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "成长或周期证据",
+                "pass": null,
+                "detail": "须具备已核验基本面证据"
+              },
+              {
+                "name": "行业强势",
+                "pass": false,
+                "detail": "0.91%（时点匹配）"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 24.220999999999997 / MA60 25.713833333333334"
+              },
+              {
+                "name": "回踩MA20附近且MA60支撑",
+                "pass": false,
+                "detail": "24.220999999999997"
+              },
+              {
+                "name": "前一完整日缩量",
+                "pass": false,
+                "detail": "0.9944902076135852"
+              },
+              {
+                "name": "盘中量价恢复（时段代理）",
+                "pass": null,
+                "detail": "0.9944902076135852"
+              },
+              {
+                "name": "60日相对强度为正",
+                "pass": false,
+                "detail": "-20.64469848522632"
+              }
+            ],
+            "pass": false,
+            "coverage": 6,
+            "confirmed": 1
+          }
+        ],
+        "passed": [],
+        "rankFresh": false,
+        "aligned": true,
+        "openGap": null,
+        "belowOpen": null,
+        "draw": -1.0522213561964144,
+        "holdingStrength": {
+          "checks": [
+            {
+              "id": "trend",
+              "label": "MA5/MA10趋势",
+              "value": 1
+            },
+            {
+              "id": "relative",
+              "label": "近5日相对沪指",
+              "value": 0
+            },
+            {
+              "id": "sector",
+              "label": "当日相对行业",
+              "value": 1
+            },
+            {
+              "id": "acceptance",
+              "label": "盘中承接",
+              "value": null
+            },
+            {
+              "id": "structure",
+              "label": "连续收盘结构",
+              "value": 1
+            }
+          ],
+          "strong": 3,
+          "weak": 0,
+          "coverage": 4,
+          "rs5": 1.399325370646598,
+          "state": "持续强势"
         },
         "intraday": null,
         "sentiment": null,
@@ -8391,6 +6716,676 @@
         "executable": false
       },
       {
+        "code": "601899",
+        "name": "紫金矿业",
+        "character": {
+          "score": 49,
+          "coverage": 100,
+          "weights": {
+            "burst": 10,
+            "continuation": 15,
+            "activity": 5,
+            "acceptance": 25,
+            "trend": 45
+          },
+          "label": "历史延续偏弱",
+          "days": 120,
+          "strongDays": 4,
+          "nextSamples": 4,
+          "nextMean": 0.9596717087617085,
+          "nextPositive": 75,
+          "amplitude": 3.530265331233195,
+          "upperDraw": 0.9035923179750581,
+          "persistence": 0.4426229508196721,
+          "rs": -14.429832099252504,
+          "support": 0.37623762376237624,
+          "metrics": {
+            "burst": 16.666666666666668,
+            "continuation": 59.59671708761709,
+            "activity": 39.90878931653223,
+            "acceptance": 86.44611523037413,
+            "trend": 32.26801550871681
+          },
+          "threshold": 6
+        },
+        "sectorRelative": 1.5240770791075215,
+        "sector": "有色金属",
+        "hotRank": null,
+        "price": 25.25,
+        "day": 2.4340770791075217,
+        "quoteTime": null,
+        "priceKind": "最近完整交易日收盘参考",
+        "referenceDate": "2026-12-17",
+        "m5": 24.857999999999997,
+        "m10": 24.75,
+        "m20": 24.444000000000003,
+        "m60": 27.27633333333334,
+        "m120": 29.361416666666674,
+        "ratio": 1.134745458476891,
+        "streak": 0,
+        "modes": [
+          {
+            "id": "W1",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "surprise",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 24.444000000000003 / MA60 27.27633333333334"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W2",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 24.444000000000003 / MA60 27.27633333333334"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W3",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 27.27633333333334 / MA120 29.361416666666674"
+              },
+              {
+                "name": "60日相对沪指强度为正",
+                "pass": false,
+                "detail": "-14.43pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W4",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
+                "pass": false,
+                "detail": "24.444000000000003"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W5",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "leader",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 27.27633333333334 / MA120 29.361416666666674"
+              },
+              {
+                "name": "60日相对沪指强度≥10个百分点",
+                "pass": false,
+                "detail": "-14.43pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W6",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "成长或周期证据",
+                "pass": null,
+                "detail": "须具备已核验基本面证据"
+              },
+              {
+                "name": "行业强势",
+                "pass": false,
+                "detail": "0.91%（时点匹配）"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 24.444000000000003 / MA60 27.27633333333334"
+              },
+              {
+                "name": "回踩MA20附近且MA60支撑",
+                "pass": false,
+                "detail": "24.444000000000003"
+              },
+              {
+                "name": "前一完整日缩量",
+                "pass": false,
+                "detail": "1.134745458476891"
+              },
+              {
+                "name": "盘中量价恢复（时段代理）",
+                "pass": null,
+                "detail": "1.134745458476891"
+              },
+              {
+                "name": "60日相对强度为正",
+                "pass": false,
+                "detail": "-14.429832099252504"
+              }
+            ],
+            "pass": false,
+            "coverage": 6,
+            "confirmed": 1
+          }
+        ],
+        "passed": [],
+        "rankFresh": false,
+        "aligned": true,
+        "openGap": null,
+        "belowOpen": null,
+        "draw": 0,
+        "holdingStrength": {
+          "checks": [
+            {
+              "id": "trend",
+              "label": "MA5/MA10趋势",
+              "value": 1
+            },
+            {
+              "id": "relative",
+              "label": "近5日相对沪指",
+              "value": 0
+            },
+            {
+              "id": "sector",
+              "label": "当日相对行业",
+              "value": 1
+            },
+            {
+              "id": "acceptance",
+              "label": "盘中承接",
+              "value": null
+            },
+            {
+              "id": "structure",
+              "label": "连续收盘结构",
+              "value": 1
+            }
+          ],
+          "strong": 3,
+          "weak": 0,
+          "coverage": 4,
+          "rs5": 1.3616228156737797,
+          "state": "持续强势"
+        },
+        "intraday": null,
+        "sentiment": null,
+        "checkScore": {
+          "id": "W2",
+          "score": 25,
+          "coverage": 50
+        },
+        "held": 0,
+        "pnl": null,
+        "action": "HOLD",
+        "reason": "等待开仓条件",
+        "gates": [
+          "未触发交易",
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
+        ],
+        "quantity": 0,
+        "fillPrice": null,
+        "executable": false
+      },
+      {
+        "code": "002281",
+        "name": "光迅科技",
+        "character": {
+          "score": 47,
+          "coverage": 100,
+          "weights": {
+            "burst": 10,
+            "continuation": 15,
+            "activity": 5,
+            "acceptance": 25,
+            "trend": 45
+          },
+          "label": "历史延续偏弱",
+          "days": 120,
+          "strongDays": 17,
+          "nextSamples": 17,
+          "nextMean": 0.01615829664850325,
+          "nextPositive": 35.294117647058826,
+          "amplitude": 7.124131278967971,
+          "upperDraw": 0.6918204429577917,
+          "persistence": 0.3673469387755102,
+          "rs": -35.20084206958636,
+          "support": 0.3465346534653465,
+          "metrics": {
+            "burst": 70.83333333333333,
+            "continuation": 50.161582966485035,
+            "activity": 66.99305023174377,
+            "acceptance": 89.62269335563312,
+            "trend": 14.16605901759824
+          },
+          "threshold": 6
+        },
+        "sectorRelative": -0.48075148879857177,
+        "sector": "通信",
+        "hotRank": null,
+        "price": 106.9,
+        "day": 1.0492485112014283,
+        "quoteTime": null,
+        "priceKind": "最近完整交易日收盘参考",
+        "referenceDate": "2026-12-17",
+        "m5": 104.59200000000001,
+        "m10": 106.44099999999999,
+        "m20": 99.636,
+        "m60": 119.62600000000003,
+        "m120": 155.71508333333324,
+        "ratio": 0.9312319344477693,
+        "streak": 0,
+        "modes": [
+          {
+            "id": "W1",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "surprise",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 99.636 / MA60 119.62600000000003"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W2",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 99.636 / MA60 119.62600000000003"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W3",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 119.62600000000003 / MA120 155.71508333333324"
+              },
+              {
+                "name": "60日相对沪指强度为正",
+                "pass": false,
+                "detail": "-35.20pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W4",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
+                "pass": false,
+                "detail": "99.636"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W5",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "leader",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 119.62600000000003 / MA120 155.71508333333324"
+              },
+              {
+                "name": "60日相对沪指强度≥10个百分点",
+                "pass": false,
+                "detail": "-35.20pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W6",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "717根，截至 2026-12-17"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "成长或周期证据",
+                "pass": null,
+                "detail": "须具备已核验基本面证据"
+              },
+              {
+                "name": "行业强势",
+                "pass": true,
+                "detail": "1.53%（时点匹配）"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 99.636 / MA60 119.62600000000003"
+              },
+              {
+                "name": "回踩MA20附近且MA60支撑",
+                "pass": false,
+                "detail": "99.636"
+              },
+              {
+                "name": "前一完整日缩量",
+                "pass": false,
+                "detail": "0.9312319344477693"
+              },
+              {
+                "name": "盘中量价恢复（时段代理）",
+                "pass": null,
+                "detail": "0.9312319344477693"
+              },
+              {
+                "name": "60日相对强度为正",
+                "pass": false,
+                "detail": "-35.20084206958636"
+              }
+            ],
+            "pass": false,
+            "coverage": 6,
+            "confirmed": 2
+          }
+        ],
+        "passed": [],
+        "rankFresh": false,
+        "aligned": true,
+        "openGap": null,
+        "belowOpen": null,
+        "draw": -2.543531771355634,
+        "holdingStrength": {
+          "checks": [
+            {
+              "id": "trend",
+              "label": "MA5/MA10趋势",
+              "value": 0
+            },
+            {
+              "id": "relative",
+              "label": "近5日相对沪指",
+              "value": 0
+            },
+            {
+              "id": "sector",
+              "label": "当日相对行业",
+              "value": 0
+            },
+            {
+              "id": "acceptance",
+              "label": "盘中承接",
+              "value": null
+            },
+            {
+              "id": "structure",
+              "label": "连续收盘结构",
+              "value": 0
+            }
+          ],
+          "strong": 0,
+          "weak": 0,
+          "coverage": 4,
+          "rs5": 0.8171708006335376,
+          "state": "中性观察"
+        },
+        "intraday": null,
+        "sentiment": null,
+        "checkScore": {
+          "id": "W2",
+          "score": 25,
+          "coverage": 50
+        },
+        "held": 0,
+        "pnl": null,
+        "action": "HOLD",
+        "reason": "等待开仓条件",
+        "gates": [
+          "未触发交易",
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
+        ],
+        "quantity": 0,
+        "fillPrice": null,
+        "executable": false
+      },
+      {
         "code": "300394",
         "name": "天孚通信",
         "character": {
@@ -8423,8 +7418,8 @@
           },
           "threshold": 12
         },
-        "sectorRelative": null,
-        "sector": "待核",
+        "sectorRelative": -0.6467811579980463,
+        "sector": "通信",
         "hotRank": null,
         "price": 154.2,
         "day": 0.8832188420019538,
@@ -8629,8 +7624,8 @@
               },
               {
                 "name": "行业强势",
-                "pass": null,
-                "detail": "行业待核"
+                "pass": true,
+                "detail": "1.53%（时点匹配）"
               },
               {
                 "name": "价格高于MA20且MA20不低于MA60",
@@ -8659,8 +7654,8 @@
               }
             ],
             "pass": false,
-            "coverage": 5,
-            "confirmed": 1
+            "coverage": 6,
+            "confirmed": 2
           }
         ],
         "passed": [],
@@ -8684,7 +7679,7 @@
             {
               "id": "sector",
               "label": "当日相对行业",
-              "value": null
+              "value": 0
             },
             {
               "id": "acceptance",
@@ -8699,8 +7694,343 @@
           ],
           "strong": 3,
           "weak": 0,
-          "coverage": 3,
+          "coverage": 4,
           "rs5": 12.299473333098444,
+          "state": "持续强势"
+        },
+        "intraday": null,
+        "sentiment": null,
+        "checkScore": {
+          "id": "W2",
+          "score": 25,
+          "coverage": 50
+        },
+        "held": 0,
+        "pnl": null,
+        "action": "HOLD",
+        "reason": "等待开仓条件",
+        "gates": [
+          "未触发交易",
+          "非连续交易时段，仅建议／待核验",
+          "交易日指数未核验",
+          "缺少有效盘中报价及成交量",
+          "价格或涨跌停可成交性未核验"
+        ],
+        "quantity": 0,
+        "fillPrice": null,
+        "executable": false
+      },
+      {
+        "code": "600673",
+        "name": "东阳光",
+        "character": {
+          "score": 44,
+          "coverage": 100,
+          "weights": {
+            "burst": 10,
+            "continuation": 15,
+            "activity": 5,
+            "acceptance": 25,
+            "trend": 45
+          },
+          "label": "历史延续偏弱",
+          "days": 120,
+          "strongDays": 8,
+          "nextSamples": 8,
+          "nextMean": -0.9826596056837891,
+          "nextPositive": 50,
+          "amplitude": 5.808775579626313,
+          "upperDraw": 0.35826797777652125,
+          "persistence": 0.4107142857142857,
+          "rs": -24.147399580737773,
+          "support": 0.22772277227722773,
+          "metrics": {
+            "burst": 33.333333333333336,
+            "continuation": 40.17340394316211,
+            "activity": 56.470204637010504,
+            "acceptance": 94.62598033335217,
+            "trend": 17.068218949271163
+          },
+          "threshold": 6
+        },
+        "sectorRelative": 2.49266094420602,
+        "sector": "综合",
+        "hotRank": null,
+        "price": 21.78,
+        "day": 3.86266094420602,
+        "quoteTime": null,
+        "priceKind": "最近完整交易日收盘参考",
+        "referenceDate": "2026-12-17",
+        "m5": 20.978,
+        "m10": 21.087,
+        "m20": 20.9985,
+        "m60": 24.864833333333326,
+        "m120": 28.918,
+        "ratio": 1.974392388980527,
+        "streak": 0,
+        "modes": [
+          {
+            "id": "W1",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "708根，截至 2026-12-17"
+              },
+              {
+                "name": "surprise",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 20.9985 / MA60 24.864833333333326"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W2",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "708根，截至 2026-12-17"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 20.9985 / MA60 24.864833333333326"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W3",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "708根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 24.864833333333326 / MA120 28.918"
+              },
+              {
+                "name": "60日相对沪指强度为正",
+                "pass": false,
+                "detail": "-24.15pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W4",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "708根，截至 2026-12-17"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "此前收于MA20下方，当前收复且MA60趋势不弱",
+                "pass": false,
+                "detail": "20.9985"
+              }
+            ],
+            "pass": false,
+            "coverage": 2,
+            "confirmed": 1
+          },
+          {
+            "id": "W5",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "708根，截至 2026-12-17"
+              },
+              {
+                "name": "leader",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "cycle",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "growth",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "MA60≥MA120，价格高于MA60",
+                "pass": false,
+                "detail": "MA60 24.864833333333326 / MA120 28.918"
+              },
+              {
+                "name": "60日相对沪指强度≥10个百分点",
+                "pass": false,
+                "detail": "-24.15pp"
+              }
+            ],
+            "pass": false,
+            "coverage": 3,
+            "confirmed": 1
+          },
+          {
+            "id": "W6",
+            "checks": [
+              {
+                "name": "日K连续证据",
+                "pass": true,
+                "detail": "708根，截至 2026-12-17"
+              },
+              {
+                "name": "valuation",
+                "pass": null,
+                "detail": "缺少120日内带来源的可核验证据"
+              },
+              {
+                "name": "成长或周期证据",
+                "pass": null,
+                "detail": "须具备已核验基本面证据"
+              },
+              {
+                "name": "行业强势",
+                "pass": true,
+                "detail": "1.37%（时点匹配）"
+              },
+              {
+                "name": "价格高于MA20且MA20不低于MA60",
+                "pass": false,
+                "detail": "MA20 20.9985 / MA60 24.864833333333326"
+              },
+              {
+                "name": "回踩MA20附近且MA60支撑",
+                "pass": false,
+                "detail": "20.9985"
+              },
+              {
+                "name": "前一完整日缩量",
+                "pass": false,
+                "detail": "1.974392388980527"
+              },
+              {
+                "name": "盘中量价恢复（时段代理）",
+                "pass": null,
+                "detail": "1.974392388980527"
+              },
+              {
+                "name": "60日相对强度为正",
+                "pass": false,
+                "detail": "-24.147399580737773"
+              }
+            ],
+            "pass": false,
+            "coverage": 6,
+            "confirmed": 2
+          }
+        ],
+        "passed": [],
+        "rankFresh": false,
+        "aligned": true,
+        "openGap": null,
+        "belowOpen": null,
+        "draw": -2.7244305493523857,
+        "holdingStrength": {
+          "checks": [
+            {
+              "id": "trend",
+              "label": "MA5/MA10趋势",
+              "value": 0
+            },
+            {
+              "id": "relative",
+              "label": "近5日相对沪指",
+              "value": 1
+            },
+            {
+              "id": "sector",
+              "label": "当日相对行业",
+              "value": 1
+            },
+            {
+              "id": "acceptance",
+              "label": "盘中承接",
+              "value": null
+            },
+            {
+              "id": "structure",
+              "label": "连续收盘结构",
+              "value": 1
+            }
+          ],
+          "strong": 3,
+          "weak": 0,
+          "coverage": 4,
+          "rs5": 3.59458573897502,
           "state": "持续强势"
         },
         "intraday": null,
