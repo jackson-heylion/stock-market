@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-23T17:12:08.289667+00:00",
+  "checkedAt": "2026-12-24T03:11:14.531564+00:00",
   "sources": {
     "300308": {
       "state": "ok",
-      "checkedAt": "2026-12-23T17:12:08.289667+00:00",
-      "lastSuccessAt": "2026-12-23T17:12:08.289667+00:00",
+      "checkedAt": "2026-12-24T03:11:14.531564+00:00",
+      "lastSuccessAt": "2026-12-24T03:11:14.531564+00:00",
       "coverageFrom": "2026-10-30",
-      "count": 38,
+      "count": 39,
       "error": ""
     },
     "300502": {
       "state": "ok",
-      "checkedAt": "2026-12-23T17:12:08.289667+00:00",
-      "lastSuccessAt": "2026-12-23T17:12:08.289667+00:00",
+      "checkedAt": "2026-12-24T03:11:14.531564+00:00",
+      "lastSuccessAt": "2026-12-24T03:11:14.531564+00:00",
       "coverageFrom": "2026-10-30",
       "count": 32,
       "error": ""
@@ -995,6 +995,20 @@
       "disclosedDate": "2026-12-24",
       "publishedAt": null,
       "fetchedAt": "2026-12-23T17:12:08.289667+00:00",
+      "kind": "notice",
+      "origin": "collected",
+      "periodEnd": null,
+      "summary": "官方公告目录；原文内容与财务数值尚待复核。"
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "id": "1225742057",
+      "title": "投资者关系活动记录表",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-24/1225742057.PDF",
+      "disclosedDate": "2026-12-24",
+      "publishedAt": "2026-12-23T23:40:28+00:00",
+      "fetchedAt": "2026-12-24T03:11:14.531564+00:00",
       "kind": "notice",
       "origin": "collected",
       "periodEnd": null,
