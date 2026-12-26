@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.cache/
+.wrangler/
+backend/build/
+*.db
+*.db-shm
+*.db-wal
+.impeccable/review/
+.impeccable/mocks/
