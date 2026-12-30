@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-30T03:28:12.512311+00:00",
+  "checkedAt": "2026-12-30T17:38:19.207273+00:00",
   "sources": {
     "300308": {
       "state": "ok",
-      "checkedAt": "2026-12-30T03:28:12.512311+00:00",
-      "lastSuccessAt": "2026-12-30T03:28:12.512311+00:00",
+      "checkedAt": "2026-12-30T17:38:19.207273+00:00",
+      "lastSuccessAt": "2026-12-30T17:38:19.207273+00:00",
       "coverageFrom": "2026-10-30",
-      "count": 40,
+      "count": 42,
       "error": ""
     },
     "300502": {
       "state": "ok",
-      "checkedAt": "2026-12-30T03:28:12.512311+00:00",
-      "lastSuccessAt": "2026-12-30T03:28:12.512311+00:00",
+      "checkedAt": "2026-12-30T17:38:19.207273+00:00",
+      "lastSuccessAt": "2026-12-30T17:38:19.207273+00:00",
       "coverageFrom": "2026-10-30",
       "count": 36,
       "error": ""
@@ -1079,6 +1079,34 @@
       "disclosedDate": "2026-12-28",
       "publishedAt": "2026-12-28T11:00:28+00:00",
       "fetchedAt": "2026-12-28T20:46:30.324808+00:00",
+      "kind": "notice",
+      "origin": "collected",
+      "periodEnd": null,
+      "summary": "官方公告目录；原文内容与财务数值尚待复核。"
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "id": "1225760997",
+      "title": "H股公告（翌日披露报表）",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-31/1225760997.PDF",
+      "disclosedDate": "2026-12-31",
+      "publishedAt": null,
+      "fetchedAt": "2026-12-30T17:38:19.207273+00:00",
+      "kind": "notice",
+      "origin": "collected",
+      "periodEnd": null,
+      "summary": "官方公告目录；原文内容与财务数值尚待复核。"
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "id": "1225760995",
+      "title": "关于特定股东及其一致行动人部分股票进行质押交易、解除质押及延期购回的公告",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-31/1225760995.PDF",
+      "disclosedDate": "2026-12-31",
+      "publishedAt": null,
+      "fetchedAt": "2026-12-30T17:38:19.207273+00:00",
       "kind": "notice",
       "origin": "collected",
       "periodEnd": null,
