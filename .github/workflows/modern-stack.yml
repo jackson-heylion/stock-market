@@ -1,0 +1,27 @@
+name: Go SQLite and React validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['codex/go-sqlite-site']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: npm ci
+      - run: npm test && npm run check && npm run typecheck && npm run test:go
+      - run: npm run build
+      - run: npx wrangler d1 migrations apply DB --local

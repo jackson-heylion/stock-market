@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {renderRadar,handleRadarClick,radarState} from '../radar-view.js';
 test('radar overview and focused views do not stack complete panels',()=>{
  const switchTo=value=>{assert.equal(handleRadarClick({dataset:{action:'radar-tab',value}}),true);return renderRadar();};
- const overview=switchTo('overview');assert.match(overview,/市场重点/);assert.doesNotMatch(overview,/行业板块热度图/);
+ const overview=switchTo('overview');
+ assert.match(overview,/行业热度[\s\S]*最新快讯[\s\S]*<summary>风险偏好指数口径<\/summary>/);
+ assert.doesNotMatch(overview,/行业板块热度图/);
  assert.match(switchTo('sectors'),/行业板块热度图/);
  const community=switchTo('community');assert.match(community,/社区舆情风向/);assert.doesNotMatch(community,/行业板块热度图/);
  assert.match(switchTo('news'),/财经舆情与词云/);assert.match(switchTo('changes'),/实时盘口异动/);

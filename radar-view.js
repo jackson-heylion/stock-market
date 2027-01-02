@@ -213,20 +213,29 @@ function styleHtml(compact=false){
  return head+nav+summary+'<h3>资金偏好的上涨形态</h3>'+table+'<h3>产业及资产偏好</h3>'+industry+boardTable(m.topConcepts,'热点题材 Top12')+boardTable(m.topIndustries,'领涨行业 Top10')+'<details><summary>数据覆盖与口径</summary><p>'+h(m.warning)+'</p><p>人气榜 '+m.coverage.hot+'只 · 成交额榜 '+m.coverage.turnover+'只 · 行业 '+m.coverage.industries+' · 概念 '+m.coverage.concepts+' · 连板 '+(m.coverage.ladder?'已取得':'待核')+'</p><p>'+h([styleState.error,...(d.errors||[])].filter(Boolean).join('、'))+'</p><p>连板是当前涨停池与区间上涨榜交集；人气抱团是当前人气前30交集；容量是当前成交额前30交集；小市值定义为总市值低于100亿元。主题由真实板块排名和名称匹配获得，非历史资金流向或真实抱团持仓证明。</p></details></section>';
 }
 
-export function renderRadar(){
+export function renderRadar({inWorkspace=false}={}){
  const sectors=radarState.sectors.rows,news=radarState.news.rows,changes=radarState.changes.rows;
  const positive=sectors.filter(x=>x.pct>0).length,negative=sectors.filter(x=>x.pct<0).length;
- const headline=news[0],strongest=sectors.reduce((v,x)=>!v||x.pct>v.pct?x:v,null);
- const latest=changes[0],selWord=radarState.selectedWord;
+ const strongest=sectors.reduce((v,x)=>!v||x.pct>v.pct?x:v,null);
+ const selWord=radarState.selectedWord;
  const press=(key,label)=>`<button class="btn mini subtle" data-action="radar-refresh" data-source="${key}">${label}</button>`;
- const stats=`<div class="radar-summary">
-  <div><span>板块样本</span><strong>${sectors.length||'--'}</strong><small>展示成交额前36</small></div>
-  <div><span>板块涨 / 跌</span><strong class="radar-dual"><span class="up">${sectors.length?positive:'--'}</span> / <span class="down">${sectors.length?negative:'--'}</span></strong><small>仅限图中样本</small></div>
-  <div><span>最新快讯</span><strong>${headline?radarClock(headline.time):'--'}</strong><small>${news.length}条真实标题 · 含近期留存</small></div>
-  <div><span>异动记录</span><strong>${changes.length||'--'}</strong><small>接口最近一页 · 非全日合计</small></div>
- </div>`;
  const fg=displayedFearGreed(),ld=ladder.data?ladderStats(ladder.data.rows,ladder.data.broken,ladder.data.previous):null;
- const overview=()=>'<div class="radar-summary">'+[['市场风险偏好',fg.score===null?'--':fg.score+' · '+fg.label],['最高连板',ld?ld.height+'板':'--'],['涨停家数',ld?ld.total+'家':'--'],['领涨行业',strongest?strongest.name+' '+strongest.pct.toFixed(2)+'%':'--']].map(([label,value])=>'<div><span>'+label+'</span><strong>'+h(value)+'</strong></div>').join('')+'</div><div class="workspace-overview-grid"><section class="panel radar-panel"><div class="panel-head"><h2>市场重点</h2><button class="btn mini subtle" data-action="radar-tab" data-value="sectors">行业热点</button></div>'+stats+'<div class="compass-brief"><strong>最新快讯</strong><p>'+h(headline?.title||'暂无有效快讯')+'</p><button class="btn mini subtle" data-action="radar-tab" data-value="news">查看快讯</button></div><div class="compass-brief"><strong>连板结构</strong><p>'+h(ld?ld.continuous+'家连板 · '+(ladder.data?.date||''):'暂无可核验涨停池')+'</p><button class="btn mini subtle" data-action="radar-tab" data-value="ladder">查看梯队</button></div></section>'+compassHtml(true)+'</div>'+styleHtml(true)+'<details class="panel" data-detail-key="risk-factors"><summary>风险偏好指数 · 因子明细</summary>'+fearGreedHtml(fg)+'</details>';
+ const overview=()=>`<div class="radar-summary radar-overview-summary">
+  <div><span>风险偏好</span><strong>${fg.score===null?'待核':fg.score+' · '+h(fg.label)}</strong></div>
+  <div><span>最高连板</span><strong>${ld?ld.height+' 板':'待核'}</strong></div>
+  <div><span>涨停</span><strong>${ld?ld.total+' 家':'待核'}</strong></div>
+  <div><span>领涨行业</span><strong>${strongest?h(strongest.name)+' '+strongest.pct.toFixed(2)+'%':'待核'}</strong></div>
+ </div>
+ <section class="panel radar-panel">
+  <div class="panel-head"><h2>行业热度</h2><button class="btn subtle" data-action="radar-tab" data-value="sectors">看行业排行</button></div>
+  ${heatmapHtml(sectors)}
+ </section>
+ <section class="panel radar-panel">
+  <div class="panel-head"><h2>最新快讯</h2><button class="btn subtle" data-action="radar-tab" data-value="news">全部快讯</button></div>
+  ${newsListHtml(news.slice(0,5))}
+ </section>
+ <details class="workspace-notes" data-detail-key="radar-secondary"><summary>社区风向与赚钱效应</summary>${compassHtml(true)}${styleHtml(true)}</details>
+ <details class="workspace-notes" data-detail-key="risk-factors"><summary>风险偏好指数口径</summary>${fearGreedHtml(fg)}</details>`;
  const views={overview,styles:()=>styleHtml(),ladder:()=>renderLadder(),sectors:()=>`  <section class="panel radar-panel">
    <div class="panel-head"><div><h2>行业板块热度图</h2><p>按成交额与涨跌幅呈现行业热度</p></div>
    <div class="radar-panel-actions"><span class="radar-status">${radarSourceStatus('sectors')}</span>${press('sectors','刷新板块')}</div></div>
@@ -237,10 +246,11 @@ export function renderRadar(){
      <div class="panel-head"><div><h2>财经舆情与词云</h2><p>新闻标题方向、关键词及实际快讯</p></div>
      <div class="radar-panel-actions"><span class="radar-status">${radarSourceStatus('news')}</span>${press('news','刷新快讯')}</div></div>
      <div class="radar-filters">${[2,6,24].map(h=>`<button data-action="radar-news-hours" data-value="${h}" class="${radarState.newsHours===h?'active':''}">近${h}小时</button>`).join('')}</div>
-     ${sentimentHtml(newsSentiment(news,{hours:radarState.newsHours}))}
-     ${wordCloudHtml(news)}
      <div class="radar-news-head"><strong>最新财经快讯</strong><div>${selWord?`<button class="btn mini subtle" data-action="radar-clear-word">清除“${h(selWord)}”筛选</button>`:''}<a href="https://kuaixun.eastmoney.com/" target="_blank" rel="noopener noreferrer">查看来源 ↗</a></div></div>
      ${newsListHtml(news)}
+     <details class="workspace-notes" data-detail-key="radar-news-summary"><summary>新闻情绪与关键词</summary>
+      ${sentimentHtml(newsSentiment(news,{hours:radarState.newsHours}))}${wordCloudHtml(news)}
+     </details>
     </section>
 `,changes:()=>`    <section class="panel radar-panel">
      <div class="panel-head"><div><h2>实时盘口异动</h2><p>盘口大单、拉升与跳水事件监控</p></div>
@@ -251,7 +261,9 @@ export function renderRadar(){
     </section>
 `};
  const current=views[radarTab]||overview;
- return '<div class="radar-root"><div class="hero"><div><div class="eyebrow">RADAR</div><h1>市场雷达</h1><p class="subheading">总览先看方向，专题查看证据</p></div><div class="action-row"><button class="btn primary" data-action="radar-refresh" data-source="all">刷新数据</button><button class="btn subtle" data-page="quotes">行情中心</button></div></div>'+radarNav('radar-tab',radarTabs,radarTab)+'<div class="workspace-pane">'+(typeof current==='function'?current():current)+'</div></div>';
+ const refresh='<button class="btn primary" data-action="radar-refresh" data-source="all">刷新数据</button>';
+ const header=inWorkspace?`<div class="research-tools">${refresh}</div>`:`<div class="hero"><h1>市场雷达</h1><div class="action-row">${refresh}</div></div>`;
+ return `<div class="radar-root">${header}${radarNav('radar-tab',radarTabs,radarTab)}<div class="workspace-pane">${current()}</div></div>`;
 }
 
 export async function refreshRadar({force=false,source='all',onUpdate=()=>{}}={}){
